@@ -42,9 +42,9 @@ public class IDFMNetworkExtractor {
     private static final int IDFM_TRACE_SHAPE_INDEX = 6;
 
     private static final int IDFM_STOPS_RID_INDEX  = 0;
-    private static final int IDFM_STOPS_NAME_INDEX = 5;
-    private static final int IDFM_STOPS_LON_INDEX  = 6;
-    private static final int IDFM_STOPS_LAT_INDEX  = 7;
+    private static final int IDFM_STOPS_NAME_INDEX = 3; 
+    private static final int IDFM_STOPS_LON_INDEX  = 4;
+    private static final int IDFM_STOPS_LAT_INDEX  = 5; 
 
     // Magically chosen values
     /** A number of stops on each line */
@@ -59,10 +59,10 @@ public class IDFMNetworkExtractor {
      * @param args the arguments (expected one for the destination file) */
     public static void main(String[] args) {
 
-        if (args.length != 1) {
-            LOGGER.severe("Invalid command line. Missing target file.");
-            return;
-        }
+        // if (args.length != 1) {
+        //     LOGGER.severe("Invalid command line. Missing target file.");
+        //     return;
+        // }
 
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
@@ -142,7 +142,16 @@ public class IDFMNetworkExtractor {
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
         TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
         List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
-        entry.getPaths().addAll(buildPaths);
+        
+        /*
+        * La boucle suivante corrige le problème de la ligne suivante : entry.getPaths().addAll(buildPaths)
+        * Cela est nécessaire car getPaths() renvoie une liste non modifiable.
+        */
+
+        for (List<StopEntry> list : buildPaths) {
+            entry.addPath(list);
+        }
+
         if (buildPaths.isEmpty()) {
             LOGGER.severe(() -> MessageFormat.format(
                     "Line {0} has no provided itinerary and was ignored", entry.lname));
