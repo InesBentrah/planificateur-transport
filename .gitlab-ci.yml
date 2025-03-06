@@ -1,5 +1,5 @@
 # GitLab CI/CD configuration for Java Maven project
-image: maven:3.8.6-openjdk-17
+image: maven:3.9.6-eclipse-temurin-17
 
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
@@ -32,3 +32,23 @@ test:
         - target/surefire-reports/TEST-*.xml
     paths:
       - target/surefire-reports
+    expire_in: 1 week
+
+# Create JAR package with main class fr.u_paris.gla.project.App
+package:
+  stage: package
+  script:
+    - mvn $MAVEN_CLI_OPTS package
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 week
+    
+# Execute the JAR to demonstrate it works
+execute:
+  stage: package
+  needs: [package]
+  script:
+    - java -jar target/project-*.jar
+  when: manual
+  allow_failure: true
