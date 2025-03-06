@@ -3,7 +3,7 @@
 # Convention
 ## Nommage de branche
 main : Branche stable avec les versions officielles.
-develop : Branche principale de développement.
+dev: Branche principale de développement.
 feature/Issue-name : Branches pour nouvelles fonctionnalités.
 hotfix/Issue-name : Branches pour corrections urgentes.
 
