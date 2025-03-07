@@ -1,10 +1,23 @@
 services:
+  dependencies:
+    build:
+      context: .
+      dockerfile: Dockerfile.dependencies
+    container_name: hydrogene-dependencies
+    image: hydrogene-dependencies
+
   app:
-    build: .
-    container_name: hydrogene-container
+    build:
+      context: .
+      dockerfile: Dockerfile.build
+      no_cache: true
+    container_name: hydrogene-build
+    image: hydrogene-build
     ports:
       - "8080:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:h2:mem:testdb
       SPRING_DATASOURCE_USERNAME: sa
       SPRING_DATASOURCE_PASSWORD: password
+    depends_on:
+      - dependencies
