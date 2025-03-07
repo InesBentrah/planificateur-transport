@@ -32,7 +32,6 @@ test:
         - target/surefire-reports/TEST-*.xml
     paths:
       - target/surefire-reports
-    expire_in: 1 week
 
 # Create JAR package with main class fr.u_paris.gla.project.App
 package:
@@ -42,7 +41,6 @@ package:
   artifacts:
     paths:
       - target/*.jar
-    expire_in: 1 week
     
 # Execute the JAR to demonstrate it works
 execute:
