@@ -1,5 +1,6 @@
 package fr.u_paris.gla.project;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -10,5 +11,10 @@ class AppTest {
     @Test
     void testPlaceholder() {
         assertTrue(true, "It should be true that true is true...");
+    }
+
+    @Test
+    void test_assertFalse(){
+        assertFalse(false);
     }
 }

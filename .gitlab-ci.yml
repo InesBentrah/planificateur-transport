@@ -1,0 +1,52 @@
+# GitLab CI/CD configuration for Java Maven project
+image: maven:3.9.6-eclipse-temurin-17
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+  MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
+
+# Cache downloaded dependencies and plugins between builds
+cache:
+  paths:
+    - .m2/repository
+
+stages:
+  - build
+  - test
+  - package
+
+# Compile the project
+build:
+  stage: build
+  script:
+    - mvn $MAVEN_CLI_OPTS compile
+
+# Run JUnit Jupiter tests
+test:
+  stage: test
+  script:
+    - mvn $MAVEN_CLI_OPTS test
+  artifacts:
+    reports:
+      junit:
+        - target/surefire-reports/TEST-*.xml
+    paths:
+      - target/surefire-reports
+
+# Create JAR package with main class fr.u_paris.gla.project.App
+package:
+  stage: package
+  script:
+    - mvn $MAVEN_CLI_OPTS package
+  artifacts:
+    paths:
+      - target/*.jar
+    
+# Execute the JAR to demonstrate it works
+execute:
+  stage: package
+  needs: [package]
+  script:
+    - java -jar target/project-*.jar
+  when: manual
+  allow_failure: true

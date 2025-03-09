@@ -8,3 +8,6 @@ target/
 
 # Visual Studio Code
 .vscode/
+
+hydrogen_frondend/node_modules/
+tmp.csv
