@@ -42,7 +42,7 @@
 			<artifactId>spring-boot-starter-test</artifactId>
 			<version>3.4.0</version>
 			<scope>test</scope>
-
+		</dependency>
 		<dependency>
 			<groupId>com.opencsv</groupId>
 			<artifactId>opencsv</artifactId>
