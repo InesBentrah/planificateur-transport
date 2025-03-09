@@ -24,7 +24,6 @@
 			<artifactId>junit-jupiter</artifactId>
 			<version>5.9.1</version>
 		</dependency>
-<<<<<<< pom.xml
 		<!-- H2 Database -->
 		<dependency>
 			<groupId>com.h2database</groupId>
