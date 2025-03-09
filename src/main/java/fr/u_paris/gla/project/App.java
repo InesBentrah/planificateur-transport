@@ -15,9 +15,13 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.WindowConstants;
 
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
 /** Simple application model.
  *
  * @author Emmanuel Bigeon */
+@SpringBootApplication
 public class App {
     /**
      * 
@@ -58,6 +62,10 @@ public class App {
                 }
                 if ("--gui".equals(string)) { //$NON-NLS-1$
                     showLogo();
+                }
+                if("--spring".equals(string)){
+                    System.out.println("Spring Boot Application");
+                    SpringApplication.run(App.class, args);
                 }
             }
         }
