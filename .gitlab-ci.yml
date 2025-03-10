@@ -71,11 +71,11 @@ publish:
     DOCKER_DRIVER: overlay2
     DOCKER_HOST: tcp://docker:2375
   
-  before_script:
-    - echo ${REGISTRY_PASSWORD} | docker login ${REGISTRY} -u ${REGISTRY_USER} -- 
+  version_info: &version_info
+  - echo ${REGISTRY_PASSWORD} | docker login ${REGISTRY} -u ${REGISTRY_USER} --password-stdin
 
-  password-stdin:
-    - *version_info
+  before_script:
+  - *version_info
 
   script:
     - docker build -f Dockerfile.publish -t $TAG_COMMIT -t $TAG_LATEST .
