@@ -64,10 +64,12 @@ publish:
   stage: publish
   services:
     - docker:dind
+      entrypoint:["dockerd-entrypoint.sh", "--tls=false"] 
   variables:
     DOCKER_TLS_CERTDIR: ""
     DOCKER_HOST: tcp://localhost:2375
   script:
+    - export DOCKER_HOST=tcp://127.0.0.1:2375 && docker build --pull -t ${CI_REGISTRY_IMAGE} .
     - docker build -f Dockerfile.publish -t $TAG_COMMIT -t $TAG_LATEST .
     - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY
     - docker push $TAG_COMMIT
