@@ -21,3 +21,13 @@ services:
       SPRING_DATASOURCE_PASSWORD: password
     depends_on:
       - dependencies
+  publish:
+    build:
+      context: .
+      dockerfile: Dockerfile.publish
+      no_cache: true
+    container_name: hydrogene-publish
+    image: hydrogene-publish
+    depends_on:
+      - dependencies
+    

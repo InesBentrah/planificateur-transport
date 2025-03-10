@@ -4,6 +4,11 @@ image: maven:3.9.6-eclipse-temurin-17
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
   MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
+  #CI_REGISTRY_IMAGE: Represents the URL of the container registry tied to the specific project.
+  #CI_COMMIT_REF_NAME: The branch or tag name for which project is built
+  #CI_COMMIT_SHORT_SHA: The first eight characters of the commit revision for which the project is built.
+  TAG_LATEST: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:latest #TAG_LATEST will add the latest tag to the image
+  TAG_COMMIT: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:$CI_COMMIT_SHORT_SHA #TAG_COMMIT, on the other hand, uses the first eight characters of the commit SHA being deployed as the image tag.
 
 # Cache downloaded dependencies and plugins between builds
 cache:
@@ -14,6 +19,8 @@ stages:
   - build
   - test
   - package
+  - publish
+  - deploy
 
 # Compile the project
 build:
@@ -50,3 +57,32 @@ execute:
     - java -jar target/project-*.jar
   when: manual
   allow_failure: true
+
+# To publish the docker image to gitlab docker registry
+publish:
+  image: docker:latest
+  stage: publish
+  services:
+    - docker:dind
+  script:
+    - docker build -f Dockerfile.publish -t $TAG_COMMIT -t $TAG_LATEST .
+    - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY
+    - docker push $TAG_COMMIT
+    - docker push $TAG_LATEST
+
+# 
+deploy:
+  image: alpine:latest
+  stage: deploy
+  script:
+    - chmod og= $ID_RSA
+    - apk update && apk add openssh-client
+    - ssh -i $ID_RSA -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY"
+    - ssh -i $ID_RSA -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull $TAG_COMMIT"
+    - ssh -i $ID_RSA -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker container rm -f App || true"
+    - ssh -i $ID_RSA -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p 80:80 --name App $TAG_COMMIT"
+  environment:
+    name: production
+    url: http://$SERVER_IP
+  only:
+    - setup-cd
