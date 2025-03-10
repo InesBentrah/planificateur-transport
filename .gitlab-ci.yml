@@ -16,11 +16,11 @@ cache:
     - .m2/repository
 
 stages:
+  - publish
+  - deploy
   - build
   - test
   - package
-  - publish
-  - deploy
 
 # Compile the project
 build:
@@ -64,6 +64,11 @@ publish:
   stage: publish
   services:
     - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_CERT_PATH: "/certs/client"
   script:
     - docker build -f Dockerfile.publish -t $TAG_COMMIT -t $TAG_LATEST .
     - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY
