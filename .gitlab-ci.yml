@@ -60,8 +60,13 @@ execute:
 
 # To publish the docker image to gitlab docker registry
 publish:
-  image: docker:latest
+  image: docker:19.03.0
   stage: publish
+
+  variables:
+    DOCKER_DRIVER: overlay2
+    DOCKER_TLS_CERTDIR: "/certs"
+
   services:
     - name: docker:19.03.0-dind
 
