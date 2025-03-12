@@ -86,7 +86,7 @@ deploy:
   image: alpine:latest
   stage: deploy
   services:
-    - docker:dindy
+    - docker:dind
   script:
     - docker container rm -f App || true
     - docker run -d -p 9090:9090 --name App $TAG_COMMIT
