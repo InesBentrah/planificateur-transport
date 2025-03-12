@@ -19,8 +19,8 @@ cache:
     - .m2/repository
 
 stages:
-  - publish
   - deploy
+  - publish
   - build
   - test
   - package
@@ -86,6 +86,7 @@ deploy:
   image: alpine:latest
   stage: deploy
   script:
+    - echo "$ID_RSA"
     - chmod og= $ID_RSA
     - apk update && apk add openssh-client
     - ssh -i $ID_RSA -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker container rm -f App || true"
