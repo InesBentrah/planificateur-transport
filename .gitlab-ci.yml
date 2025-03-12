@@ -5,7 +5,7 @@ variables:
   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
   MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
 
-  CI_REGISTRY_IMAGE: "registry.moule.informatique.univ-paris-diderot.fr/abiyoune/hydrogene-genie-logiciel/"
+  CI_REGISTRY_IMAGE: "registry.moule.informatique.univ-paris-diderot.fr/abiyoune/hydrogene-genie-logiciel"
 
   #CI_REGISTRY_IMAGE: Represents the URL of the container registry tied to the specific project.
   #CI_COMMIT_REF_NAME: The branch or tag name for which project is built
