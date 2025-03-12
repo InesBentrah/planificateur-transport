@@ -73,10 +73,10 @@ publish:
 
   before_script:
   - docker info
-  - echo "CI_REGISTRY_IMAGE: $CI_REGISTRY_IMAGE"
-  - echo "CI JOB TOKEN, CI_REGISTERY:  $CI_JOB_TOKEN $CI_REGISTRY"
 
   script:
+    - echo "CI_REGISTRY_IMAGE: $CI_REGISTRY_IMAGE"
+    - echo "CI JOB TOKEN, CI_REGISTERY:  $CI_JOB_TOKEN $CI_REGISTRY"
     - docker build -f Dockerfile.publish -t $TAG_COMMIT -t $TAG_LATEST .
     - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY
     - docker push $TAG_COMMIT
