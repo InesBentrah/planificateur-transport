@@ -83,7 +83,7 @@ publish:
 
 # 
 deploy:
-  image: alpine:latest
+  image: docker
   stage: deploy
   services:
     - docker:dind
