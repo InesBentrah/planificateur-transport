@@ -85,10 +85,13 @@ publish:
 deploy:
   image: alpine:latest
   stage: deploy
+  services:
+    - docker:dind
   script:
+    - chmod og= $ID_RSA
     - apk update && apk add openssh-client
-    - docker container rm -f App || true
-    - docker run -d -p 9090:9090 --name App $TAG_COMMIT
+    - ssh -i $ID_RSA -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker container rm -f App || true"
+    - ssh -i $ID_RSA -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p 9090:9090 --name App $TAG_COMMIT"
   environment:
     name: production
     url: http://$SERVER_IP
