@@ -87,6 +87,10 @@ deploy:
   stage: deploy
   services:
     - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
   script:
     - docker container rm -f App || true
     - docker run -d -p 9090:9090 --name App $TAG_COMMIT
