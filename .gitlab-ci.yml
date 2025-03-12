@@ -60,22 +60,13 @@ execute:
 
 # To publish the docker image to gitlab docker registry
 publish:
-  image: docker:20-dind
+  image: docker:latest
   stage: publish
   services:
-    - name: docker:20-dind
-      alias: docker
-      command: ["--tls=false"]
-  variables:
-    DOCKER_TLS_CERTDIR: ""
-    DOCKER_DRIVER: overlay2
-    DOCKER_HOST: tcp://docker:2375
-  
-  version_info: &version_info
-  - echo ${REGISTRY_PASSWORD} | docker login ${REGISTRY} -u ${REGISTRY_USER} --password-stdin
+    - name: docker:19.03.0-dind
 
   before_script:
-  - *version_info
+  - docker info
 
   script:
     - docker build -f Dockerfile.publish -t $TAG_COMMIT -t $TAG_LATEST .
