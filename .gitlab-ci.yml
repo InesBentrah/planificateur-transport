@@ -78,6 +78,7 @@ publish:
   - docker info
 
   script:
+    - docker build -f Dockerfile.dependencies -t hydrogene-dependencies .
     - docker build -f Dockerfile.publish -t $TAG_COMMIT -t $TAG_LATEST .
     - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY
     - docker push $TAG_COMMIT
