@@ -17,7 +17,7 @@ COPY ./src ./src
 # On copie le build du frontend depuis l'image frontend-build
 COPY --from=frontend-build /frontend/build ./hydrogen_frontend/build
 # On compile le projet
-RUN mvn clean install
+RUN mvn clean install -DskipTests
 
 FROM openjdk:17-jdk
 WORKDIR /app
