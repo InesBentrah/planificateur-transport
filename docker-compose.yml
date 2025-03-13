@@ -1,25 +1,28 @@
 services:
-  dependencies:
+  springboot:
     build:
       context: .
-      dockerfile: Dockerfile.dependencies
-    container_name: hydrogene-dependencies
-    image: hydrogene-dependencies
-
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile.app
-      no_cache: true
-    container_name: hydrogene-app
-    image: hydrogene-app
+      dockerfile: Dockerfile.springboot
+    container_name: hydrogene-springboot
+    image: hydrogene-springboot
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8080:8080"
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:h2:mem:testdb
-      SPRING_DATASOURCE_USERNAME: sa
-      SPRING_DATASOURCE_PASSWORD: password
-    depends_on:
-      - dependencies
+     volumes:
+      - ./src/main:/app/src/main
 
-    
+  react:
+    build:
+      context: ./hydrogen_frontend
+      dockerfile: Dockerfile.react
+    container_name: hydrogene-react
+    image: hydrogene-react
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./hydrogen_frontend/src:/app/src
+      - ./hydrogen_frontend/public:/app/public
+      - /app/node_modules
