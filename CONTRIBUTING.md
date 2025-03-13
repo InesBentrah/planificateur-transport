@@ -1,11 +1,11 @@
 # Comment contribuer à ce projet
 
-# Convention
 ## Nommage de branche
-main : Branche stable avec les versions officielles.
-dev: Branche principale de développement.
-feature/Issue-name : Branches pour nouvelles fonctionnalités.
-hotfix/Issue-name : Branches pour corrections urgentes.
+ - main : Branche stable avec les versions officielles.
+ - dev: Branche principale de développement.
+ - feature/Issue-name : Branches pour nouvelles fonctionnalités.
+ - hotfix/Issue-name : Branches pour corrections urgentes.
+ - fix/Issue-name : Branches pour correctifs
 
 ## Linter
 Ce projet utilise le linter Checkstyle pour assurer un style de codage conforme.
