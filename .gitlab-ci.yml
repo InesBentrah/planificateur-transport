@@ -4,7 +4,9 @@ image: maven:3.9.6-eclipse-temurin-17
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
   MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
- 
+  TAG_LATEST: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:latest 
+  TAG_COMMIT: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:$CI_COMMIT_SHORT_SHA
+
  # Cache downloaded dependencies and plugins between builds
 cache:
   paths:
@@ -75,54 +77,7 @@ execute:
     - java -jar target/project-*.jar
   when: manual
   allow_failure: true
-  except:
-    - tags
-
-# Release the JAR file on push to the current branch
-release:
-  stage: release
-  image: alpine:latest
-  dependencies:
-    - package
-  script:
-    - apk add --no-cache curl
-    - echo "Creating release for the jar file..."
-    - |
-      curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
-      --data "name=Release $CI_COMMIT_SHORT_SHA&description=Release created using the release-cli.&tag_name=$CI_COMMIT_SHORT_SHA&ref=$CI_COMMIT_REF_NAME" \
-      --data-urlencode "assets[links][][name]=Artifacts" \
-      --data-urlencode "assets[links][][url]=$CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download" \
-      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" -o response.txt
-  only:
-    - main
-  except:
-    - tags
-  artifacts:
-    paths:
-      - target/*.jar
-
-# Release the JAR file on push to the current branch
-manual_release:
-  stage: release
-  image: alpine:latest
-  dependencies:
-    - package
-  script:
-    - apk add --no-cache curl
-    - echo "Creating release for the jar file..."
-    - |
-      curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
-      --data "name=Release $CI_COMMIT_SHORT_SHA&description=Release created using the release-cli.&tag_name=$CI_COMMIT_SHORT_SHA&ref=$CI_COMMIT_REF_NAME" \
-      --data-urlencode "assets[links][][name]=Artifacts" \
-      --data-urlencode "assets[links][][url]=$CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download" \
-      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" -o response.txt
-  when: manual
-  except:
-    - tags
-  artifacts:
-    paths:
-      - target/*.jar
-
+ 
 # To publish the docker image to gitlab docker registry
 publish:
   image: docker:latest
