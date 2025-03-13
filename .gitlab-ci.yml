@@ -4,15 +4,10 @@ image: maven:3.9.6-eclipse-temurin-17
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
   MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
+  TAG_LATEST: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:latest 
+  TAG_COMMIT: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:$CI_COMMIT_SHORT_SHA
 
-  CI_REGISTRY_IMAGE: "hydrogene-genie-logiciel"
-  #CI_REGISTRY_IMAGE: Represents the URL of the container registry tied to the specific project.
-  #CI_COMMIT_REF_NAME: The branch or tag name for which project is built
-  #CI_COMMIT_SHORT_SHA: The first eight characters of the commit revision for which the project is built.
-  TAG_LATEST: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:latest #TAG_LATEST will add the latest tag to the image
-  TAG_COMMIT: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:$CI_COMMIT_SHORT_SHA #TAG_COMMIT, on the other hand, uses the first eight characters of the commit SHA being deployed as the image tag.
-
-# Cache downloaded dependencies and plugins between builds
+ # Cache downloaded dependencies and plugins between builds
 cache:
   paths:
     - .m2/repository
@@ -23,12 +18,15 @@ stages:
   - build
   - test
   - package
+  - release
 
 # Compile the project
 build:
   stage: build
   script:
     - mvn $MAVEN_CLI_OPTS compile
+  except:
+    - tags
 
 # Run JUnit Jupiter tests
 test:
@@ -41,6 +39,8 @@ test:
         - target/surefire-reports/TEST-*.xml
     paths:
       - target/surefire-reports
+  except:
+    - tags
 
 # Create JAR package with main class fr.u_paris.gla.project.App
 package:
@@ -50,6 +50,8 @@ package:
   artifacts:
     paths:
       - target/*.jar
+  except:
+    - tags
     
 # Execute the JAR to demonstrate it works
 execute:
@@ -59,42 +61,3 @@ execute:
     - java -jar target/project-*.jar
   when: manual
   allow_failure: true
-
-# To publish the docker image to gitlab docker registry
-publish:
-  image: docker
-  stage: publish
-
-  services:
-    - docker:dind
-
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
-    DOCKER_DRIVER: overlay2
-
-  before_script:
-  - docker info
-
-  script:
-    - docker build -f Dockerfile.dependencies -t hydrogene-dependencies .
-    - docker build -f Dockerfile.publish -t $TAG_COMMIT -t $TAG_LATEST .
-
-# 
-deploy:
-  image: docker
-  stage: deploy
-  services:
-    - docker:dind
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
-    DOCKER_DRIVER: overlay2
-  script:
-    - docker container rm -f App || true
-    - docker run -d -p 9090:9090 --name App $TAG_COMMIT
-  environment:
-    name: production
-    url: http://$SERVER_IP
-  only:
-    - setup-cd
