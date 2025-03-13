@@ -5,8 +5,7 @@ const InfoPage = () => {
     const [info, setInfo] = useState(null);
 
     useEffect(() => {
-        // Ici, on utilise bien la route /api/info pour récupérer les informations, et non /info
-        axios.get('/api/info')
+        axios.get('/info')
             .then(response => setInfo(response.data))
             .catch(error => console.error('Erreur lors de la récupération des infos :', error));
     }, []);

@@ -109,7 +109,7 @@
 				<artifactId>maven-resources-plugin</artifactId>
 				<version>3.2.0</version>
 				<executions>
-					<!-- On copie les ressources du frontend dans le dossier static -->
+					< On copie les ressources du frontend dans le dossier static >
 					<execution>
 						<id>copy-resources</id>
 						<phase>prepare-package</phase>
