@@ -85,41 +85,13 @@
 					</execution>
 				</executions>
 			</plugin>
-
-			<!-- Peut servir pour faire fail le build si le build React n'existe pas
-			<plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-antrun-plugin</artifactId>
-                <version>1.8</version>
-                <executions>
-                    <execution>
-                    	<?m2e execute onConfiguration?>
-                        <id>check-react-build</id>
-                        <phase>validate</phase>
-                        <configuration>
-                            <target>
-								<echo message="Checking if React build exists at ${project.basedir}/hydrogen_frontend/build/index.html"/>
-								<condition property="react.build.exists" value="true" else="false">
-									<available file="${project.basedir}/hydrogen_frontend/build/index.html"/>
-								</condition>
-								<echo message="React build exists: ${react.build.exists}"/>
-								<fail message="React build not found, please run 'npm run build' in the hydrogen_frontend directory." unless="${react.build.exists}"/>
-                            </target>
-                        </configuration>
-                        <goals>
-                            <goal>run</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-			-->
-
+			<!--
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-resources-plugin</artifactId>
 				<version>3.2.0</version>
 				<executions>
-					<!-- On copie les ressources du frontend dans le dossier static -->
+					< On copie les ressources du frontend dans le dossier static >
 					<execution>
 						<id>copy-resources</id>
 						<phase>prepare-package</phase>
@@ -140,6 +112,7 @@
 					</execution>
 				</executions>
 			</plugin>
+			-->
 		</plugins>
 
 		<resources>
