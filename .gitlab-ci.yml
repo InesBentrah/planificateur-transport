@@ -32,8 +32,6 @@ build_react:
   artifacts:
     paths:
       - frontend/build
-  only:
-    - main
   except:
     - tags
 
