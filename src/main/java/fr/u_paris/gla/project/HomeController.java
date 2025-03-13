@@ -11,7 +11,11 @@ import org.springframework.web.bind.annotation.ResponseBody;
 @Controller
 public class HomeController {
 
-    @GetMapping("/")
+    /**
+     * Toutes les routes censées être gérées par React sont redirigées vers index.html
+     * @return index.html
+     */
+    @GetMapping({"/", "/info"})
     public String home() {
         // Redirige la racine vers index.html
         return "forward:/index.html";
@@ -23,6 +27,10 @@ public class HomeController {
         return "redirect:/";
     }
 
+    /**
+     * Renvoie des informations en JSON
+     * @return Informations en JSON
+     */
     @GetMapping("/api/info")
     @ResponseBody
     public Map<String, String> getInfo() {
