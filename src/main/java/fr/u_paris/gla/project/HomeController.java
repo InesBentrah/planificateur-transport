@@ -23,7 +23,7 @@ public class HomeController {
         return "redirect:/";
     }
 
-    @GetMapping("/info")
+    @GetMapping("/api/info")
     @ResponseBody
     public Map<String, String> getInfo() {
         // Renvoie des informations supplémentaires en JSON
