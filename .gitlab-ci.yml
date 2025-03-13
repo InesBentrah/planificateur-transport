@@ -27,7 +27,7 @@ build_react:
     - npm run build
   artifacts:
     paths:
-      - frontend/build
+      - hydrogen_frontend/build
   except:
     - tags
 
@@ -56,6 +56,8 @@ test:
 # Create JAR package with main class fr.u_paris.gla.project.App
 package:
   stage: package
+  dependencies:
+    - build_react
   script:
     - mvn $MAVEN_CLI_OPTS package
   artifacts:
