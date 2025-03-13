@@ -35,7 +35,24 @@ build_react:
   except:
     - tags
 
-# Compile the project
+# Build the React app
+build_react:
+  stage: build
+  image: node:14
+  script:
+    - echo "Building the React app..."
+    - cd hydrogen_frontend
+    - npm install
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/build
+  only:
+    - main
+  except:
+    - tags
+
+ # Compile the project
 build:
   stage: build
   script:
