@@ -1,5 +1,5 @@
 services:
-  springboot:
+   springboot:
     build:
       context: .
       dockerfile: Dockerfile.springboot
@@ -9,13 +9,13 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "8080:8080"
-     volumes:
+    volumes:
       - ./src/main:/app/src/main
 
-  react:
+   react:
     build:
-      context: ./hydrogen_frontend
-      dockerfile: Dockerfile.react
+       context: ./hydrogen_frontend
+    dockerfile: Dockerfile.react
     container_name: hydrogene-react
     image: hydrogene-react
     extra_hosts:
