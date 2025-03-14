@@ -1,6 +1,6 @@
-FROM node:14
+FROM node:14-alpine
 
-WORKDIR /app
+WORKDIR /hydrogen_frontend
 
 COPY package.json ./
 COPY package-lock.json ./

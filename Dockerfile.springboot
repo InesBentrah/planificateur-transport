@@ -7,20 +7,9 @@ WORKDIR /app
 # Copie du pom.xml et téléchargement des dépendances (mise en cache des dépendances)
 COPY pom.xml .
 RUN mvn dependency:go-offline
+
+# Copie de l'ensemble du projet
 COPY src ./src
 
-# Copie de l'ensemble du projet et build
-COPY src ./src
-RUN mvn clean package
-
-# Utiliser une image OpenJDK pour exécuter l'application
-FROM openjdk:17-jdk-slim
-
-# Définir le répertoire de travail
-WORKDIR /app
-
-# Copier le fichier JAR généré par Maven depuis le conteneur de build
-COPY --from=build /app/target/*.jar app.jar
-
-# Commande pour lancer l'application Spring Boot
-ENTRYPOINT ["java", "-jar", "app.jar", "--spring"]
+# Construction du projet et lancement de l'application
+CMD mvn clean package && java -jar target/*.jar --spring
