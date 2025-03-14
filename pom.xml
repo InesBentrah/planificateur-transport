@@ -130,6 +130,7 @@
 					</execution>
 				</executions>
 			</plugin>
+			<plugin>
 				<artifactId>maven-pmd-plugin</artifactId>
 				<version>3.21.2</version>
 				<executions>
