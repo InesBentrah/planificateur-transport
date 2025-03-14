@@ -25,3 +25,4 @@ L'option de lancement `--info` causera l'affichage dans la console d'information
 
 L'option de lancement `--gui` causera l'ouverture d'une fenêtre affichant le logo de l'Université de Paris.
 
+L'option de lancement `--spring` causera le lancement d'un serveur web en `localhost:8080` hébergeant l'application
