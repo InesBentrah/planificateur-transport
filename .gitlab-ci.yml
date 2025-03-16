@@ -153,9 +153,8 @@ deploy:
     - apk add openssh-client
     - apk add docker-cli
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER 
-      docker pull $TAG_COMMIT &&
-      docker rm -f myapp || true &&
-      docker run -d -p 8080:8080 --name myapp $TAG_COMMIT
+    - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER "docker pull $TAG_COMMIT"
+    - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER "docker rm -f myapp || true"
+    - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER "docker run -d -p 8080:8080 --name myapp $TAG_COMMIT"
   only:
     - setup-cd
