@@ -78,7 +78,7 @@ execute:
     - java -jar target/project-*.jar
   when: manual
   allow_failure: true
-   except:
+  except:
     - tags
 
 # Release the JAR file on push to the current branch
