@@ -9,7 +9,7 @@
 	<artifactId>Hyrdogene</artifactId>
 	<version>1.0.0</version>
 
-	 <name>Project Base</name>
+	<name>Project Base Hydrogen</name>
 
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -71,7 +71,7 @@
 					</archive>
 				</configuration>
 			</plugin>
- 
+
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
@@ -130,6 +130,7 @@
 					</execution>
 				</executions>
 			</plugin>
+			<plugin>
 				<artifactId>maven-pmd-plugin</artifactId>
 				<version>3.21.2</version>
 				<executions>
