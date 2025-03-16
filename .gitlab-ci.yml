@@ -139,7 +139,7 @@ publish:
     - docker compose -f docker-compose.yml build builder
     - docker tag hydrogene-builder $TAG_LATEST
     - docker tag hydrogene-builder $TAG_COMMIT
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    # - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker push $TAG_LATEST
     - docker push $TAG_COMMIT
   only:
@@ -151,7 +151,7 @@ deploy:
   script:
     - chmod 400 $GITLAB_KEY
     - apk add openssh-client
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    # - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER 
       docker pull $TAG_COMMIT &&
       docker rm -f myapp || true &&
