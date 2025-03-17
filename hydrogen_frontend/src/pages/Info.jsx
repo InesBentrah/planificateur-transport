@@ -4,10 +4,13 @@ const Info = () => {
     const [info, setInfo] = useState(null);
 
     useEffect(() => {
-        fetch('/info')
+        fetch('/api/info')
             .then(response => response.json())
-            .then(data => setInfo(data))
-            .catch( e => {console.error(e)})
+            .then(data => {
+                setInfo(data)
+                console.log(data)
+            })
+            .catch( e => {console.error(JSON.stringify(e))})
     }, []);
 
     return (

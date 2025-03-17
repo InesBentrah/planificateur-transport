@@ -3,6 +3,7 @@ services:
     build:
       context: ./hydrogen_frontend
       dockerfile: Dockerfile.react
+    platform: linux/amd64
     container_name: hydrogene-react
     image: hydrogene-react
     extra_hosts:
@@ -18,6 +19,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.springboot
+    platform: linux/amd64
     container_name: hydrogene-springboot
     image: hydrogene-springboot
     extra_hosts:
@@ -31,6 +33,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.builder
+    platform: linux/amd64
     container_name: hydrogene-builder
     image: hydrogene-builder
     ports:
