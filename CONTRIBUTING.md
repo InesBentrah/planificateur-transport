@@ -1,20 +1,26 @@
 # Comment contribuer à ce projet
-2 cas sont possibles pour contribuer à ce projet:
-- Vous ête un étudiant et l'utilisez pour créer votre projet, dans ce cas reportez vous à [la section étudiant](#etudiant)
-- Vous êtes un enseignant améliorant ce modèle, dans ce cas reportez vous à [la section enseignant](#enseignant)
 
-## Etudiant
+## Nommage de branche
+ - main : Branche stable avec les versions officielles.
+ - dev: Branche principale de développement.
+ - feature/Issue-name : Branches pour nouvelles fonctionnalités.
+ - hotfix/Issue-name : Branches pour corrections urgentes.
+ - fix/Issue-name : Branches pour correctifs
 
-Vous ne devez pas contribuer directement à ce projet mais devez en effectuer un fork. Une fois cela effectué vous devez:
-- [ ] Ajouter votre identifiant de groupe au champs `groupId` du fichier [pom.xml](pom.xml) sous la forme de `fr.u-paris.gla.votreequipe`
-- [ ] Modifier le package principal afin de refleter le nouveau nom de groupe.
-- [ ] Adapter le fichier [README](README.md) au contenu de votre projet specifique
-- [ ] Adapter ce fichier (CONTRIBUTING.md) à vos propres instructions de contribution, notamment:
-  - [ ] Convention de style de codage
-  - [ ] Convention d'utilisation de git
-  - [ ] Lien avec d'autres projets et d'autres dépôts.
-- [ ] Modifier le fichier `application.properties` au besoin.
+## Linter
+Ce projet utilise le linter Checkstyle pour assurer un style de codage conforme.
 
+## Commit
+Pour nommer les commits ce projet se base sur la convention de commit [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/)
+Le message du commit doit être structuré comme suit :
+```
+<type>[étendue optionnelle]: <description>
+
+[corps optionnel]
+
+[pied optionnel]
+
+```
 
 ## Enseignant
 

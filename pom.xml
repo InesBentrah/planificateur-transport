@@ -5,9 +5,9 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>fr.u-paris.gla</groupId>
-	<artifactId>project</artifactId>
-	<version>2024.1.0.0-SNAPSHOT</version>
+	<groupId>fr.u-paris.gla.hydrogene</groupId>
+	<artifactId>Hyrdogene</artifactId>
+	<version>1.0.0</version>
 
 	<name>Project Base Hydrogen</name>
 
@@ -72,7 +72,6 @@
 				</configuration>
 			</plugin>
 
-
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
@@ -86,34 +85,25 @@
 				</executions>
 			</plugin>
 
-			<!-- Peut servir pour faire fail le build si le build React n'existe pas
 			<plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-antrun-plugin</artifactId>
-                <version>1.8</version>
-                <executions>
-                    <execution>
-                    	<?m2e execute onConfiguration?>
-                        <id>check-react-build</id>
-                        <phase>validate</phase>
-                        <configuration>
-                            <target>
-								<echo message="Checking if React build exists at ${project.basedir}/hydrogen_frontend/build/index.html"/>
-								<condition property="react.build.exists" value="true" else="false">
-									<available file="${project.basedir}/hydrogen_frontend/build/index.html"/>
-								</condition>
-								<echo message="React build exists: ${react.build.exists}"/>
-								<fail message="React build not found, please run 'npm run build' in the hydrogen_frontend directory." unless="${react.build.exists}"/>
-                            </target>
-                        </configuration>
-                        <goals>
-                            <goal>run</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-			-->
-
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-checkstyle-plugin</artifactId>
+				<version>3.1.0</version>
+				<configuration>
+					<configLocation>google_checks.xml</configLocation>
+					<encoding>UTF-8</encoding>
+					<consoleOutput>true</consoleOutput>
+					<failsOnError>true</failsOnError>
+				</configuration>
+				<executions>
+					<execution>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-resources-plugin</artifactId>
@@ -141,22 +131,16 @@
 				</executions>
 			</plugin>
 			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-surefire-plugin</artifactId>
-				<version>2.21.0</version>
-				<dependencies>
-					<dependency>
-						<groupId>org.junit.platform</groupId>
-						<artifactId>junit-platform-surefire-provider</artifactId>
-						<version>1.2.0-M1</version>
-					</dependency>
-					<dependency>
-						<groupId>org.junit.jupiter</groupId>
-						<artifactId>junit-jupiter-engine</artifactId>
-						<version>5.2.0-M1</version>
-					</dependency>
-				</dependencies>
-
+				<artifactId>maven-pmd-plugin</artifactId>
+				<version>3.21.2</version>
+				<executions>
+					<execution>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 

@@ -1,0 +1,15 @@
+# Utiliser une image Maven pour construire le projet
+FROM maven:3.9.9-eclipse-temurin-17-alpine AS build
+
+# Définir le répertoire de travail
+WORKDIR /app
+
+# Copie du pom.xml et téléchargement des dépendances (mise en cache des dépendances)
+COPY pom.xml .
+RUN mvn dependency:go-offline
+
+# Copie de l'ensemble du projet
+COPY src ./src
+
+# Construction du projet et lancement de l'application
+CMD mvn clean package && java -jar target/*.jar --spring
