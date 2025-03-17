@@ -11,3 +11,4 @@ target/
 
 hydrogen_frondend/node_modules/
 tmp.csv
+.idea/
