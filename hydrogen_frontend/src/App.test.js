@@ -1,9 +1,10 @@
 import React from "react";
 import { render, screen } from '@testing-library/react';
-import App from './App';
 
-test('renders learn react link', () => {
-  render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+import Home from "./pages/Home";
+
+test('Home Test', () => {
+  render(<Home />);
+  const homeElement = screen.getByText(/Hydrogen Project/i);
+  expect(homeElement).toBeInTheDocument();
 });
