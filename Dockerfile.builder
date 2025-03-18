@@ -1,5 +1,5 @@
 #FROM maven:3.9.9-eclipse-temurin-17-alpine
-FROM maven:3.9-eclipse-temurin-23-alpine
+FROM maven:3.9.9-amazoncorretto-17-alpine
 WORKDIR /app
 
 # Installer Node et npm
