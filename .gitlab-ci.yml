@@ -4,8 +4,10 @@ image: maven:3.9.6-eclipse-temurin-17
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
   MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
+  TAG_LATEST: $CI_REGISTRY_IMAGE:latest
+  TAG_COMMIT: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
 
-# Cache downloaded dependencies and plugins between builds
+ # Cache downloaded dependencies and plugins between builds
 cache:
   paths:
     - .m2/repository
@@ -15,6 +17,8 @@ stages:
   - test
   - package
   - release
+  - publish
+  - deploy
 
 # Build the React app
 build_react:
@@ -120,4 +124,37 @@ manual_release:
     - tags
   artifacts:
     paths:
-      - target/*.jar
+        - target/*.jar
+
+publish:
+  stage: publish
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
+  script:
+    - docker compose -f docker-compose.yml build builder
+    - docker tag hydrogene-builder $TAG_LATEST
+    - docker tag hydrogene-builder $TAG_COMMIT
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker push $TAG_LATEST
+    - docker push $TAG_COMMIT
+  only:
+    - dev
+
+deploy:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - chmod 400 $GITLAB_KEY
+    - apk add openssh-client
+    - apk add docker-cli
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER "docker pull $TAG_COMMIT"
+    - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER "docker rm -f myapp || true"
+    - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER "docker run -d -p 8080:8080 --name myapp --restart always $TAG_COMMIT"
+  only:
+    - dev
