@@ -13,12 +13,12 @@ cache:
     - .m2/repository
 
 stages:
-  - publish
-  - deploy
   - build
   - test
   - package
   - release
+  - publish
+  - deploy
 
 # Build the React app
 build_react:
