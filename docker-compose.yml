@@ -33,7 +33,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.builder
-    platform: linux/amd64
     container_name: hydrogene-builder
     image: hydrogene-builder
     ports:
