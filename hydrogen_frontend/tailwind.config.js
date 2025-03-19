@@ -4,7 +4,12 @@ export default {
     "./src/**/*.{js,jsx}",
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        primary: '#2980B9',
+        onhover: '#094d7a'
+      }
+    },
   },
   plugins: [],
 }

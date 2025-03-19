@@ -1,17 +1,15 @@
 import React from 'react';
-import { Outlet, Link } from "react-router-dom";
+import { Outlet } from "react-router-dom";
+import Nav from '../components/Nav'
 
 const Layout = () => {
     return (
         <>
-            <nav>
-                <ul>
-                    <li><Link to="/">Accueil</Link></li>
-                    <li><Link to="/info">Info</Link></li>
-                </ul>
-            </nav>
+            <Nav />
             <main>
-                <Outlet /> {/* Affiche le contenu des routes enfants */}
+                <div className='h-14 bg-linear-to-r from-cyan-500 to-blue-500'>
+                    <Outlet /> {/* Affiche le contenu des routes enfants */}
+                </div>
             </main>
         </>
     );
