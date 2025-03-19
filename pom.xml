@@ -120,7 +120,7 @@
 							<outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
 							<resources>
 								<resource>
-									<directory>${project.basedir}/hydrogen_frontend/build</directory>
+									<directory>${project.basedir}/hydrogen_frontend/dist</directory>
 									<includes>
 										<include>**/*</include>
 									</includes>

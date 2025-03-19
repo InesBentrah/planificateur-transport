@@ -13,7 +13,7 @@ services:
     volumes:
       - ./hydrogen_frontend/src:/hydrogen_frontend/src
       - ./hydrogen_frontend/public:/hydrogen_frontend/public
-      - /hydrogen_frontend/node_modules
+      - ./hydrogen_frontend/index.html:/hydrogen_frontend/index.html
       
   springboot:
     build:
