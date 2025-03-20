@@ -67,6 +67,14 @@ public class App {
                     System.out.println("Spring Boot Application");
                     SpringApplication.run(App.class, args);
                 }
+                if("--db".equals(string)){
+                    System.out.println("Database Application");
+                    try {
+                        fr.u_paris.gla.project.graph.EmbeddedNeo4j.runDB();
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
+                }
             }
         }
     }

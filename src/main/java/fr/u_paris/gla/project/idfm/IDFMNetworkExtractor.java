@@ -56,14 +56,8 @@ public class IDFMNetworkExtractor {
     /** Main entry point for the extractor of IDF mobilite data into a network as
      * defined by this application.
      * 
-     * @param args the arguments (expected one for the destination file) */
-    public static void main(String[] args) {
-
-        // if (args.length != 1) {
-        //     LOGGER.severe("Invalid command line. Missing target file.");
-        //     return;
-        // }
-
+     * @param outputFile destination file */
+    public static void extract(String outputFile){
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
             CSVTools.readCSVFromURL(TRACE_FILE_URL,
@@ -85,11 +79,10 @@ public class IDFMNetworkExtractor {
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
 
         try {
-            CSVTools.writeCSVToFile(args[0], Stream.iterate(provider.next(),
+            CSVTools.writeCSVToFile(outputFile, Stream.iterate(provider.next(),
                     t -> provider.hasNext(), t -> provider.next()));
         } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, e,
-                    () -> MessageFormat.format("Could not write in file {0}", args[0]));
+            LOGGER.log(Level.SEVERE, e, () -> MessageFormat.format("Could not write in file {0}", outputFile));
         }
     }
 

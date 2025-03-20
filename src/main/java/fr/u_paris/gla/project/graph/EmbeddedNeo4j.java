@@ -7,12 +7,10 @@ import java.io.BufferedReader;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.IOException;
-import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.neo4j.configuration.GraphDatabaseSettings;
 import org.neo4j.configuration.connectors.BoltConnector;
 import org.neo4j.configuration.helpers.SocketAddress;
 import org.neo4j.dbms.api.DatabaseManagementService;
@@ -20,8 +18,11 @@ import org.neo4j.dbms.api.DatabaseManagementServiceBuilder;
 import org.neo4j.graphdb.*;
 import org.neo4j.io.fs.FileUtils;
 
+import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
+
 public class EmbeddedNeo4j {
     private static final Path databaseDirectory = Path.of("target/network-db");
+    private static final String EXTRACTED_FILE_NAME = "tmp.csv";
 
     // tag::vars[]
     GraphDatabaseService graphDb;
@@ -34,7 +35,12 @@ public class EmbeddedNeo4j {
     }
     // end::createReltype[]
 
-    public static void main(final String[] args) throws IOException {
+    public static void runDB() throws IOException {
+        // On produit le CSV avant de commencer
+        IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
+        System.out.println("CSV extracted");
+
+        // Ensuite on crée la base de données
         EmbeddedNeo4j hello = new EmbeddedNeo4j();
         hello.createDb();
         System.out.println("fini");
@@ -64,7 +70,7 @@ public class EmbeddedNeo4j {
         // tag::transaction[]
         try (Transaction tx = graphDb.beginTx()) {
             // Database operations go here
-            loadDataFromCSV("tmp.csv", tx);
+            loadDataFromCSV(EXTRACTED_FILE_NAME, tx);
             tx.commit();
         }
         // end::transaction[]
@@ -130,5 +136,31 @@ public class EmbeddedNeo4j {
         Runtime.getRuntime().addShutdownHook(new Thread(managementService::shutdown));
     }
     // end::shutdownHook[]
+
+    /**
+     * Fonction pour afficher le contenu du graphe
+     * @param limitOfPrintedNodes nombre de noeuds à afficher
+     */
+    public void printGraphStats(int limitOfPrintedNodes) {
+        try (Transaction tx = graphDb.beginTx()) {
+            // Count nodes
+            long nodeCount = tx.getAllNodes().stream().count();
+            System.out.println("Number of nodes: " + nodeCount);
+
+            // Print some sample nodes and their relationships
+            System.out.println("\nSample of nodes and relationships:");
+            tx.getAllNodes().stream().limit(limitOfPrintedNodes).forEach(node -> {
+                System.out.println("\nStop: " + node.getProperty("name"));
+                System.out.println("Location: " + node.getProperty("lat") + ", " + node.getProperty("lon"));
+                
+                node.getRelationships(Direction.OUTGOING).forEach(rel -> {
+                    Node endNode = rel.getEndNode();
+                    System.out.println("-> Connected to: " + endNode.getProperty("name"));
+                    System.out.println("   Line: " + rel.getProperty("line"));
+                    System.out.println("   Time: " + rel.getProperty("time"));
+                });
+            });
+        }
+    }
 }
 
