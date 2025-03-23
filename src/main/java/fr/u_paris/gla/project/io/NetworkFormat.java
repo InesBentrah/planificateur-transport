@@ -10,54 +10,73 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.Temporal;
 import java.util.Locale;
 
-/** Definition of the formats of files for this project.
- * 
- * @author Emmanuel Bigeon */
+/**
+ * Définition des formats de fichiers pour ce projet.
+ * Cette classe utilitaire contient les constantes et méthodes nécessaires
+ * pour le formatage et le parsing des données du réseau.
+ */
 public final class NetworkFormat {
 
+    /** Nombre de colonnes dans le format réseau */
     public static final int NUMBER_COLUMNS = 8;
+    /** Précision des coordonnées GPS (nombre de décimales) */
     public static final int GPS_PRECISION  = 18;
 
-    /** The index of the line name in the network format */
+    /** Index du nom de la ligne dans le format réseau */
     public static final int LINE_INDEX     = 0;
-    /** The index of the variant number of the segment in the network format */
+    /** Index du numéro de variante du segment dans le format réseau */
     public static final int VARIANT_INDEX  = 1;
-    /** The index of the segment trip duration in the network format */
+    /** Index de la durée du trajet du segment dans le format réseau */
     public static final int DURATION_INDEX = 6;
-    /** The index of the segment distance in the network format */
+    /** Index de la distance du segment dans le format réseau */
     public static final int DISTANCE_INDEX = 7;
-    /** The index of the segment end stop name in the network format */
+    /** Index du nom de l'arrêt final du segment dans le format réseau */
     public static final int STOP_INDEX     = 4;
-    /** The index of the segment starting stop name in the network format */
+    /** Index du nom de l'arrêt de départ du segment dans le format réseau */
     public static final int START_INDEX    = 2;
 
-    private static final DateTimeFormatter DURATION_FORMATTER         = DateTimeFormatter
-            .ofPattern("HH:mm:ss");
-    private static final NumberFormat      DURATION_SECONDS_FORMATTER = NumberFormat
-            .getIntegerInstance(Locale.ENGLISH);
+    /** Formateur pour les durées au format HH:mm:ss */
+    private static final DateTimeFormatter DURATION_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
+    /** Formateur pour les secondes des durées */
+    private static final NumberFormat DURATION_SECONDS_FORMATTER = NumberFormat.getIntegerInstance(Locale.ENGLISH);
+    
     static {
         DURATION_SECONDS_FORMATTER.setMinimumIntegerDigits(2);
     }
     private static final Temporal ZERO = LocalTime.parse("00:00:00");
 
-    /** Hidden constructor for utility class */
+    /** Constructeur caché pour classe utilitaire */
     private NetworkFormat() {
-        // Tool class
+        // Classe utilitaire
     }
 
+    /**
+     * Analyse une chaîne de caractères représentant une durée et la convertit en Duration.
+     * 
+     * @param duration La durée au format chaîne de caractères à parser
+     * @return La durée convertie en objet Duration
+     */
     public static Duration parseDuration(String duration) {
         LocalTime time = LocalTime.parse("00:" + duration, DURATION_FORMATTER);
         return Duration.between(time, ZERO);
     }
 
+    /**
+     * Formate une durée en chaîne de caractères.
+     * 
+     * @param duration La durée à formater
+     * @return La durée formatée en chaîne de caractères
+     */
     public static String formatDuration(Duration duration) {
         return Long.toString(duration.toMinutes()) + ":"
                 + DURATION_SECONDS_FORMATTER.format(duration.toSecondsPart());
     }
 
-    /** Get a formatter for the numbers in a GPS coordinate pair
+    /**
+     * Obtient un formateur pour les nombres dans une paire de coordonnées GPS.
      * 
-     * @return the formatter for numbers in a GPS coordinate pair */
+     * @return Le formateur pour les nombres dans une paire de coordonnées GPS
+     */
     public static NumberFormat getGPSFormatter() {
         NumberFormat instance = NumberFormat.getNumberInstance(Locale.ENGLISH);
         instance.setMaximumFractionDigits(GPS_PRECISION);

@@ -21,4 +21,4 @@ COPY hydrogen_frontend/ ./hydrogen_frontend/
 # CMD : copier le build react dans le projet, build Maven et lancer le jar
 CMD npm run build --prefix ./hydrogen_frontend \
   && mvn clean package \
-  && java -jar target/*.jar --spring
+  && java -jar target/Hydrogene.jar --spring

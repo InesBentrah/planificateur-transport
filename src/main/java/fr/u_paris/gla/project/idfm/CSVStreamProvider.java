@@ -1,6 +1,3 @@
-/**
- * 
- */
 package fr.u_paris.gla.project.idfm;
 
 import java.text.MessageFormat;
@@ -10,7 +7,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -18,42 +14,73 @@ import java.util.Set;
 import fr.u_paris.gla.project.io.NetworkFormat;
 import fr.u_paris.gla.project.utils.GPS;
 
+/**
+ * Fournisseur de flux de données CSV pour le réseau de transport.
+ * Cette classe transforme les traces GPS en segments de lignes de transport
+ * au format CSV. Elle gère la conversion des coordonnées et le calcul des durées
+ * de trajet entre les arrêts.
+ */
 public final class CSVStreamProvider {
-    private static final NumberFormat GPS_FORMATTER            = NetworkFormat
-            .getGPSFormatter();
-    private static final NumberFormat MINUTES_SECOND_FORMATTER = NumberFormat
-            .getInstance(Locale.ENGLISH);
+    /** Formateur pour les coordonnées GPS */
+    private static final NumberFormat GPS_FORMATTER = NetworkFormat.getGPSFormatter();
+    /** Formateur pour les minutes et secondes */
+    private static final NumberFormat MINUTES_SECOND_FORMATTER = NumberFormat.getInstance(Locale.ENGLISH);
+    
     static {
         MINUTES_SECOND_FORMATTER.setMinimumIntegerDigits(2);
     }
-    /** Number of seconds in a minute. */
-    private static final int  SECONDS_IN_MINUTES = 60;
-    private static final long SECONDS_IN_HOURS   = 3_600;
-    // Magically chosen values
-    /** Maximal speed in km/h */
-    private static final double MAX_SPEED             = 5;
-    /** Distance to reach maximal speed in km */
+
+    /** Nombre de secondes dans une minute */
+    private static final int SECONDS_IN_MINUTES = 60;
+    /** Nombre de secondes dans une heure */
+    private static final long SECONDS_IN_HOURS = 3_600;
+    
+    // Valeurs provisoires
+    /** Vitesse maximale en km/h */
+    private static final double MAX_SPEED = 5;
+    /** Distance pour atteindre la vitesse maximale en km */
     private static final double TWO_ACCELERATION_DISTANCE = 0.2;
 
+    /** Ligne courante en cours de traitement */
     private String[] line = new String[NetworkFormat.NUMBER_COLUMNS];
 
+    /** Itérateur sur les traces GPS */
     private Iterator<TraceEntry>      currentTrace;
-    private Iterator<List<StopEntry>> currentPath         = Collections.emptyIterator();
+    /** Itérateur sur les chemins possibles */
+    private Iterator<Path> currentPath         = Collections.emptyIterator();
+    /** Itérateur sur les arrêts de départ des segments */
     private Iterator<StopEntry>       currentSegmentStart = Collections.emptyIterator();
+    /** Itérateur sur les arrêts d'arrivée des segments */
     private Iterator<StopEntry>       currentSegmentEnd   = Collections.emptyIterator();
+    /** Carte des segments par arrêt de départ */
     Map<StopEntry, Set<StopEntry>>    lineSegments        = new HashMap<>();
 
+    /** Arrêt de départ du segment courant */
     private StopEntry start = null;
-    private StopEntry end   = null;
+    /** Arrêt d'arrivée du segment courant */
+    private StopEntry end = null;
 
+    /** Indique si un prochain élément est disponible */
     private boolean hasNext = false;
-    private boolean onNext  = false;
+    /** Indique si on est en train de lire le prochain élément */
+    private boolean onNext = false;
 
-    /** Create the stream provider */
+    /**
+     * Crée un nouveau fournisseur de flux CSV.
+     * 
+     * @param traces L'itérateur sur les traces GPS à traiter
+     */
     public CSVStreamProvider(Iterator<TraceEntry> traces) {
         this.currentTrace = traces;
     }
 
+    /**
+     * Vérifie si un prochain élément est disponible dans le flux.
+     * Cette méthode utilise un mécanisme de mise en cache pour éviter 
+     * les calculs redondants.
+     *
+     * @return true si un prochain élément est disponible, false sinon
+     */
     public boolean hasNext() {
         if (!this.onNext) {
             skipToNext();
@@ -61,6 +88,10 @@ public final class CSVStreamProvider {
         return this.hasNext;
     }
 
+    /**
+     * Avance au prochain élément disponible dans le flux.
+     * Met à jour les indicateurs internes d'état.
+     */
     private void skipToNext() {
         if (this.onNext) {
             return;
@@ -76,6 +107,10 @@ public final class CSVStreamProvider {
         }
     }
 
+    /**
+     * Passe au prochain segment non encore traité.
+     * Met à jour les arrêts de départ et d'arrivée.
+     */
     private void skipToNextNewSegment() {
         do {
             this.start = this.currentSegmentStart.next();
@@ -90,8 +125,10 @@ public final class CSVStreamProvider {
         }
     }
 
-    /** Move the reading head of path to the next one that has at least two
-     * elements */
+    /**
+     * Avance à la prochaine liste d'arrêts contenant au moins deux éléments.
+     * Met à jour les itérateurs de segments.
+     */
     private void skipToNextCandidatePath() {
         currentSegmentStart = null;
         do {
@@ -106,7 +143,7 @@ public final class CSVStreamProvider {
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
                 this.lineSegments.clear();
             }
-            List<StopEntry> path = this.currentPath.next();
+            Path path = this.currentPath.next();
             this.currentSegmentEnd = path.iterator();
             if (this.currentSegmentEnd.hasNext()) {
                 this.currentSegmentEnd.next();
@@ -115,6 +152,12 @@ public final class CSVStreamProvider {
         } while (currentSegmentStart == null);
     }
 
+    /**
+     * Récupère le prochain élément du flux.
+     * Génère un tableau contenant les informations du segment suivant au format CSV.
+     *
+     * @return un tableau de chaînes représentant le segment suivant
+     */
     public String[] next() {
         if (!this.onNext) {
             skipToNext();
@@ -135,9 +178,13 @@ public final class CSVStreamProvider {
         return Arrays.copyOf(this.line, this.line.length);
     }
 
-    /** @param stop1
-     * @param nextLine
-     * @param i */
+    /**
+     * Remplit les informations d'un arrêt dans la ligne CSV.
+     *
+     * @param stop l'arrêt à formatter
+     * @param nextLine le tableau de sortie à remplir
+     * @param index l'index de base où écrire les informations
+     */
     private static void fillStation(StopEntry stop, String[] nextLine, int index) {
         nextLine[index] = stop.lname;
         nextLine[index + 1] = MessageFormat.format("{0}, {1}", //$NON-NLS-1$
@@ -146,20 +193,26 @@ public final class CSVStreamProvider {
 
     }
 
-    /** @param distanceToTime
-     * @return */
+    /**
+     * Formate une durée en secondes au format "mm:ss".
+     *
+     * @param time le temps en secondes à formater
+     * @return la chaîne formatée au format "mm:ss"
+     */
     private static String formatTime(long time) {
         return MessageFormat.format("{0}:{1}", //$NON-NLS-1$
                 MINUTES_SECOND_FORMATTER.format(time / SECONDS_IN_MINUTES), MINUTES_SECOND_FORMATTER.format(time % SECONDS_IN_MINUTES));
     }
 
-    /** A tool method to give a delay to go through a certain distance.
+    /**
+     * Calcule le temps nécessaire pour parcourir une distance donnée.
      * <p>
-     * This is a model with an linear acceleration and deceleration periods and a
-     * constant speed in between.
-     * 
-     * @param distance the distance (in km)
-     * @return the duration of the trip (in hours) */
+     * Utilise un modèle avec accélération et décélération linéaires
+     * et vitesse constante entre les deux.
+     *
+     * @param distance la distance à parcourir en kilomètres
+     * @return la durée du trajet en heures
+     */
     private static double distanceToTime(double distance) {
         return Math.max(0, distance - TWO_ACCELERATION_DISTANCE) / MAX_SPEED
                 + Math.pow(Math.min(distance, TWO_ACCELERATION_DISTANCE) / MAX_SPEED, 2);
