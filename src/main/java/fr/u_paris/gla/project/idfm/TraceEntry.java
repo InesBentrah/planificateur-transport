@@ -23,6 +23,7 @@ public final class TraceEntry {
         this.lname = lname;
     }
 
+
     /**
      * Retourne la liste des chemins.
      *

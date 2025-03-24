@@ -74,7 +74,7 @@ public class IDFMNetworkExtractor {
      * 
      * @param outputFile Le chemin du fichier de sortie où écrire les données
      */
-    public static void extract(String outputFile){
+    public static void extract(String outputFile, String terminusFile) {
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
             CSVTools.readCSVFromURL(TRACE_FILE_URL,
@@ -94,6 +94,8 @@ public class IDFMNetworkExtractor {
         cleanTraces(traces);
 
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
+        writeStartStopsToCSV(terminusFile, new ArrayList<>(traces.values()));
+
 
         try {
             CSVTools.writeCSVToFile(outputFile, Stream.iterate(provider.next(),
@@ -255,5 +257,40 @@ public class IDFMNetworkExtractor {
                     () -> MessageFormat.format("Invalid json element {0}", pathsJSON)); //$NON-NLS-1$
         }
         return all;
+    }
+
+
+    public static List<StopEntry> extractStartStops(TraceEntry traceEntry) {
+        List<StopEntry> startStops = new ArrayList<>();
+        for (Path path : traceEntry.getPaths()) {
+            startStops.add(path.getStart());
+        }
+        return startStops;
+    }
+
+    public static void writeStartStopsToCSV(String outputFile, List<TraceEntry> traceEntries) {
+        // Prepare the data for CSV writing
+        List<String[]> csvData = new ArrayList<>();
+
+        // Add header (optional)
+        csvData.add(new String[]{"Line Name", "Start Stop Name"});
+
+
+        for (TraceEntry traceEntry : traceEntries) {
+            List<StopEntry> startStops = extractStartStops(traceEntry);
+            for (StopEntry startStop : startStops) {
+                csvData.add(new String[]{
+                        traceEntry.lname, // Line name
+                        startStop.lname, // Start stop ID (assuming StopEntry has a getId() method)
+                });
+            }
+        }
+
+        // Write to CSV file
+        try {
+            CSVTools.writeCSVToFile(outputFile, csvData.stream());
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "Error writing start stops to CSV", e);
+        }
     }
 }
