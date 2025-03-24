@@ -20,21 +20,22 @@ import org.neo4j.io.fs.FileUtils;
 
 import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 
-public class EmbeddedNeo4j {
+public final class EmbeddedNeo4j {
     private static final Path databaseDirectory = Path.of("target/network-db");
     private static final String EXTRACTED_FILE_NAME = "tmp.csv";
+    private static GraphDatabaseService graphDb = null;
+    private static DatabaseManagementService managementService;
 
-    // tag::vars[]
-    GraphDatabaseService graphDb;
-    private DatabaseManagementService managementService;
-    // end::vars[]
 
-    // tag::createReltype[]
+
     private enum RelTypes implements RelationshipType {
         NEXT
     }
-    // end::createReltype[]
 
+
+    /**
+     * Fonction temporaire qui lance la db et laisse tourner l'application afin de pouvoir la visualiser
+     */
     public static void runDB() throws IOException {
         // On produit le CSV avant de commencer
         IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
@@ -54,10 +55,30 @@ public class EmbeddedNeo4j {
         }
     }
 
-    void createDb() throws IOException {
-        FileUtils.deleteDirectory(databaseDirectory);
+    private EmbeddedNeo4j(){
 
-        // tag::startDb[]
+    }
+    /**
+     * Retourne l'instance de la base de donnée et la créer si elle n'existe pas encore
+     */
+    public static GraphDatabaseService getInstance() throws IOException {
+        if(graphDb == null){
+            IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
+            System.out.println("CSV extracted");
+
+            EmbeddedNeo4j hello = new EmbeddedNeo4j();
+            hello.createDb();
+            System.out.println("base de donnée graphe crée");
+        }
+        return graphDb;
+    }
+
+    /**
+     * Instancie la base de donnée et la rempli avec une fonction interne
+     */
+    private void createDb() throws IOException {
+        //FileUtils.deleteDirectory(databaseDirectory);
+
         managementService = new DatabaseManagementServiceBuilder(databaseDirectory)
                 .setConfig(BoltConnector.enabled, true)
                 .setConfig(BoltConnector.listen_address, new SocketAddress("0.0.0.0", 7687)) // Allow external connections
@@ -65,18 +86,19 @@ public class EmbeddedNeo4j {
                 .build();
         graphDb = managementService.database(DEFAULT_DATABASE_NAME);
         registerShutdownHook(managementService);
-        // end::startDb[]
 
-        // tag::transaction[]
         try (Transaction tx = graphDb.beginTx()) {
-            // Database operations go here
             loadDataFromCSV(EXTRACTED_FILE_NAME, tx);
             tx.commit();
         }
-        // end::transaction[]
     }
 
-    void loadDataFromCSV(String filePath, Transaction tx) throws FileNotFoundException {
+    /**
+     * Initialise la db à partir d'un csv dans le bon format du projet
+     * @param filePath chemin vers le csv
+     * @param tx Transaction qui manipule actuellement la db
+     */
+    private void loadDataFromCSV(String filePath, Transaction tx) throws FileNotFoundException {
         String line;
         Map<String, Node> stops = new HashMap<>();
 
@@ -112,6 +134,13 @@ public class EmbeddedNeo4j {
 
     }
 
+    /**
+     * Permet la création d'un noeud d'arrêt, usage interne à la classe embeddedNeo4j
+     * @param coord sert à rien
+     * @param coords coordonnées de l'arrêt
+     * @param name nom de l'arrêt
+     * @param tx Transaction qui manipule actuellement la base de donnée
+     */
     private static Node createStopNode(String coord, String[] coords,String name, Transaction tx){
         Node node = tx.createNode(Label.label("Stop"));
         node.setProperty("name",name);
@@ -120,29 +149,31 @@ public class EmbeddedNeo4j {
         return node;
     }
 
+    /**
+     * Permet de shutdown la base de donnée, à appeler à la fin du main
+     */
     void shutDown() {
         System.out.println();
         System.out.println("Shutting down database ...");
-        // tag::shutdownServer[]
         managementService.shutdown();
-        // end::shutdownServer[]
     }
 
-    // tag::shutdownHook[]
+    /**
+     * Fonction pour intégrer un shutdown automatique même si l'applcation est tué par un signal
+     * @param managementService managementService de la database
+     */
     private static void registerShutdownHook(final DatabaseManagementService managementService) {
-        // Registers a shutdown hook for the Neo4j instance so that it
-        // shuts down nicely when the VM exits (even if you "Ctrl-C" the
-        // running application).
+
         Runtime.getRuntime().addShutdownHook(new Thread(managementService::shutdown));
     }
-    // end::shutdownHook[]
+
 
     /**
      * Fonction pour afficher le contenu du graphe
      * @param limitOfPrintedNodes nombre de noeuds à afficher
      */
-    public void printGraphStats(int limitOfPrintedNodes) {
-        try (Transaction tx = graphDb.beginTx()) {
+    public static void printGraphStats(int limitOfPrintedNodes) {
+        try (Transaction tx = EmbeddedNeo4j.getInstance().beginTx()) {
             // Count nodes
             long nodeCount = tx.getAllNodes().stream().count();
             System.out.println("Number of nodes: " + nodeCount);
@@ -160,6 +191,8 @@ public class EmbeddedNeo4j {
                     System.out.println("   Time: " + rel.getProperty("time"));
                 });
             });
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 }
