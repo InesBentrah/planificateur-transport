@@ -1,0 +1,34 @@
+import React, { useEffect, useState } from 'react';
+
+interface InfoData {
+  name: string;
+  description: string;
+  version: string;
+}
+
+const Info = () => {
+  const [info, setInfo] = useState<InfoData | null>(null);
+
+  useEffect(() => {
+    fetch('/api/info')
+      .then((response) => response.json())
+      .then((data) => setInfo(data))
+      .catch((error) =>
+        console.error('Erreur lors de la récupération des infos :', error),
+      );
+  }, []);
+
+  if (!info) {
+    return <div>Loading...</div>;
+  }
+
+  return (
+    <div>
+      <h1>{info.name}</h1>
+      <p>{info.description}</p>
+      <p>Version: {info.version}</p>
+    </div>
+  );
+};
+
+export default Info;
