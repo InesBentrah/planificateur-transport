@@ -35,9 +35,9 @@ public final class TraceEntry {
     /**
      * Ajoute un nouveau chemin à la ligne.
      *
-     * @param stops La liste des arrêts constituant le chemin
+     * @param path La liste des arrêts constituant le chemin
      */
-    public void addPath(List<StopEntry> stops) {
-        paths.add(new Path(stops));
+    public void addPath(Path path) {
+        paths.add(path);
     }
 }

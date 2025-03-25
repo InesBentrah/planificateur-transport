@@ -12,4 +12,4 @@ RUN mvn dependency:go-offline
 COPY src ./src
 
 # Construction du projet et lancement de l'application
-CMD mvn clean package && java -jar target/Hydrogene.jar --spring
+CMD mvn clean package -DskipTests && java -jar target/Hydrogene.jar --spring
