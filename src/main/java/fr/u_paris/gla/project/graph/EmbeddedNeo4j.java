@@ -45,6 +45,10 @@ public final class EmbeddedNeo4j {
         EmbeddedNeo4j hello = new EmbeddedNeo4j();
         hello.createDb();
         System.out.println("fini");
+
+
+        StopServices test = new StopServices();
+        test.possibleStop("Cen",5);
         //hello.shutDown();
         while (true) {
             try {
