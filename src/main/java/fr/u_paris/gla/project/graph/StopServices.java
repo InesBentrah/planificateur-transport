@@ -13,7 +13,12 @@ public class StopServices {
         this.db = EmbeddedNeo4j.getInstance();
     }
 
-
+    /**
+     * Create the stop
+     *
+     * @param like string sur lequel sera basé la recherche
+     * @param limit nombre max d'arrêt qui vont être retourné
+     */
     public Set<StopRep> possibleStop(String like, int limit){
         ArrayList<StopRep> possibleStopRep = new ArrayList<>();
 
