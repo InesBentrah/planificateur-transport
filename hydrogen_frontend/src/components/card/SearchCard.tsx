@@ -24,6 +24,12 @@ const SearchCard = ({
   destination,
   setDestination,
 }: SearchCardProps) => {
+
+  const switchPositionAndDestination = () => {
+    setPosition(destination);
+    setDestination(position);
+  }
+
   return (
     <Card className="w-[850px] mx-auto">
       <CardHeader>
@@ -40,14 +46,19 @@ const SearchCard = ({
               Votre Position
             </label>
             <Input
-              id="position"
+              id="input-1"
               type="text"
               value={position}
               onChange={(e) => setPosition(e.target.value)}
               placeholder="Entrer votre position actuelle"
             />
           </div>
-          <Button variant="outline" className="cursor-pointer" size="icon">
+          <Button
+            variant="outline"
+            className="cursor-pointer"
+            size="icon"
+            onClick={switchPositionAndDestination}
+          >
             <ArrowLeftRight />
           </Button>
           <div className="w-full">
