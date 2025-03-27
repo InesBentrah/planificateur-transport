@@ -8,7 +8,11 @@ const overlayVariants = {
   exit: { y: '-100%', opacity: 0 },   // Status exit, il se déplace vers le haut en opacity 0
 }
 
-function BurgerMenuOverlay({ onClose }) {
+interface BurgerMenuOverlayProps {
+  onClose: () => void;
+}
+
+function BurgerMenuOverlay({ onClose }: BurgerMenuOverlayProps) {
   return (
     <motion.div
       className="fixed inset-0 bg-gray-900 bg-opacity-95 flex items-center justify-center z-50"
