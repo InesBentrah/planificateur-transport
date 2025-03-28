@@ -91,6 +91,7 @@ release:
     - apk add --no-cache curl libxml2-utils
     - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
     - echo "Project version is $VERSION"
+    - cp target/*.jar ./
     - echo "Creating release v$VERSION..."
     - |
       curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
@@ -104,7 +105,7 @@ release:
     - tags
   artifacts:
     paths:
-      - target/*.jar
+      - *.jar
 
 # Release the JAR file on push to the current branch
 manual_release:
@@ -116,6 +117,7 @@ manual_release:
     - apk add --no-cache curl libxml2-utils
     - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
     - echo "Project version is $VERSION"
+    - cp target/*.jar ./
     - echo "Creating release v$VERSION..."
     - |
       curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
@@ -128,7 +130,7 @@ manual_release:
     - tags
   artifacts:
     paths:
-        - target/*.jar
+        - *.jar
 
 publish:
   stage: publish
