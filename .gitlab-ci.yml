@@ -94,7 +94,7 @@ release:
     - echo "Creating release v$VERSION..."
     - |
       curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
-      --data "name=v$VERSION&description=Release version $VERSION&tag_name=v$VERSION-build$CI_PIPELINE_ID&ref=$CI_COMMIT_REF_NAME" \
+      --data "name=Hydrogene v$VERSION&description=Release version $VERSION&tag_name=v$VERSION-build$CI_PIPELINE_ID&ref=$CI_COMMIT_REF_NAME" \
       --data-urlencode "assets[links][][name]=Hydrogene App v$VERSION" \
       --data-urlencode "assets[links][][url]=$CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download" \
       "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" -o response.txt
@@ -119,7 +119,7 @@ manual_release:
     - echo "Creating release v$VERSION..."
     - |
       curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
-      --data "name=v$VERSION&description=Release version $VERSION&tag_name=v$VERSION-build$CI_PIPELINE_ID&ref=$CI_COMMIT_REF_NAME" \
+      --data "name=Hydrogene v$VERSION&description=Release version $VERSION&tag_name=v$VERSION-build$CI_PIPELINE_ID&ref=$CI_COMMIT_REF_NAME" \
       --data-urlencode "assets[links][][name]=Hydrogene App v$VERSION" \
       --data-urlencode "assets[links][][url]=$CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download" \
       "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" -o response.txt
