@@ -31,7 +31,7 @@ build_react:
     - npm run build
   artifacts:
     paths:
-      - hydrogen_frontend/build
+      - hydrogen_frontend/dist
   except:
     - tags
 
