@@ -105,7 +105,7 @@ release:
     - tags
   artifacts:
     paths:
-      - *.jar
+      - "*.jar"
 
 # Release the JAR file on push to the current branch
 manual_release:
@@ -130,7 +130,7 @@ manual_release:
     - tags
   artifacts:
     paths:
-        - *.jar
+        - "*.jar"
 
 publish:
   stage: publish
