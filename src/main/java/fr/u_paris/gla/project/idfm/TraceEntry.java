@@ -1,34 +1,43 @@
-/**
- * 
- */
 package fr.u_paris.gla.project.idfm;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Representation of a transport line
- * 
- * @author Emmanuel Bigeon */
+/**
+ * Représente une ligne de transport en commun.
+ * Cette classe contient le nom de la ligne et l'ensemble des chemins possibles.
+ */
 public final class TraceEntry {
-    public final String           lname;
-    private List<List<StopEntry>> paths = new ArrayList<>();
+    /** Nom de la ligne de transport */
+    public final String lname;
+    /** Liste des chemins possibles */
+    private final List<Path> paths = new ArrayList<>();
 
-    /** Create a transport line.
+    /**
+     * Crée une nouvelle ligne de transport.
      * 
-     * @param lname the name of the line */
+     * @param lname Le nom de la ligne
+     */
     public TraceEntry(String lname) {
-        super();
         this.lname = lname;
     }
 
-    // FIXME list of lists are bad practice in direct access...
-    /** @return the list of paths */
-    public List<List<StopEntry>> getPaths() {
+    /**
+     * Retourne la liste des chemins.
+     *
+     * @return Une vue non modifiable des chemins
+     */
+    public List<Path> getPaths() {
         return Collections.unmodifiableList(paths);
     }
 
-    public void addPath(List<StopEntry> path) {
-        paths.add(new ArrayList<>(path));
+    /**
+     * Ajoute un nouveau chemin à la ligne.
+     *
+     * @param path La liste des arrêts constituant le chemin
+     */
+    public void addPath(Path path) {
+        paths.add(path);
     }
 }

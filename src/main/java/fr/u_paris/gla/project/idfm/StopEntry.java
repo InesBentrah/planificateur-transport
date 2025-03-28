@@ -1,24 +1,31 @@
-/**
- * 
- */
 package fr.u_paris.gla.project.idfm;
 
 import java.text.MessageFormat;
 import java.util.Objects;
 
-/** A transport stop data.
- * 
- * @author Emmanuel Bigeon */
+/**
+ * Représente un arrêt de transport en commun.
+ * Cette classe stocke les informations essentielles d'un arrêt :
+ * son nom et ses coordonnées GPS.
+ * Elle implémente Comparable pour permettre le tri des arrêts
+ * selon leurs coordonnées géographiques.
+ */
 public class StopEntry implements Comparable<StopEntry> {
+
+    /** Nom de l'arrêt */
     public final String lname;
+    /** Longitude de l'arrêt en degrés */
     public final double longitude;
+    /** Latitude de l'arrêt en degrés */
     public final double latitude;
 
-    /** Create the stop
+    /**
+     * Crée un nouvel arrêt avec les informations fournies.
      * 
-     * @param lname
-     * @param longitude
-     * @param latitude */
+     * @param lname Nom de l'arrêt
+     * @param longitude Longitude en degrés (positif vers l'est)
+     * @param latitude Latitude en degrés (positif vers le nord)
+     */
     public StopEntry(String lname, double longitude, double latitude) {
         super();
         this.lname = lname;
@@ -26,12 +33,26 @@ public class StopEntry implements Comparable<StopEntry> {
         this.latitude = latitude;
     }
 
+    /**
+     * Retourne une représentation textuelle de l'arrêt.
+     * Format : "nom [longitude, latitude]"
+     *
+     * @return La chaîne formatée représentant l'arrêt
+     */
     @Override
     public String toString() {
         return MessageFormat.format("{0} [{1}, {2}]", this.lname, this.longitude, //$NON-NLS-1$
                 this.latitude);
     }
 
+    /**
+     * Compare cet arrêt avec un autre.
+     * La comparaison se fait d'abord sur la latitude,
+     * puis sur la longitude, et enfin sur le nom.
+     *
+     * @param o L'autre arrêt à comparer
+     * @return -1 si cet arrêt est avant, 1 s'il est après, 0 s'ils sont égaux
+     */
     @Override
     public int compareTo(StopEntry o) {
         if (latitude < o.latitude) {
@@ -49,11 +70,25 @@ public class StopEntry implements Comparable<StopEntry> {
         return lname.compareTo(o.lname);
     }
 
+    /**
+     * Calcule le code de hachage de l'arrêt.
+     * Prend en compte le nom et les coordonnées.
+     *
+     * @return Le code de hachage
+     */
     @Override
     public int hashCode() {
         return Objects.hash(latitude, lname, longitude);
     }
 
+    /**
+     * Vérifie si cet arrêt est égal à un autre objet.
+     * Deux arrêts sont égaux s'ils ont le même nom et
+     * exactement les mêmes coordonnées.
+     *
+     * @param obj L'objet à comparer
+     * @return true si les objets sont égaux, false sinon
+     */
     @Override
     public boolean equals(Object obj) {
         if (this == obj)

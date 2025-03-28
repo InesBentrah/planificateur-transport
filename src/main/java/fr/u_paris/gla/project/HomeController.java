@@ -8,12 +8,19 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+/**
+ * Contrôleur principal gérant les routes de l'application.
+ * Il s'occupe de la redirection des routes vers l'application React
+ * et fournit des points d'accès API.
+ */
 @Controller
 public class HomeController {
 
     /**
+     * Gère les routes principales de l'application.
      * Toutes les routes censées être gérées par React sont redirigées vers index.html
-     * @return index.html
+     * 
+     * @return La vue "index.html" qui contient l'application React
      */
     @GetMapping({"/", "/info"})
     public String home() {
@@ -21,6 +28,12 @@ public class HomeController {
         return "forward:/index.html";
     }
 
+    /**
+     * Intercepte toutes les routes non mappées et les redirige vers la racine.
+     * Cette méthode permet de gérer les routes de l'application React en mode HTML5.
+     * 
+     * @return Une redirection vers la route racine
+     */
     @RequestMapping(value = "/{path:[^\\.]*}")
     public String redirect() {
         // Redirige toutes les requêtes non mappées vers la racine
@@ -28,8 +41,11 @@ public class HomeController {
     }
 
     /**
-     * Renvoie des informations en JSON
-     * @return Informations en JSON
+     * Point d'accès API qui fournit des informations sur l'application.
+     * Retourne les données au format JSON contenant le nom, la version 
+     * et la description du projet.
+     * 
+     * @return Une Map contenant les informations de l'application
      */
     @GetMapping("/api/info")
     @ResponseBody
