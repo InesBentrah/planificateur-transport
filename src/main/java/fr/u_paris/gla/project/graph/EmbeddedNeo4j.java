@@ -48,8 +48,11 @@ public final class EmbeddedNeo4j {
 
 
         StopServices test = new StopServices();
-        test.possibleStop("Cen",5);
+        //test.possibleStop("Cen",5);
         //hello.shutDown();
+        //48.81030740528015, 2.206125255766135
+        System.out.println(test.findClosestNode(48.81030740528015, 2.206125255766135));
+
         while (true) {
             try {
                 Thread.sleep(10000);
