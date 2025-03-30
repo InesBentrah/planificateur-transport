@@ -140,8 +140,6 @@ release:
     - if: '$MANUAL_RELEASE == "true"'
       when: always  # Run when triggered manually
     - when: never  # Don't run in other cases
-  except:
-    - tags
   artifacts:
     paths:
       - "*.jar"
