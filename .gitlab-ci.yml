@@ -28,9 +28,6 @@ build_react:
     - echo "Building the React app..."
     - npm --prefix ./hydrogen_frontend install
     - npm run build --prefix ./hydrogen_frontend
-  artifacts:
-    paths:
-      - hydrogen_frontend/dist
   except:
     - tags
 
@@ -63,9 +60,6 @@ package:
     - build_react
   script:
     - mvn $MAVEN_CLI_OPTS package -DskipTests
-  artifacts:
-    paths:
-      - target/*.jar
   except:
     - tags
     
@@ -80,18 +74,47 @@ execute:
   except:
     - tags
 
+# Define jobs that ONLY run when release are triggered
+build_react_for_release:
+  stage: build
+  image: node:20-alpine
+  script:
+    - npm --prefix ./hydrogen_frontend install
+    - npm run build --prefix ./hydrogen_frontend
+  artifacts:
+    paths:
+      - hydrogen_frontend/build/
+  rules:
+    - if: '$MANUAL_RELEASE == "true"'
+      when: always
+    - when: never
+
+package_for_release:
+  stage: package
+  image: maven:3.9.6-eclipse-temurin-17
+  needs: [build_react_for_release]
+  script:
+    - mvn $MAVEN_CLI_OPTS package -DskipTests
+  artifacts:
+    paths:
+      - target/*.jar
+  rules:
+    - if: '$MANUAL_RELEASE == "true"'
+      when: always
+    - when: never
+
 # Release the JAR file on push to the current branch
 release:
   stage: release
   image: alpine:latest
-  needs:
-    - package
-  dependencies:
-    - package
+  needs: [package_for_release]
+  variables:
+    MANUAL_RELEASE: "true"
   script:
     - apk add --no-cache curl libxml2-utils
     - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
     - echo "Project version is $VERSION"
+    - cp target/*.jar ./
     - echo "Creating release v$VERSION..."
     - |
       curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
@@ -105,20 +128,20 @@ release:
     - tags
   artifacts:
     paths:
-      - target/*.jar
+      - "*.jar"
 
 # Release the JAR file on push to the current branch
 manual_release:
   stage: release
   image: alpine:latest
-  needs:
-    - package
-  dependencies:
-    - package
+  needs: [package_for_release]
+  variables:
+    MANUAL_RELEASE: "true"
   script:
     - apk add --no-cache curl libxml2-utils
     - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
     - echo "Project version is $VERSION"
+    - cp target/*.jar ./
     - echo "Creating release v$VERSION..."
     - |
       curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
@@ -131,7 +154,7 @@ manual_release:
     - tags
   artifacts:
     paths:
-        - target/*.jar
+        - "*.jar"
 
 publish:
   stage: publish
