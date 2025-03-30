@@ -1,5 +1,5 @@
 variables:
-  - APPLICATION_FOLDER: "hydrogene_app"
+  APPLICATION_FOLDER: "hydrogene_app"
 
 stages:
   - build
