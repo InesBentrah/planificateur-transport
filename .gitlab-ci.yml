@@ -20,14 +20,6 @@ stages:
   - publish
   - deploy
 
-trigger_release:
-  stage: build
-  script:
-    - echo "Triggering release pipeline"
-  when: manual
-  variables:
-    MANUAL_RELEASE: "true"
-
 # Build the React app
 build_react:
   stage: build
@@ -74,75 +66,24 @@ package:
 # Execute the JAR to demonstrate it works
 execute:
   stage: package
-  needs: [package]
   script:
-    - java -jar target/project-*.jar
+    - mvn $MAVEN_CLI_OPTS package -DskipTests
+    - echo "Executing the JAR file..."
+    - java -jar target/Hydrogene.jar
   when: manual
   allow_failure: true
   except:
     - tags
 
-# Define jobs that ONLY run when release are triggered
-build_react_for_release:
-  stage: build
-  image: node:20-alpine
-  script:
-    - npm --prefix ./hydrogen_frontend install
-    - npm run build --prefix ./hydrogen_frontend
-  artifacts:
-    paths:
-      - hydrogen_frontend/dist
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
-      when: always  # Run on push to main
-    - if: '$MANUAL_RELEASE == "true"'
-      when: always  # Run when triggered manually
-    - when: never   # Don't run in other cases
-
-package_for_release:
-  stage: package
-  image: maven:3.9.6-eclipse-temurin-17
-  needs: [build_react_for_release]
-  script:
-    - mvn $MAVEN_CLI_OPTS package -DskipTests
-  artifacts:
-    paths:
-      - target/*.jar
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
-      when: always  # Run on push to main
-    - if: '$MANUAL_RELEASE == "true"'
-      when: always  # Run when triggered manually
-    - when: never   # Don't run in other cases
-
 # Release the JAR file on push to the current branch
-release:
+trigger_release:
   stage: release
-  image: alpine:latest
-  needs:
-    - job: package_for_release
-      optional: true
-  script:
-    - apk add --no-cache curl libxml2-utils
-    - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
-    - echo "Project version is $VERSION"
-    - cp target/*.jar ./
-    - echo "Creating release v$VERSION..."
-    - |
-      curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
-      --data "name=Hydrogene v$VERSION&description=Release version $VERSION&tag_name=v$VERSION-build$CI_PIPELINE_ID&ref=$CI_COMMIT_REF_NAME" \
-      --data-urlencode "assets[links][][name]=Hydrogene App v$VERSION" \
-      --data-urlencode "assets[links][][url]=$CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download" \
-      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" -o response.txt
+  trigger:
+    include: .release-pipeline.yml
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
       when: always  # Automatically release on push to main
-    - if: '$MANUAL_RELEASE == "true"'
-      when: always  # Run when triggered manually
-    - when: never  # Don't run in other cases
-  artifacts:
-    paths:
-      - "*.jar"
+    - when: manual  # Manual release for other branches
 
 publish:
   stage: publish
