@@ -63,6 +63,9 @@
 	</dependencies>
 
 	<build>
+
+		<finalName>Hydrogene</finalName>
+
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
@@ -74,9 +77,6 @@
 						<goals>
 							<goal>repackage</goal>
 						</goals>
-						<configuration>
-							<finalName>${project.artifactId}</finalName>
-						</configuration>
 					</execution>
 				</executions>
 			</plugin>
