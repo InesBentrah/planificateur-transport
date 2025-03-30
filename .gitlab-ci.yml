@@ -85,8 +85,12 @@ execute:
 release:
   stage: release
   image: alpine:latest
+  needs:
+    - package
+    - build_react
   dependencies:
     - package
+    - build_react
   script:
     - apk add --no-cache curl libxml2-utils
     - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
@@ -111,8 +115,12 @@ release:
 manual_release:
   stage: release
   image: alpine:latest
+  needs:
+    - package
+    - build_react
   dependencies:
     - package
+    - build_react
   script:
     - apk add --no-cache curl libxml2-utils
     - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
