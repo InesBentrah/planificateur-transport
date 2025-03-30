@@ -79,7 +79,7 @@ trigger_release:
   trigger:
     include: .release-pipeline.yml
   rules:
-    - if: '$CI_COMMIT_BRANCH == "feature/versioning-releases" && $CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
       when: always  # Automatically release on push to main
     - when: manual  # Manual release for other branches
 
