@@ -20,6 +20,14 @@ stages:
   - publish
   - deploy
 
+trigger_release:
+  stage: build
+  script:
+    - echo "Triggering release pipeline"
+  when: manual
+  variables:
+    MANUAL_RELEASE: "true"
+
 # Build the React app
 build_react:
   stage: build
@@ -83,11 +91,13 @@ build_react_for_release:
     - npm run build --prefix ./hydrogen_frontend
   artifacts:
     paths:
-      - hydrogen_frontend/build/
+      - hydrogen_frontend/dist
   rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+      when: always  # Run on push to main
     - if: '$MANUAL_RELEASE == "true"'
-      when: always
-    - when: never
+      when: always  # Run when triggered manually
+    - when: never   # Don't run in other cases
 
 package_for_release:
   stage: package
@@ -99,17 +109,19 @@ package_for_release:
     paths:
       - target/*.jar
   rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+      when: always  # Run on push to main
     - if: '$MANUAL_RELEASE == "true"'
-      when: always
-    - when: never
+      when: always  # Run when triggered manually
+    - when: never   # Don't run in other cases
 
 # Release the JAR file on push to the current branch
 release:
   stage: release
   image: alpine:latest
-  needs: [package_for_release]
-  variables:
-    MANUAL_RELEASE: "true"
+  needs:
+    - job: package_for_release
+      optional: true
   script:
     - apk add --no-cache curl libxml2-utils
     - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
@@ -122,39 +134,17 @@ release:
       --data-urlencode "assets[links][][name]=Hydrogene App v$VERSION" \
       --data-urlencode "assets[links][][url]=$CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download" \
       "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" -o response.txt
-  only:
-    - main
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+      when: always  # Automatically release on push to main
+    - if: '$MANUAL_RELEASE == "true"'
+      when: always  # Run when triggered manually
+    - when: never  # Don't run in other cases
   except:
     - tags
   artifacts:
     paths:
       - "*.jar"
-
-# Release the JAR file on push to the current branch
-manual_release:
-  stage: release
-  image: alpine:latest
-  needs: [package_for_release]
-  variables:
-    MANUAL_RELEASE: "true"
-  script:
-    - apk add --no-cache curl libxml2-utils
-    - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
-    - echo "Project version is $VERSION"
-    - cp target/*.jar ./
-    - echo "Creating release v$VERSION..."
-    - |
-      curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
-      --data "name=Hydrogene v$VERSION&description=Release version $VERSION&tag_name=v$VERSION-build$CI_PIPELINE_ID&ref=$CI_COMMIT_REF_NAME" \
-      --data-urlencode "assets[links][][name]=Hydrogene App v$VERSION" \
-      --data-urlencode "assets[links][][url]=$CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download" \
-      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" -o response.txt
-  when: manual
-  except:
-    - tags
-  artifacts:
-    paths:
-        - "*.jar"
 
 publish:
   stage: publish
