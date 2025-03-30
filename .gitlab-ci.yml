@@ -82,6 +82,8 @@ trigger_release:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
       when: always  # Automatically release on push to main
     - when: manual  # Manual release for other branches
+  except:
+    - tags
 
 publish:
   stage: publish
