@@ -87,15 +87,12 @@ release:
   image: alpine:latest
   needs:
     - package
-    - build_react
   dependencies:
     - package
-    - build_react
   script:
     - apk add --no-cache curl libxml2-utils
     - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
     - echo "Project version is $VERSION"
-    - cp target/*.jar ./
     - echo "Creating release v$VERSION..."
     - |
       curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
@@ -109,7 +106,7 @@ release:
     - tags
   artifacts:
     paths:
-      - "*.jar"
+      - target/*.jar
 
 # Release the JAR file on push to the current branch
 manual_release:
@@ -117,15 +114,12 @@ manual_release:
   image: alpine:latest
   needs:
     - package
-    - build_react
   dependencies:
     - package
-    - build_react
   script:
     - apk add --no-cache curl libxml2-utils
     - VERSION=$(xmllint --xpath "/*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
     - echo "Project version is $VERSION"
-    - cp target/*.jar ./
     - echo "Creating release v$VERSION..."
     - |
       curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
@@ -138,7 +132,7 @@ manual_release:
     - tags
   artifacts:
     paths:
-        - "*.jar"
+        - target/*.jar
 
 publish:
   stage: publish
