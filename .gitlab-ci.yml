@@ -23,12 +23,11 @@ stages:
 # Build the React app
 build_react:
   stage: build
-  image: node:14
+  image: node:20-alpine
   script:
     - echo "Building the React app..."
-    - cd hydrogen_frontend
-    - npm install
-    - npm run build
+    - npm --prefix ./hydrogen_frontend install
+    - npm run build --prefix ./hydrogen_frontend
   artifacts:
     paths:
       - hydrogen_frontend/dist
