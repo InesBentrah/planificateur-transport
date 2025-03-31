@@ -24,6 +24,8 @@ public final class EmbeddedNeo4j {
     private static GraphDatabaseService graphDb = null;
     private static DatabaseManagementService managementService;
 
+    //derniere version dans pom.xml (java 21) 2025.02.0
+
 
 
     private enum RelTypes implements RelationshipType {

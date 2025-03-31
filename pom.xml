@@ -57,12 +57,12 @@
 		<dependency>
 			<groupId>org.neo4j</groupId>
 			<artifactId>neo4j</artifactId>
-			<version>2025.02.0</version>
+			<version>5.14.0</version>
 		</dependency>
 		<dependency>
 			<groupId>org.neo4j</groupId>
 			<artifactId>neo4j-bolt</artifactId>
-			<version>2025.02.0</version>
+			<version>5.14.0</version>
 		</dependency>
 	</dependencies>
 
