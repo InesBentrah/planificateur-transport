@@ -52,11 +52,12 @@ public final class EmbeddedNeo4j {
         hello.createDb();
 
 
-        StopServices test = new StopServices();
+        //StopServices test = new StopServices();
+        //test de la fonction qui retourne les arrêts correspondant à un string
         //test.possibleStop("Cen",5);
-        //hello.shutDown();
+        //test de la fonction qui retourne l'arrêt le plus proche
         //48.81030740528015, 2.206125255766135
-        System.out.println(test.findClosestNode(48.81030740528015, 2.206125255766135));
+        //System.out.println(test.findClosestNode(48.81030740528015, 2.206125255766135));
 
         //uniquement pour visualiser la bd
         while (true) {
@@ -81,7 +82,6 @@ public final class EmbeddedNeo4j {
 
             EmbeddedNeo4j hello = new EmbeddedNeo4j();
             hello.createDb();
-            System.out.println("base de donnée graphe crée");
         }
         return graphDb;
     }
@@ -90,13 +90,12 @@ public final class EmbeddedNeo4j {
      * Instancie la base de donnée et la rempli avec une fonction interne
      */
     private void createDb() throws IOException {
-        //FileUtils.deleteDirectory(databaseDirectory);
         boolean db = databaseExists();
 
         managementService = new DatabaseManagementServiceBuilder(databaseDirectory)
                 .setConfig(BoltConnector.enabled, true)
-                .setConfig(BoltConnector.listen_address, new SocketAddress("0.0.0.0", 7687)) // Allow external connections
-                .setConfig(BoltConnector.advertised_address, new SocketAddress("localhost", 7687)) // Ensure Neo4j Desktop can see it
+                .setConfig(BoltConnector.listen_address, new SocketAddress("0.0.0.0", 7687)) 
+                .setConfig(BoltConnector.advertised_address, new SocketAddress("localhost", 7687)) 
                 .build();
         graphDb = managementService.database(DEFAULT_DATABASE_NAME);
         registerShutdownHook(managementService);
@@ -105,7 +104,7 @@ public final class EmbeddedNeo4j {
             try (Transaction tx = graphDb.beginTx()) {
                 loadDataFromCSV(EXTRACTED_FILE_NAME, tx);
                 tx.commit();
-                System.out.println("fini");
+                System.out.println("fin de la création de la bd");
             }
         }
     }
