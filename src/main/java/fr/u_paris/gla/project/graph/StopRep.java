@@ -68,23 +68,4 @@ public class StopRep extends StopEntry {
         res+= connections.toString();
         return res;
     }
-
-    //pour test
-    public static void main(String[] args){
-        StopRep s = new StopRep("Centre", 2.234,4.567);
-        StopRep b = new StopRep("Centre", 2.234,4.567);
-
-        s.addConnection("B");
-        s.addConnection(("R"));
-        s.addConnection("34");
-
-        b.addConnection("B");
-        b.addConnection(("R"));
-        b.addConnection("34");
-
-        System.out.println(s.isSameStop(b));
-        System.out.println(s);
-
-
-    }
 }
