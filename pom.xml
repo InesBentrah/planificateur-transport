@@ -53,6 +53,18 @@
 			<artifactId>json</artifactId>
 			<version>20230618</version>
 		</dependency>
+
+		<!-- neo4j dependency -->
+		<dependency>
+			<groupId>org.neo4j</groupId>
+			<artifactId>neo4j</artifactId>
+			<version>5.14.0</version>
+		</dependency>
+		<dependency>
+			<groupId>org.neo4j</groupId>
+			<artifactId>neo4j-bolt</artifactId>
+			<version>5.14.0</version>
+		</dependency>
 		<!-- Lombok, for auto-generating getters, setters, constructors, etc. -->
 		<dependency>
 			<groupId>org.projectlombok</groupId>
@@ -101,6 +113,7 @@
 				</executions>
 			</plugin>
 			<!-- Ce plugin permet de copier les ressources du frontend dans le dossier static du backend -->
+
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-resources-plugin</artifactId>
@@ -127,6 +140,7 @@
 					</execution>
 				</executions>
 			</plugin>
+
 			<plugin>
 				<artifactId>maven-pmd-plugin</artifactId>
 				<version>3.21.2</version>

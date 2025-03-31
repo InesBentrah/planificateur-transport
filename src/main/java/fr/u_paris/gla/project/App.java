@@ -1,6 +1,7 @@
 package fr.u_paris.gla.project;
 
 import java.io.PrintStream;
+import java.io.IOException;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
@@ -55,6 +56,15 @@ public class App {
                 if("--spring".equals(string)){
                     System.out.println("Spring Boot Application");
                     SpringApplication.run(App.class, args);
+                }
+
+                if("--db".equals(string)){
+                    System.out.println("Database Application");
+                    try {
+                        fr.u_paris.gla.project.graph.EmbeddedNeo4j.runDB();
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
                 }
                 if("--c".equals(string)){
                     IDFMNetworkExtractor.extract("output.csv");

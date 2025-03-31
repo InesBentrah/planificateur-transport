@@ -1,0 +1,138 @@
+package fr.u_paris.gla.project.graph;
+
+import org.neo4j.graphdb.GraphDatabaseService;
+import org.neo4j.graphdb.*;
+
+import java.io.IOException;
+import java.util.*;
+
+public class StopServices {
+    private final GraphDatabaseService db;
+
+    public StopServices() throws IOException {
+        this.db = EmbeddedNeo4j.getInstance();
+    }
+
+    /**
+     * Crée Retourne un set de tous les arrêts possibles (dans la limite donnée) qui contiennent like
+     *
+     * @param like string sur lequel sera basé la recherche
+     * @param limit nombre max d'arrêt qui vont être retourné
+     */
+    public Set<StopRep> possibleStop(String like, int limit){
+        ArrayList<StopRep> possibleStopRep = new ArrayList<>();
+
+        try(Transaction tx = db.beginTx()){
+            String req = "MATCH (s:Stop) WHERE s.name CONTAINS \"" + like + "\" WITH s LIMIT " + limit + " MATCH (s)-[r:NEXT]->(nextStop) RETURN s, r";
+            Map<String,Object> params = new HashMap<>();
+            params.put("searchTerm", like);
+
+            Result result = tx.execute(req, params);
+
+            StopRep current;
+            Map<String, StopRep> tmpStopMap = new HashMap<>();
+
+            while(result.hasNext()){
+
+                Map<String, Object> row = result.next();
+                Node stop = (Node) row.get("s");
+                Relationship relation = (Relationship) row.get("r");
+                String key = stop.getProperty("lat").toString() + stop.getProperty("lon").toString();
+
+                //si existe retourne current sinon retourne null
+                 current = tmpStopMap.putIfAbsent(key, new StopRep((String) stop.getProperty("name"), (Double) stop.getProperty("lon"), (Double) stop.getProperty("lat")));
+                 if(current == null ) possibleStopRep.add(tmpStopMap.get(key));
+
+                tmpStopMap.get(key).addConnection((String) relation.getProperty("line"));
+
+            }
+        }
+
+        //le tri
+        Set<StopRep> uniqueStopReps = new HashSet<>(possibleStopRep);
+
+        return uniqueStopReps;
+    }
+
+
+    /**
+     * Donne l'arrêt le plus proche en se basant sur les coordonnées données
+     *
+     * @param targetLat latitude
+     * @param targetLon longitude
+     */
+    public StopRep findClosestNode(double targetLat, double targetLon) {
+        StopRep res = null;
+        try (Transaction tx = db.beginTx()) {
+            Node startNode = null;
+
+            Result result = tx.execute("MATCH (n:Stop) RETURN n LIMIT 1");
+            if (result.hasNext()) {
+                startNode = (Node) result.next().get("n");
+            }
+
+            if (startNode == null) return null;
+
+
+            Node closest =  IterativeDistDSF(startNode, targetLat, targetLon);
+            if(closest != null){
+                res = new StopRep((String) closest.getProperty("name"), (Double) closest.getProperty("lon"), (Double) closest.getProperty("lat"));
+            }
+        }
+
+
+        return res;
+    }
+
+    /**
+     * Fonction qui parcours le graphe en profondeur et retourne le noeud avec les coordonnées les plus proches du target
+     *
+     * @param targetLat latitude
+     * @param targetLon longitude
+     * @param start le noeud de départ
+     */
+    private Node IterativeDistDSF(Node start, double targetLat, double targetLon) {
+        Stack<Node> stack = new Stack<>();
+        Set<Node> visited = new HashSet<>(); //pour vérifier que le noeud n'a pas déjà été visité et du coup éviter les boucles
+        stack.push(start);
+
+        Node closest = start;
+        double minDist = distance(targetLat, targetLon, (double) start.getProperty("lat"), (double) start.getProperty("lon"));
+
+        while (!stack.isEmpty()) {
+            //on récupère le dernier noeud empilé dans la pile
+            Node current = stack.pop();
+            if (visited.contains(current)) continue;
+            visited.add(current);
+
+            double currentDist = distance(targetLat, targetLon, (double) current.getProperty("lat"), (double) current.getProperty("lon"));
+            if (currentDist < minDist) {
+                closest = current;
+                minDist = currentDist;
+            }
+            //on calcul la distance et on maj min dist et closest si nécéssaire
+
+            for (Relationship rel : current.getRelationships(RelationshipType.withName("NEXT"))) { //parcours des relations du noeuds
+                Node nextNode = rel.getOtherNode(current); //donne le noeud de l'autre côté de la relation ((current) [NEXT]-> (nextNode)
+                if (!visited.contains(nextNode)) {
+                    stack.push(nextNode); //rajoute le noeud à la pile
+                }
+            }
+        }
+
+        return closest;
+    }
+
+    /**
+     * calcul de la distance entre deux coordonnées
+     *
+     * @param lat1 latitude premier arrêt
+     * @param lon1 longitude premier arrêt
+     * @param lat2 latitude second arrêt
+     * @param lon2 longitude second arrêt
+     */
+    private double distance(double lat1, double lon1, double lat2, double lon2) {
+        return Math.sqrt(Math.pow(lat1 - lat2, 2) + Math.pow(lon1 - lon2, 2));
+    }
+
+}
