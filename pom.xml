@@ -64,7 +64,7 @@
 			<groupId>org.neo4j</groupId>
 			<artifactId>neo4j-bolt</artifactId>
 			<version>5.14.0</version>
-
+		</dependency>
 		<!-- Lombok, for auto-generating getters, setters, constructors, etc. -->
 		<dependency>
 			<groupId>org.projectlombok</groupId>
