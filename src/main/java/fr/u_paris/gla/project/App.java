@@ -1,6 +1,7 @@
 package fr.u_paris.gla.project;
 
 import java.io.PrintStream;
+import java.io.IOException;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
