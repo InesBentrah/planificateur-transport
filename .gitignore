@@ -9,5 +9,16 @@ target/
 # Visual Studio Code
 .vscode/
 
+# IntelliJ
+*.iml
+.idea/
+
+# Node.js
 hydrogen_frondend/node_modules/
-tmp.csv
+
+# Hydrogen project
+/*.csv
+src/test/resources/*
+!src/test/resources/templates
+
+

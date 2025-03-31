@@ -4,8 +4,10 @@ image: maven:3.9.6-eclipse-temurin-17
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
   MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
+  TAG_LATEST: $CI_REGISTRY_IMAGE:latest
+  TAG_COMMIT: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
 
-# Cache downloaded dependencies and plugins between builds
+ # Cache downloaded dependencies and plugins between builds
 cache:
   paths:
     - .m2/repository
@@ -15,19 +17,17 @@ stages:
   - test
   - package
   - release
+  - publish
+  - deploy
 
 # Build the React app
 build_react:
   stage: build
-  image: node:14
+  image: node:20-alpine
   script:
     - echo "Building the React app..."
-    - cd hydrogen_frontend
-    - npm install
-    - npm run build
-  artifacts:
-    paths:
-      - hydrogen_frontend/build
+    - npm --prefix ./hydrogen_frontend install
+    - npm run build --prefix ./hydrogen_frontend
   except:
     - tags
 
@@ -35,7 +35,7 @@ build_react:
 build:
   stage: build
   script:
-    - mvn $MAVEN_CLI_OPTS compile
+    - mvn $MAVEN_CLI_OPTS compile -DskipTests
   except:
     - tags
 
@@ -56,68 +56,67 @@ test:
 # Create JAR package with main class fr.u_paris.gla.project.App
 package:
   stage: package
-  dependencies:
-    - build_react
   script:
-    - mvn $MAVEN_CLI_OPTS package
-  artifacts:
-    paths:
-      - target/*.jar
+    - mvn $MAVEN_CLI_OPTS package -DskipTests
   except:
     - tags
     
 # Execute the JAR to demonstrate it works
 execute:
   stage: package
-  needs: [package]
   script:
-    - java -jar target/project-*.jar
+    - mvn $MAVEN_CLI_OPTS package -DskipTests
+    - echo "Executing the JAR file..."
+    - java -jar target/Hydrogene.jar
   when: manual
   allow_failure: true
   except:
     - tags
 
 # Release the JAR file on push to the current branch
-release:
+trigger_release:
   stage: release
-  image: alpine:latest
-  dependencies:
-    - package
-  script:
-    - apk add --no-cache curl
-    - echo "Creating release for the jar file..."
-    - |
-      curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
-      --data "name=Release $CI_COMMIT_SHORT_SHA&description=Release created using the release-cli.&tag_name=$CI_COMMIT_SHORT_SHA&ref=$CI_COMMIT_REF_NAME" \
-      --data-urlencode "assets[links][][name]=Artifacts" \
-      --data-urlencode "assets[links][][url]=$CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download" \
-      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" -o response.txt
-  only:
-    - main
-  except:
-    - tags
-  artifacts:
-    paths:
-      - target/*.jar
+  trigger:
+    include: .release-pipeline.yml
+  allow_failure: true
+  rules:
+    - if: '$CI_COMMIT_TAG'
+      when: never  # Skip this job for tags
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never  # Skip for merge requests
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+      when: always  # Automatically release on push to main
+    - when: manual  # Manual release for other branches
 
-# Release the JAR file on push to the current branch
-manual_release:
-  stage: release
-  image: alpine:latest
-  dependencies:
-    - package
+publish:
+  stage: publish
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
   script:
-    - apk add --no-cache curl
-    - echo "Creating release for the jar file..."
-    - |
-      curl --header "PRIVATE-TOKEN: $CI_API_TOKEN" \
-      --data "name=Release $CI_COMMIT_SHORT_SHA&description=Release created using the release-cli.&tag_name=$CI_COMMIT_SHORT_SHA&ref=$CI_COMMIT_REF_NAME" \
-      --data-urlencode "assets[links][][name]=Artifacts" \
-      --data-urlencode "assets[links][][url]=$CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download" \
-      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" -o response.txt
-  when: manual
-  except:
-    - tags
-  artifacts:
-    paths:
-      - target/*.jar
+    - docker compose -f docker-compose.yml build builder
+    - docker tag hydrogene-builder $TAG_LATEST
+    - docker tag hydrogene-builder $TAG_COMMIT
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker push $TAG_LATEST
+    - docker push $TAG_COMMIT
+  only:
+    - dev
+
+deploy:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - chmod 400 $GITLAB_KEY
+    - apk add openssh-client
+    - apk add docker-cli
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER "docker pull $TAG_COMMIT"
+    - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER "docker rm -f myapp || true"
+    - ssh -i $GITLAB_KEY -o StrictHostKeyChecking=no $USER@$TARGET_SERVER "docker run -d -p 8080:8080 --name myapp --restart always $TAG_COMMIT"
+  only:
+    - dev

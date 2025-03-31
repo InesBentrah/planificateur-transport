@@ -1,6 +1,3 @@
-/**
- * 
- */
 package fr.u_paris.gla.project.idfm;
 
 import java.io.IOException;
@@ -23,44 +20,66 @@ import org.json.JSONObject;
 import fr.u_paris.gla.project.utils.CSVTools;
 import fr.u_paris.gla.project.utils.GPS;
 
-/** Code of an extractor for the data from IDF mobilite.
- * 
- * @author Emmanuel Bigeon */
+/**
+ * Extracteur de données du réseau de transport IDFM (Île-de-France Mobilités).
+ * Cette classe permet de récupérer et transformer les données du réseau de transport
+ * à partir des APIs d'IDFM. Elle gère :
+ * <ul>
+ *   <li>Le téléchargement des données des traces GPS des lignes</li>
+ *   <li>Le téléchargement des données des arrêts</li>
+ *   <li>La mise en correspondance des arrêts avec les traces GPS</li>
+ *   <li>La génération d'un fichier CSV avec le réseau complet</li>
+ * </ul>
+ */
 public class IDFMNetworkExtractor {
 
-    /** The logger for information on the process */
-    private static final Logger LOGGER = Logger
-            .getLogger(IDFMNetworkExtractor.class.getName());
+    /** Logger pour les informations sur le processus d'extraction */
+    private static final Logger LOGGER = Logger.getLogger(IDFMNetworkExtractor.class.getName());
 
-    // IDF mobilite API URLs
-    private static final String TRACE_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/traces-des-lignes-de-transport-en-commun-idfm/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
-    private static final String STOPS_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets-lignes/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
+    /** URL de l'API IDFM pour les traces des lignes */
+    public static final String TRACE_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/traces-des-lignes-de-transport-en-commun-idfm/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
+    /** URL de l'API IDFM pour les arrêts */
+    public static final String STOPS_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets-lignes/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
 
-    // IDF mobilite csv formats
-    private static final int IDFM_TRACE_ID_INDEX    = 0;
+    /** Index de l'identifiant dans le CSV des traces */
+    private static final int IDFM_TRACE_ID_INDEX = 0;
+    /** Index du nom court dans le CSV des traces */
     private static final int IDFM_TRACE_SNAME_INDEX = 1;
+    /** Index de la forme dans le CSV des traces */
     private static final int IDFM_TRACE_SHAPE_INDEX = 6;
 
-    private static final int IDFM_STOPS_RID_INDEX  = 0;
-    private static final int IDFM_STOPS_NAME_INDEX = 3; 
-    private static final int IDFM_STOPS_LON_INDEX  = 4;
-    private static final int IDFM_STOPS_LAT_INDEX  = 5; 
+    /** Index de l'identifiant de route dans le CSV des arrêts */
+    private static final int IDFM_STOPS_RID_INDEX = 0;
+    /** Index du nom dans le CSV des arrêts */
+    private static final int IDFM_STOPS_NAME_INDEX = 3;
+    /** Index de la longitude dans le CSV des arrêts */
+    private static final int IDFM_STOPS_LON_INDEX = 4;
+    /** Index de la latitude dans le CSV des arrêts */
+    private static final int IDFM_STOPS_LAT_INDEX = 5;
 
-    // Magically chosen values
-    /** A number of stops on each line */
+    /** Estimation du nombre moyen d'arrêts par ligne */
     private static final int GUESS_STOPS_BY_LINE = 5;
-
-    // Well named constants
+    /** Distance maximale en kilomètres pour associer un arrêt à une trace */
     private static final double QUARTER_KILOMETER = .25;
 
-    /** Main entry point for the extractor of IDF mobilite data into a network as
-     * defined by this application.
+    /**
+     * Extrait les données du réseau IDFM.
+     * Cette méthode :
+     * <ol>
+     *   <li>Télécharge les traces des lignes</li>
+     *   <li>Télécharge les arrêts</li>
+     *   <li>Associe les arrêts aux traces</li>
+     *   <li>Génère le fichier de sortie au format CSV</li>
+     * </ol>
      * 
-     * @param outputFile destination file */
-    public static void extract(String outputFile){
+     * @param outputFile Le chemin du fichier de sortie où écrire les données
+     * @param traceFileUrl L'URL de l'API IDFM pour les traces des lignes
+     * @param stopsFileUrl L'URL de l'API IDFM pour les arrêts
+     */
+    static void extract(String outputFile, String traceFileUrl, String stopsFileUrl) {
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
-            CSVTools.readCSVFromURL(TRACE_FILE_URL,
+            CSVTools.readCSVFromURL(traceFileUrl,
                     (String[] line) -> addLine(line, traces));
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
@@ -68,7 +87,7 @@ public class IDFMNetworkExtractor {
 
         List<StopEntry> stops = new ArrayList<>(traces.size() * GUESS_STOPS_BY_LINE);
         try {
-            CSVTools.readCSVFromURL(STOPS_FILE_URL,
+            CSVTools.readCSVFromURL(stopsFileUrl,
                     (String[] line) -> addStop(line, traces, stops));
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error while reading the stops", e);
@@ -86,7 +105,24 @@ public class IDFMNetworkExtractor {
         }
     }
 
-    private static void cleanTraces(Map<String, TraceEntry> traces) {
+    /**
+     * Point d'entrée principal pour l'extraction des données IDFM.
+     * Cette méthode utilise les URLs par défaut pour les fichiers de traces et d'arrêts.
+     * 
+     * @param outputFile Le chemin du fichier de sortie où écrire les données
+     */
+    public static void extract(String outputFile) {
+        extract(outputFile, TRACE_FILE_URL, STOPS_FILE_URL);
+    }
+
+    /**
+     * Nettoie les traces en retirant les lignes avec des arrêts non identifiés.
+     * Une ligne est retirée si au moins un de ses arrêts n'a pas pu être associé
+     * à un arrêt réel du réseau.
+     *
+     * @param traces La map des traces à nettoyer, indexée par identifiant
+     */
+    static void cleanTraces(Map<String, TraceEntry> traces) {
         Set<String> toRemove = new HashSet<>();
         for (Entry<String, TraceEntry> traceEntry : traces.entrySet()) {
             TraceEntry trace = traceEntry.getValue();
@@ -102,9 +138,15 @@ public class IDFMNetworkExtractor {
         }
     }
 
-    /** @param path */
-    private static boolean cleanLine(List<List<StopEntry>> stops) {
-        for (List<StopEntry> path : stops) {
+    /**
+     * Nettoie une ligne en résolvant ses arrêts non identifiés.
+     * Pour chaque arrêt non identifié, tente de trouver l'arrêt réel correspondant.
+     *
+     * @param stops Liste des chemins possibles avec leurs arrêts
+     * @return true si tous les arrêts ont pu être résolus, false sinon
+     */
+    private static boolean cleanLine(List<Path> stops) {
+        for (Path path : stops) {
             for (int i = 0; i < path.size(); i++) {
                 StopEntry stop = path.get(i);
                 if (!(stop instanceof UnidentifiedStopEntry)) {
@@ -121,6 +163,15 @@ public class IDFMNetworkExtractor {
         return true;
     }
 
+    /**
+     * Ajoute un arrêt aux traces existantes.
+     * Si l'arrêt est proche d'un point non identifié d'une trace,
+     * il est ajouté comme candidat pour ce point.
+     *
+     * @param line Les données de l'arrêt au format CSV
+     * @param traces La map des traces existantes
+     * @param stops La liste de tous les arrêts
+     */
     private static void addStop(String[] line, Map<String, TraceEntry> traces,
             List<StopEntry> stops) {
         StopEntry entry = new StopEntry(line[IDFM_STOPS_NAME_INDEX],
@@ -132,17 +183,24 @@ public class IDFMNetworkExtractor {
         stops.add(entry);
     }
 
+    /**
+     * Ajoute une ligne de trace à la map des traces.
+     * Les chemins fournis sont ajoutés à la trace.
+     *
+     * @param line Les données de la ligne au format CSV
+     * @param traces La map des traces à mettre à jour
+     */
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
         TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
-        List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
+        List<Path> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
         
         /*
         * La boucle suivante corrige le problème de la ligne suivante : entry.getPaths().addAll(buildPaths)
         * Cela est nécessaire car getPaths() renvoie une liste non modifiable.
         */
 
-        for (List<StopEntry> list : buildPaths) {
-            entry.addPath(list);
+        for (Path path : buildPaths) {
+            entry.addPath(path);
         }
 
         if (buildPaths.isEmpty()) {
@@ -153,8 +211,17 @@ public class IDFMNetworkExtractor {
         }
     }
 
+    /**
+     * Ajoute un arrêt candidat à une trace existante.
+     * Si l'arrêt est à moins de {@link #QUARTER_KILOMETER} km d'un point non identifié,
+     * il est ajouté comme candidat pour ce point.
+     *
+     * @param trace La trace à mettre à jour
+     * @param entry L'arrêt candidat à ajouter
+     * @return La trace mise à jour
+     */
     private static TraceEntry addCandidate(TraceEntry trace, StopEntry entry) {
-        for (List<StopEntry> path : trace.getPaths()) {
+        for (Path path : trace.getPaths()) {
             for (StopEntry stopEntry : path) {
                 if (stopEntry instanceof UnidentifiedStopEntry unidentified
                         && GPS.distance(entry.latitude, entry.longitude,
@@ -167,14 +234,22 @@ public class IDFMNetworkExtractor {
         return trace;
     }
 
-    private static List<List<StopEntry>> buildPaths(String pathsJSON) {
-        List<List<StopEntry>> all = new ArrayList<>();
+    /**
+     * Construit les chemins possibles à partir d'une chaîne JSON.
+     * Parse les coordonnées GPS et crée des arrêts non identifiés
+     * pour chaque point du chemin.
+     *
+     * @param pathsJSON La chaîne JSON contenant les coordonnées des chemins
+     * @return Une liste de chemins, chaque chemin étant une liste d'arrêts
+     */
+    static List<Path> buildPaths(String pathsJSON) {
+        List<Path> all = new ArrayList<>();
         try {
             JSONObject json = new JSONObject(pathsJSON);
             JSONArray paths = json.getJSONArray("coordinates");
             for (int i = 0; i < paths.length(); i++) {
                 JSONArray path = paths.getJSONArray(i);
-                List<StopEntry> stopsPath = new ArrayList<>();
+                Path stopsPath = new Path(new ArrayList<>());
                 for (int j = 0; j < path.length(); j++) {
                     JSONArray coordinates = path.getJSONArray(j);
 

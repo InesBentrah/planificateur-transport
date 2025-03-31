@@ -1,5 +1,5 @@
 # Utiliser une image Maven pour construire le projet
-FROM maven:3.9.9-eclipse-temurin-17-alpine AS build
+FROM maven:3.9.9-amazoncorretto-17-alpine AS build
 
 # Définir le répertoire de travail
 WORKDIR /app
@@ -12,4 +12,4 @@ RUN mvn dependency:go-offline
 COPY src ./src
 
 # Construction du projet et lancement de l'application
-CMD mvn clean package && java -jar target/*.jar --spring
+CMD mvn clean package -DskipTests && java -jar target/Hydrogene.jar --spring

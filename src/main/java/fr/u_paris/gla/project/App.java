@@ -1,72 +1,62 @@
 package fr.u_paris.gla.project;
 
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.InputStream;
 import java.io.PrintStream;
-import java.util.Properties;
-
-import javax.imageio.ImageIO;
-import javax.swing.ImageIcon;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.WindowConstants;
 
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.ConfigurableApplicationContext;
 
-/** Simple application model.
+import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
+
+
+/**
+ * Classe principale de l'application Spring Boot.
+ * Cette classe sert de point d'entrée et gère les arguments de la ligne de commande
+ * pour soit afficher les informations de l'application, soit démarrer l'application Spring Boot.
  *
- * @author Emmanuel Bigeon */
+ * @author Équipe Hydrogene
+ * @version 1.0
+ */
 @SpringBootApplication
 public class App {
+
     /**
-     * 
+     * Point d'entrée principal de l'application.
+     * Traite les arguments de la ligne de commande pour déterminer le mode d'exécution :
+     * --info : Affiche les informations de l'application
+     * --spring : Démarre l'application Spring Boot
+     *
+     * @param args Arguments de la ligne de commande passés à l'application
      */
-    private static final String UNSPECIFIED = "Unspecified";         //$NON-NLS-1$
-    /** The logo image name. */
-    private static final String LOGO_NAME   = "uparis_logo_rvb.png"; //$NON-NLS-1$
-    /** Image height. */
-    private static final int    HEIGHT      = 256;
-    /** Image width. */
-    private static final int    WIDTH       = HEIGHT;
-
-    /** Resizes an image.
-     *
-     * @param src source image
-     * @param w width
-     * @param h height
-     * @return the resized image */
-    private static Image getScaledImage(Image src, int w, int h) {
-        BufferedImage resizedImg = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g2d = resizedImg.createGraphics();
-        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g2d.drawImage(src, 0, 0, w, h, null);
-        g2d.dispose();
-        return resizedImg;
-    }
-
-    /** Application entry point.
-     *
-     * @param args launching arguments */
     public static void main(String[] args) {
-        if (args.length > 0) {
+        if(args.length == 0){
+            System.out.println("Aucun argument spécifié");
+            System.out.println("Utilisez --help pour afficher les options disponibles");
+        }
+        else {
             for (String string : args) {
-                if ("--info".equals(string)) { //$NON-NLS-1$
-                    printAppInfos(System.out);
-                    return;
+                if("--help".equals(string)){
+                    System.out.println("Usage: java -jar project.jar [options]");
+                    System.out.println("Options:");
+                    System.out.println("  --info\tAffiche les informations de l'application");
+                    System.out.println("  --spring\tDémarrer l'application Spring Boot");
+                    System.out.println("  --c\tExtraction des données IDFM");
                 }
-                if ("--gui".equals(string)) { //$NON-NLS-1$
-                    showLogo();
+                if ("--info".equals(string)) {
+                    SpringApplication app = new SpringApplication(App.class);
+                    // Désactive le démarrage du serveur web
+                    app.setWebApplicationType(WebApplicationType.NONE);
+                    ConfigurableApplicationContext context = app.run(args);
+                    AppProperties props = context.getBean(AppProperties.class);
+                    printAppInfos(System.out, props);
+                    context.close(); // Ferme proprement le contexte après utilisation
                 }
                 if("--spring".equals(string)){
                     System.out.println("Spring Boot Application");
                     SpringApplication.run(App.class, args);
                 }
+
                 if("--db".equals(string)){
                     System.out.println("Database Application");
                     try {
@@ -75,56 +65,23 @@ public class App {
                         e.printStackTrace();
                     }
                 }
+                if("--c".equals(string)){
+                    IDFMNetworkExtractor.extract("output.csv");
+                }
             }
         }
     }
 
-    /** @param out */
-    public static void printAppInfos(PrintStream out) {
-        Properties props = readApplicationProperties();
-
-        out.println("Application: " + props.getProperty("app.name", UNSPECIFIED)); //$NON-NLS-1$ //$NON-NLS-2$
-        out.println("Version: " + props.getProperty("app.version", UNSPECIFIED)); //$NON-NLS-1$ //$NON-NLS-2$
-        out.println("By: " + props.getProperty("app.team", UNSPECIFIED)); //$NON-NLS-1$ //$NON-NLS-2$
-    }
-
-    private static Properties readApplicationProperties() {
-        Properties props = new Properties();
-        try (InputStream is = App.class.getResourceAsStream("application.properties")) { //$NON-NLS-1$
-            props.load(is);
-        } catch (IOException e) {
-            throw new RuntimeException("Unable to read application informations", e); //$NON-NLS-1$
-        }
-        return props;
-    }
-
-    /** Shows the logo in an image. */
-    public static void showLogo() {
-        Properties props = readApplicationProperties();
-
-        JFrame frame = new JFrame(props.getProperty("app.name")); //$NON-NLS-1$
-        frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-
-        JLabel container = new JLabel();
-
-        try (InputStream is = App.class.getResourceAsStream(LOGO_NAME)) {
-            if (is == null) {
-                container.setText("Image Not Found");
-            } else {
-                BufferedImage img = ImageIO.read(is);
-                ImageIcon icon = new ImageIcon(img);
-                ImageIcon resized = new ImageIcon(
-                        getScaledImage(icon.getImage(), WIDTH, HEIGHT));
-
-                container.setIcon(resized);
-            }
-        } catch (IOException e) {
-            container.setText("Image Not Read: " + e.getLocalizedMessage());
-        }
-
-        frame.getContentPane().add(container);
-
-        frame.pack();
-        frame.setVisible(true);
+    /**
+     * Affiche les informations de l'application dans le flux de sortie spécifié.
+     * Cela inclut le nom de l'application, la version et les informations de l'équipe.
+     *
+     * @param out Le flux de sortie (PrintStream) vers lequel les informations seront écrites
+     * @param appProperties Les propriétés de l'application contenant les informations à afficher
+     */
+    public static void printAppInfos(PrintStream out, AppProperties appProperties) {
+        System.out.println("Application: " + appProperties.getName());
+        System.out.println("Version: " + appProperties.getVersion());
+        System.out.println("Team: " + appProperties.getTeam());
     }
 }
