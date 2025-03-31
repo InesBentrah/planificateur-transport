@@ -51,13 +51,6 @@ public class StopServices {
         //le tri
         Set<StopRep> uniqueStopReps = new HashSet<>(possibleStopRep);
 
-        //for test
-        for(StopRep stopRep : uniqueStopReps){
-            System.out.println(stopRep);
-        }
-
-        System.out.println(uniqueStopReps.size());
-
         return uniqueStopReps;
     }
 
