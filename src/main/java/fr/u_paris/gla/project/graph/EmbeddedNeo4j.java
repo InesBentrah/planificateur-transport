@@ -3,10 +3,8 @@ package fr.u_paris.gla.project.graph;
 import static java.lang.Integer.parseInt;
 import static org.neo4j.configuration.GraphDatabaseSettings.DEFAULT_DATABASE_NAME;
 
-import java.io.BufferedReader;
-import java.io.FileNotFoundException;
-import java.io.FileReader;
-import java.io.IOException;
+import java.io.*;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
@@ -32,19 +30,24 @@ public final class EmbeddedNeo4j {
         NEXT
     }
 
+    private static boolean databaseExists() {
+        return Files.exists(databaseDirectory) && Files.isDirectory(databaseDirectory);
+    }
+
 
     /**
      * Fonction temporaire qui lance la db et laisse tourner l'application afin de pouvoir la visualiser
      */
     public static void runDB() throws IOException {
-        // On produit le CSV avant de commencer
-        IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
-        System.out.println("CSV extracted");
+        // On test si le csv existe ou non
+        if(Files.notExists(Path.of(EXTRACTED_FILE_NAME))) {
+            IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
+            System.out.println("CSV extracted");
+        }
 
         // Ensuite on crée la base de données
         EmbeddedNeo4j hello = new EmbeddedNeo4j();
         hello.createDb();
-        System.out.println("fini");
 
 
         StopServices test = new StopServices();
@@ -53,6 +56,7 @@ public final class EmbeddedNeo4j {
         //48.81030740528015, 2.206125255766135
         System.out.println(test.findClosestNode(48.81030740528015, 2.206125255766135));
 
+        //uniquement pour visualiser la bd
         while (true) {
             try {
                 Thread.sleep(10000);
@@ -85,6 +89,7 @@ public final class EmbeddedNeo4j {
      */
     private void createDb() throws IOException {
         //FileUtils.deleteDirectory(databaseDirectory);
+        boolean db = databaseExists();
 
         managementService = new DatabaseManagementServiceBuilder(databaseDirectory)
                 .setConfig(BoltConnector.enabled, true)
@@ -94,9 +99,12 @@ public final class EmbeddedNeo4j {
         graphDb = managementService.database(DEFAULT_DATABASE_NAME);
         registerShutdownHook(managementService);
 
-        try (Transaction tx = graphDb.beginTx()) {
-            loadDataFromCSV(EXTRACTED_FILE_NAME, tx);
-            tx.commit();
+        if(!db) {
+            try (Transaction tx = graphDb.beginTx()) {
+                loadDataFromCSV(EXTRACTED_FILE_NAME, tx);
+                tx.commit();
+                System.out.println("fini");
+            }
         }
     }
 
