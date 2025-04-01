@@ -28,7 +28,7 @@ const SearchCard = () => {
   };
 
   const fetchStops = async (query: string) => {
-    const response = await fetch(`/api/stops?query=${query}`);
+    const response = await fetch(`/api/stops?query=${encodeURIComponent(query)}`);
     return response.json();
   };
 

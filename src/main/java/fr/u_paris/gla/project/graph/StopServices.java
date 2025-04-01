@@ -1,6 +1,5 @@
 package fr.u_paris.gla.project.graph;
 
-import org.neo4j.graphdb.GraphDatabaseService;
 import org.neo4j.graphdb.*;
 
 import java.io.IOException;
@@ -24,9 +23,10 @@ public class StopServices {
         ArrayList<StopRep> possibleStopRep = new ArrayList<>();
 
         try(Transaction tx = db.beginTx()){
-            String req = "MATCH (s:Stop) WHERE s.name CONTAINS \"" + like + "\" WITH s LIMIT " + limit + " MATCH (s)-[r:NEXT]->(nextStop) RETURN s, r";
+            String req = "MATCH (s:Stop) WHERE toLower(s.name) CONTAINS toLower($searchTerm) WITH s LIMIT $limit MATCH (s)-[r:NEXT]->(nextStop) RETURN s, r";
             Map<String,Object> params = new HashMap<>();
             params.put("searchTerm", like);
+            params.put("limit", limit);
 
             Result result = tx.execute(req, params);
 
