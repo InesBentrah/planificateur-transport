@@ -3,6 +3,7 @@ package fr.u_paris.gla.project.graph;
 import fr.u_paris.gla.project.idfm.StopEntry;
 
 import java.util.HashSet;
+import java.util.Set;
 import java.util.Objects;
 
 public class StopRep extends StopEntry {
@@ -68,4 +69,13 @@ public class StopRep extends StopEntry {
         res+= connections.toString();
         return res;
     }
+
+    public String getLname() {
+        return this.lname;
+    }
+
+    public Set<String> getConnections() {
+        return connections;
+    }
+
 }

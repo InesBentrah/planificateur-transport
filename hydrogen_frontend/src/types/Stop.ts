@@ -7,7 +7,7 @@
  * @property connections - An optional array of connection identifiers associated with the stop.
  */
 export interface Stop {
-  name: string;
+  lname: string;
   latitude: number;
   longitude: number;
   connections?: string[];

@@ -20,6 +20,7 @@ public class StopServices {
      * @param limit nombre max d'arrêt qui vont être retourné
      */
     public Set<StopRep> possibleStop(String like, int limit){
+        if(like == null || like.isEmpty()) return new HashSet<>();
         ArrayList<StopRep> possibleStopRep = new ArrayList<>();
 
         try(Transaction tx = db.beginTx()){

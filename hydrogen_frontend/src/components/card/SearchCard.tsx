@@ -1,47 +1,35 @@
 import React, { useState } from 'react';
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AutoComplete } from '@/components/autocomplete';
 
 import { Search, ArrowLeftRight, MapPin } from 'lucide-react';
 
 import { Stop } from '../../types/Stop';
+import { Badge } from '../ui/badge';
+import { ScrollArea } from '../ui/scroll-area';
 
 const SearchCard = () => {
-  const Stops = [
-    {name: 'Paris', latitude: 48.8566, longitude: 2.3522},
-    {name: 'Lyon', latitude: 45.7640, longitude: 4.8357},
-    {name: 'Marseille', latitude: 43.2965, longitude: 5.3698},
-    {name: 'Toulouse', latitude: 43.6047, longitude: 1.4442}
-  ];
+  const [position, setPosition] = useState<Stop | null>(null);
+  const [destination, setDestination] = useState<Stop | null>(null);
 
-  const [position, setPosition] = useState<Stop | undefined>(undefined);
-  const [positionIsLoading] = useState(false);
-  const [positionIsDisabled] = useState(false);
+  const handlePositionChange = (value: Stop | null) => {
+    setPosition(value);
+  };
 
-  const [destination, setDestination] = useState<Stop | undefined>(undefined);
-  const [destinationIsLoading] = useState(false);
-  const [destinationIsDisabled] = useState(false);
+  const handleDestinationChange = (value: Stop | null) => {
+    setDestination(value);
+  };
 
   const switchPositionAndDestination = () => {
-    setPosition((prev) => {
-      setDestination(prev);
-      return destination;
-    });
-  }
+    const temp = position;
+    handlePositionChange(destination);
+    handleDestinationChange(temp);
+  };
 
-  const handlePositionChange = (value: Stop) => {
-    setPosition(value);
-  }
-
-  const handleDestinationChange = (value: Stop) => {
-    setDestination(value);
+  const fetchStops = async (query: string) => {
+    const response = await fetch(`/api/stops?query=${query}`);
+    return response.json();
   };
 
   return (
@@ -53,20 +41,27 @@ const SearchCard = () => {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex w-full justify-center">
-        <div className="flex items-end gap-4 w-full">
-          <div className="w-full relative">
+        <div className="flex items-center gap-4 w-full">
+          <div className="w-full">
             <label htmlFor="position" className="block text-gray-700 mb-2">
               Votre Position
             </label>
             <AutoComplete
-              options={Stops}
+              fetchOptions={fetchStops}
               emptyMessage="Aucun résultats."
               placeholder="Votre position"
-              isLoading={positionIsLoading}
               onValueChange={handlePositionChange}
               value={position}
-              disabled={positionIsDisabled}
             />
+            <ScrollArea className="h-10 mt-3">
+              <div className="flex gap-2 flex-wrap">
+                {position?.connections?.map((connection) => (
+                  <Badge key={connection} variant="outline" className="text-sm">
+                    {connection}
+                  </Badge>
+                ))}
+              </div>
+            </ScrollArea>
           </div>
           <Button
             variant="outline"
@@ -81,14 +76,21 @@ const SearchCard = () => {
               Votre Destination
             </label>
             <AutoComplete
-              options={Stops}
+              fetchOptions={fetchStops}
               emptyMessage="Aucun résultats."
               placeholder="Votre destination"
-              isLoading={destinationIsLoading}
               onValueChange={handleDestinationChange}
               value={destination}
-              disabled={destinationIsDisabled}
             />
+            <ScrollArea className="h-10 mt-3">
+              <div className="flex gap-2 flex-wrap">
+                {destination?.connections?.map((connection) => (
+                  <Badge key={connection} variant="outline" className="text-sm">
+                    {connection}
+                  </Badge>
+                ))}
+              </div>
+            </ScrollArea>
           </div>
 
           <Button className="hover:cursor-pointer">
@@ -97,8 +99,6 @@ const SearchCard = () => {
           </Button>
         </div>
       </CardContent>
-
-      <CardFooter />
     </Card>
   );
 };
