@@ -41,10 +41,10 @@ const SearchCard = () => {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex w-full justify-center">
-        <div className="flex items-center gap-4 w-full">
+        <div className="flex items-center gap-4 w-full p-2">
           <div className="w-full">
             <label htmlFor="position" className="block text-gray-700 mb-2">
-              Votre Position
+              Départ
             </label>
             <AutoComplete
               fetchOptions={fetchStops}
@@ -53,7 +53,7 @@ const SearchCard = () => {
               onValueChange={handlePositionChange}
               value={position}
             />
-            <ScrollArea className="h-10 mt-3">
+            <ScrollArea className="h-10 pt-1">
               <div className="flex gap-2 flex-wrap">
                 {position?.connections?.map((connection) => (
                   <Badge key={connection} variant="outline" className="text-sm">
@@ -73,7 +73,7 @@ const SearchCard = () => {
           </Button>
           <div className="w-full">
             <label htmlFor="destination" className="block text-gray-700 mb-2">
-              Votre Destination
+              Arrivée
             </label>
             <AutoComplete
               fetchOptions={fetchStops}
@@ -82,7 +82,7 @@ const SearchCard = () => {
               onValueChange={handleDestinationChange}
               value={destination}
             />
-            <ScrollArea className="h-10 mt-3">
+            <ScrollArea className="h-10 pt-1">
               <div className="flex gap-2 flex-wrap">
                 {destination?.connections?.map((connection) => (
                   <Badge key={connection} variant="outline" className="text-sm">
@@ -93,7 +93,7 @@ const SearchCard = () => {
             </ScrollArea>
           </div>
 
-          <Button className="hover:cursor-pointer">
+          <Button className="hover:cursor-pointer" size="lg">
             Trouver l&apos;itinéraire
             <Search />
           </Button>

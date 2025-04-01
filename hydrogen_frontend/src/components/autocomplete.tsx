@@ -21,7 +21,7 @@ type AutoCompleteProps = {
   fetchOptions: (query: string) => Promise<Stop[]>;
   emptyMessage: string;
   value: Stop | null;
-  onValueChange?: (value: Stop) => void;
+  onValueChange?: (value: Stop | null) => void;
   disabled?: boolean;
   placeholder?: string;
 };
@@ -86,18 +86,27 @@ export const AutoComplete = ({
     [onValueChange],
   );
 
-  const handleClickOutside = useCallback((event: globalThis.MouseEvent) => {
-    if (
-      containerRef.current &&
-      !containerRef.current.contains(event.target as Node)
-    ) {
-      setOpen(false);
-      if (inputValue != selected?.lname) {
-        setInputValue(value?.lname ?? '');
-        setSelected(value);
+  const handleClickOutside = useCallback(
+    (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node) &&
+        isOpen
+      ) {
+        setTimeout(() => {
+          setOpen(false);
+          if (inputRef.current?.value === '') {
+            setInputValue('');
+            setSelected(null);
+            onValueChange?.(null);
+          } else {
+            setInputValue(selected?.lname ?? '');
+          }
+        }, 0);
       }
-    }
-  }, []);
+    },
+    [isOpen],
+  );
 
   useEffect(() => {
     document.addEventListener('mousedown', handleClickOutside as EventListener);
@@ -124,9 +133,12 @@ export const AutoComplete = ({
             ref={inputRef}
             value={inputValue}
             onValueChange={loading ? undefined : setInputValue}
-            onFocus={() => setOpen(true)}
+            onFocus={() => {
+              setOpen(true);
+            }}
             placeholder={placeholder}
             disabled={disabled}
+            className="text-base"
           />
         </div>
         <div className="relative mt-1">
@@ -169,11 +181,16 @@ export const AutoComplete = ({
                   ))}
                 </CommandGroup>
               ) : null}
-              {!loading && options.length === 0 ? (
+              {!loading && options.length === 0 && inputValue.length > 0 ? (
                 <CommandPrimitive.Empty className="select-none rounded-sm px-2 py-3 text-center text-sm">
                   {emptyMessage}
                 </CommandPrimitive.Empty>
               ) : null}
+              {inputValue.length == 0 && (
+                <CommandPrimitive.Empty className="select-none rounded-sm px-2 py-3 text-center text-sm">
+                  Tapez un nom d&apos;arrêt pour le sélectioner
+                </CommandPrimitive.Empty>
+              )}
             </CommandList>
           </div>
         </div>
