@@ -33,7 +33,7 @@ const Map: React.FC<MapProps> = ({ center, zoom, locations }) => {
   }, []);
 
   return (
-    <div className="map-container" style={{ height: '500px', width: '100%' }}>
+    <div className="map-container w-full h-screen">
       <MapContainer 
         center={center} 
         zoom={zoom} 
