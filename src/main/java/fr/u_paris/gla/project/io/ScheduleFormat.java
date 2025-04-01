@@ -1,37 +1,64 @@
-/**
- * 
- */
 package fr.u_paris.gla.project.io;
 
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
+import java.util.Arrays;
 import java.util.List;
 
-/** A tool class for the schedule format.
- * 
- * @author Emmanuel Bigeon */
+/**
+ * Classe utilitaire pour le format des horaires.
+ * Cette classe contient les constantes et méthodes nécessaires
+ * pour le traitement des données d'horaires.
+ */
 public final class ScheduleFormat {
+    /** Index du nom de la ligne dans le format horaire */
     public static final int LINE_INDEX          = 0;
+    /** Index de la séquence de trajet dans le format horaire */
     public static final int TRIP_SEQUENCE_INDEX = 1;
+    /** Index du terminus dans le format horaire */
     public static final int TERMINUS_INDEX      = 2;
+    /** Index de l'heure dans le format horaire */
     public static final int TIME_INDEX          = 3;
 
-    /** Hidden constructor for tool class */
+    /** Constructeur privé pour classe utilitaire */
     private ScheduleFormat() {
-        // Tool class
+        // Classe utilitaire
     }
 
-    /** Read a trip sequence from its string representation
+    /**
+     * Lit une séquence de trajet à partir de sa représentation en chaîne de caractères.
+     * La chaîne doit être au format "[n1,n2,...]" où n1, n2, etc. sont des entiers.
      * 
-     * @param representation the representation
-     * @return the sequence of branching */
+     * @param representation La représentation de la séquence (ex: "[2,1,3]")
+     * @return La liste des identifiants de branchement
+     * @throws IllegalArgumentException si le format de la chaîne est invalide
+     */
     public static List<Integer> getTripSequence(String representation) {
-        // TODO Read a trip sequence from a string
-
-        throw new RuntimeException("Not implemented yet");
+        String cleaned = representation.trim()
+            .replace("[", "")
+            .replace("]", "");
+            
+        // Si la chaîne est vide, retourner une liste vide
+        if (cleaned.isEmpty()) {
+            return List.of();
+        }
+        
+        return Arrays.stream(cleaned.split(","))
+            .map(String::trim)
+            .map(Integer::parseInt)
+            .toList();
     }
     
+    /**
+     * Obtient un formateur pour les heures au format HH:mm.
+     * 
+     * @return Le formateur d'heure configuré en mode LENIENT
+     */
     public static DateTimeFormatter getTimeFormatter() {
+        /*
+         * Le mode LENIENT permet de parser des heures avec des valeurs en dehors des limites
+         * (par exemple 25:00 pour 1h du matin le lendemain).
+         */
         return DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.LENIENT);
     }
 }

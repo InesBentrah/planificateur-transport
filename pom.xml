@@ -6,7 +6,7 @@
 	<modelVersion>4.0.0</modelVersion>
 
 	<groupId>fr.u-paris.gla.hydrogene</groupId>
-	<artifactId>Hyrdogene</artifactId>
+	<artifactId>Hydrogene</artifactId>
 	<version>1.0.0</version>
 
 	<name>Project Base Hydrogen</name>
@@ -52,32 +52,40 @@
 			<groupId>org.json</groupId>
 			<artifactId>json</artifactId>
 			<version>20230618</version>
+		</dependency>
 
+		<!-- neo4j dependency -->
+		<dependency>
+			<groupId>org.neo4j</groupId>
+			<artifactId>neo4j</artifactId>
+			<version>5.14.0</version>
+		</dependency>
+		<dependency>
+			<groupId>org.neo4j</groupId>
+			<artifactId>neo4j-bolt</artifactId>
+			<version>5.14.0</version>
+		</dependency>
+		<!-- Lombok, for auto-generating getters, setters, constructors, etc. -->
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<version>1.18.30</version>
+			<scope>provided</scope>
 		</dependency>
 	</dependencies>
 
 	<build>
-		<plugins>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-jar-plugin</artifactId>
-				<version>3.3.0</version>
-				<configuration>
-					<archive>
-						<manifest>
-							<addClasspath>true</addClasspath>
-							<mainClass>fr.u_paris.gla.project.App</mainClass>
-						</manifest>
-					</archive>
-				</configuration>
-			</plugin>
 
+		<finalName>Hydrogene</finalName>
+
+		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<version>3.4.0</version>
 				<executions>
 					<execution>
+						<id>repackage</id>
 						<goals>
 							<goal>repackage</goal>
 						</goals>
@@ -104,6 +112,8 @@
 					</execution>
 				</executions>
 			</plugin>
+			<!-- Ce plugin permet de copier les ressources du frontend dans le dossier static du backend -->
+
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-resources-plugin</artifactId>
@@ -130,6 +140,7 @@
 					</execution>
 				</executions>
 			</plugin>
+
 			<plugin>
 				<artifactId>maven-pmd-plugin</artifactId>
 				<version>3.21.2</version>
@@ -142,7 +153,6 @@
 					</execution>
 				</executions>
 			</plugin>
-
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
@@ -151,23 +161,60 @@
 								<arg>-parameters</arg>
 						</compilerArgs>
 				</configuration>
-		</plugin>
-
+			</plugin>
+			<!-- Configuration du plugin pour la Javadoc -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<version>3.6.3</version>
+				<configuration>
+					<source>${maven.compiler.source}</source>
+					<encoding>UTF-8</encoding>
+					<docencoding>UTF-8</docencoding>
+					<charset>UTF-8</charset>
+					<!-- Inclut les éléments privés dans la javadoc -->
+					<show>private</show>
+					<!-- Empêche l'êchec de la génération de la javadoc en cas d'erreur -->
+					<failOnError>false</failOnError>
+					<!-- Désactive complètement les vérifications de documentation -->
+        			<additionalJOption>-Xdoclint:none</additionalJOption>
+				</configuration>
+				<executions>
+					<execution>
+						<id>attach-javadocs</id>
+						<goals>
+							<goal>jar</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- Configuration du plugin pour JaCoCo -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>0.8.10</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>prepare-package</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
 		</plugins>
 
 		<resources>
 			<resource>
-				<directory>src/main/resources-filtered</directory>
+				<directory>src/main/resources</directory>
 				<filtering>true</filtering>
 			</resource>
-
-			<resource>
-				<directory>src/main/resources</directory>
-				<includes>
-					<include>**/*</include>
-				</includes>
-			</resource>
-
 		</resources>
 	</build>
 </project>
