@@ -1,0 +1,37 @@
+services:
+  react:
+    build:
+      context: ./hydrogen_frontend
+      dockerfile: Dockerfile.react
+    platform: linux/amd64
+    container_name: hydrogene-react
+    image: hydrogene-react
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./hydrogen_frontend/src:/hydrogen_frontend/src
+      - ./hydrogen_frontend/public:/hydrogen_frontend/public
+      - ./hydrogen_frontend/index.html:/hydrogen_frontend/index.html
+      
+  springboot:
+    build:
+      context: .
+      dockerfile: Dockerfile.springboot
+    platform: linux/amd64
+    container_name: hydrogene-springboot
+    image: hydrogene-springboot
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8080:8080"
+
+  builder:
+    build:
+      context: .
+      dockerfile: Dockerfile.builder
+    container_name: hydrogene-builder
+    image: hydrogene-builder
+    ports:
+      - "8081:8080"
