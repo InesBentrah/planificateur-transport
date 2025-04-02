@@ -1,16 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { Card } from '@/components/ui/card';
 import 'leaflet/dist/leaflet.css';
 import { LatLngExpression, Icon } from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 
-interface MapLocation {
-  id: number;
-  position: LatLngExpression;
-  name: string;
-  description: string;
-}
+import { MapLocation } from '@/types/MapLocation';
 
 interface MapProps {
   center: LatLngExpression;
@@ -18,7 +14,7 @@ interface MapProps {
   locations: MapLocation[];
 }
 
-const Map: React.FC<MapProps> = ({ center, zoom, locations }) => {
+const MapCard: React.FC<MapProps> = ({ center, zoom, locations }) => {
   const [defaultIcon, setDefaultIcon] = useState<Icon | null>(null);
   
   useEffect(() => {
@@ -33,7 +29,7 @@ const Map: React.FC<MapProps> = ({ center, zoom, locations }) => {
   }, []);
 
   return (
-    <div className="map-container w-full h-screen">
+    <Card className="map-container w-[1000px] h-screen">
       <MapContainer 
         center={center} 
         zoom={zoom} 
@@ -60,8 +56,8 @@ const Map: React.FC<MapProps> = ({ center, zoom, locations }) => {
           </Marker>
         ))}
       </MapContainer>
-    </div>
+    </Card>
   );
 };
 
-export default Map;
+export default MapCard;

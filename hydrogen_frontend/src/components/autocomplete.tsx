@@ -1,0 +1,200 @@
+import React, {
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  type KeyboardEvent,
+} from 'react';
+import {
+  CommandGroup,
+  CommandItem,
+  CommandList,
+  CommandInput,
+} from './ui/command';
+import { Command as CommandPrimitive } from 'cmdk';
+import { Skeleton } from './ui/skeleton';
+import { Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Stop } from '@/types/Stop';
+
+type AutoCompleteProps = {
+  fetchOptions: (query: string) => Promise<Stop[]>;
+  emptyMessage: string;
+  value: Stop | null;
+  onValueChange?: (value: Stop | null) => void;
+  disabled?: boolean;
+  placeholder?: string;
+};
+
+export const AutoComplete = ({
+  fetchOptions,
+  placeholder,
+  emptyMessage,
+  value,
+  onValueChange,
+  disabled,
+}: AutoCompleteProps) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isOpen, setOpen] = useState(false);
+  const [selected, setSelected] = useState<Stop | null>(value);
+  const [inputValue, setInputValue] = useState<string>(value?.lname ?? '');
+  const [options, setOptions] = useState<Stop[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (inputValue && !loading) {
+      setLoading(true);
+      fetchOptions(inputValue)
+        .then((results) => {
+          setOptions(results);
+          setLoading(false);
+        })
+        .catch(() => {
+          setLoading(false);
+        });
+    } else {
+      setOptions([]);
+    }
+  }, [inputValue, fetchOptions]);
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (!inputRef.current) return;
+      if (event.key === 'Enter' && inputValue) {
+        const optionToSelect = options.find(
+          (option) => option.lname === inputValue,
+        );
+        if (optionToSelect) {
+          setSelected(optionToSelect);
+          onValueChange?.(optionToSelect);
+        }
+      }
+      if (event.key === 'Escape') inputRef.current.blur();
+    },
+    [options, inputValue, onValueChange],
+  );
+
+  const handleSelectOption = useCallback(
+    (selectedOption: Stop) => {
+      setInputValue(selectedOption.lname);
+      setSelected(selectedOption);
+      onValueChange?.(selectedOption);
+      setTimeout(() => inputRef?.current?.blur(), 0);
+      setOpen(false);
+    },
+    [onValueChange],
+  );
+
+  const handleClickOutside = useCallback(
+    (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node) &&
+        isOpen
+      ) {
+        setTimeout(() => {
+          setOpen(false);
+          if (inputRef.current?.value === '') {
+            setInputValue('');
+            setSelected(null);
+            onValueChange?.(null);
+          } else {
+            setInputValue(selected?.lname ?? '');
+          }
+        }, 0);
+      }
+    },
+    [isOpen],
+  );
+
+  useEffect(() => {
+    document.addEventListener('mousedown', handleClickOutside as EventListener);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [handleClickOutside]);
+
+  useEffect(() => {
+    if (value) {
+      setInputValue(value.lname);
+      setSelected(value);
+    } else {
+      setInputValue('');
+      setSelected(null);
+    }
+  }, [value]);
+
+  return (
+    <div ref={containerRef}>
+      <CommandPrimitive onKeyDown={handleKeyDown} shouldFilter={false}>
+        <div>
+          <CommandInput
+            ref={inputRef}
+            value={inputValue}
+            onValueChange={setInputValue}
+            onFocus={() => {
+              setOpen(true);
+            }}
+            placeholder={placeholder}
+            disabled={disabled}
+            className="text-base"
+          />
+        </div>
+        <div className="relative mt-1">
+          <div
+            className={cn(
+              'animate-in fade-in-0 zoom-in-95 absolute top-0 z-10 w-full rounded-xl bg-white outline-none',
+              isOpen ? 'block' : 'hidden',
+            )}
+          >
+            <CommandList className="rounded-lg ring-1 ring-slate-200">
+              {loading ? (
+                <CommandPrimitive.Loading>
+                  <div className="p-1">
+                    <Skeleton className="h-8 w-full" />
+                  </div>
+                </CommandPrimitive.Loading>
+              ) : null}
+              {options.length > 0 && !loading ? (
+                <CommandGroup>
+                  {options.map((option) => (
+                    <CommandItem
+                      key={JSON.stringify(option)}
+                      value={JSON.stringify(option)}
+                      onSelect={() => handleSelectOption(option)}
+                      className={cn(
+                        'flex w-full items-center gap-2',
+                        selected === option ? 'pl-8' : null,
+                      )}
+                    >
+                      {JSON.stringify(selected) === JSON.stringify(option) ? (
+                        <Check className="w-4" />
+                      ) : null}
+                      {option.lname}
+                      {(option.connections ?? []).length > 0 ? (
+                        <span className="ml-auto text-xs text-gray-500">
+                          {option.connections?.join(', ') ?? ''}
+                        </span>
+                      ) : null}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ) : null}
+              {!loading && options.length === 0 && inputValue.length > 0 ? (
+                <CommandPrimitive.Empty className="select-none rounded-sm px-2 py-3 text-center text-sm">
+                  {emptyMessage}
+                </CommandPrimitive.Empty>
+              ) : null}
+              {!loading && inputValue.length == 0 && (
+                <CommandPrimitive.Empty className="select-none rounded-sm px-2 py-3 text-center text-sm">
+                  Tapez un nom d&apos;arrêt pour le sélectioner
+                </CommandPrimitive.Empty>
+              )}
+            </CommandList>
+          </div>
+        </div>
+      </CommandPrimitive>
+    </div>
+  );
+};

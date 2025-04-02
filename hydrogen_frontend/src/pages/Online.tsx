@@ -1,43 +1,35 @@
-import React, { useState } from "react";
-import SearchCardOnline from "../components/card/SearchCardOnline";
-import Map from '../components/Map';
-import { Link } from 'react-router-dom'
+import React from 'react';
+import SearchCard from '@/components/card/SearchCard';
+import MapCard from '@/components/card/MapCard';
 
+import { Link } from 'react-router-dom';
+import { LatLngExpression } from 'leaflet';
+import { MapLocation } from '@/types/MapLocation';
 
-const Home = () => {
-  const [position, setPosition] = useState('');
-  const [destination, setDestination] = useState('');
-
+const Online = () => {
   const mapCenter: LatLngExpression = [48.86, 2.33];
   const locations: MapLocation[] = [
     {
       id: 1,
-      position: [48.858370, 2.294481],
-      name: "Tour Eiffel",
-      description: "Tour Eiffel"
-    }
+      position: [48.85837, 2.294481],
+      name: 'Tour Eiffel',
+      description: 'Tour Eiffel',
+    },
   ];
 
   return (
-    <main className="container mx-auto flex">
-        <div className="w-1/5 h-full me-3 rounded-2xl">  
-            <SearchCardOnline
-                position={position}
-                setPosition={setPosition}
-                destination={destination}
-                setDestination={setDestination}
-            />
-        </div>
-
-        <div className="w-4/5 h-full rounded-2xl z-0">  
-            <Map 
-                center={mapCenter}
-                zoom={9}
-                locations={locations}
-            />
-        </div>
+    <main className="container mx-auto flex flex-col items-center gap-2 m-4">
+      <div className="flex justify-center mb-3">
+        <span className="text-white rounded-2xl underline">
+          <Link className="m-3" to="/">
+            Retourner à la version sans carte
+          </Link>
+        </span>
+      </div>
+      <SearchCard />
+      <MapCard center={mapCenter} zoom={9} locations={locations} />
     </main>
   );
 };
 
-export default Home;
+export default Online;
