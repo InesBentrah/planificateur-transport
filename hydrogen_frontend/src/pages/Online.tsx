@@ -27,7 +27,11 @@ const Online = () => {
         </span>
       </div>
       <SearchCard />
-      <MapCard center={mapCenter} zoom={9} locations={locations} />
+      <MapCard 
+        center={mapCenter} 
+        zoom={14} locations={locations} 
+        showRoute={true} 
+        />
     </main>
   );
 };

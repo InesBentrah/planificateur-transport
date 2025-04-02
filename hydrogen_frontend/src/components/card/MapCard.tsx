@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import { LatLngExpression, Icon } from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
+import RoutingMachine from '@/lib/RoutingMachine'; 
 
 import { MapLocation } from '@/types/MapLocation';
 
@@ -12,11 +13,17 @@ interface MapProps {
   center: LatLngExpression;
   zoom: number;
   locations: MapLocation[];
+  showRoute?: boolean;
 }
 
-const MapCard: React.FC<MapProps> = ({ center, zoom, locations }) => {
+const MapCard: React.FC<MapProps> = ({ 
+  center,
+  zoom, 
+  locations,
+  showRoute = false
+ }) => {
   const [defaultIcon, setDefaultIcon] = useState<Icon | null>(null);
-  
+
   useEffect(() => {
     const DefaultIcon = new Icon({
       iconUrl: icon,
@@ -55,6 +62,23 @@ const MapCard: React.FC<MapProps> = ({ center, zoom, locations }) => {
             </Popup>
           </Marker>
         ))}
+
+        {showRoute && (
+          <>
+            <RoutingMachine 
+              start={[48.85837, 2.294481]} 
+              end={[48.844304, 	2.374377]}
+              LineColor={'#FF0000'}
+            />
+
+            <RoutingMachine 
+              start={[48.844304, 	2.374377]} 
+              end={[48.847759, 2.439497]}
+              LineColor={'#0000FF'}
+            />
+          </>
+        )}
+      
       </MapContainer>
     </Card>
   );
