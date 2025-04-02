@@ -5,9 +5,9 @@ import { AutoComplete } from '@/components/autocomplete';
 
 import { Search, ArrowLeftRight, MapPin } from 'lucide-react';
 
-import { Stop } from '../../types/Stop';
-import { Badge } from '../ui/badge';
-import { ScrollArea } from '../ui/scroll-area';
+import { Stop } from '@/types/Stop';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const SearchCard = () => {
   const [position, setPosition] = useState<Stop | null>(null);

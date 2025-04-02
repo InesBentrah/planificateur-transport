@@ -132,7 +132,7 @@ export const AutoComplete = ({
           <CommandInput
             ref={inputRef}
             value={inputValue}
-            onValueChange={loading ? undefined : setInputValue}
+            onValueChange={setInputValue}
             onFocus={() => {
               setOpen(true);
             }}
@@ -186,7 +186,7 @@ export const AutoComplete = ({
                   {emptyMessage}
                 </CommandPrimitive.Empty>
               ) : null}
-              {inputValue.length == 0 && (
+              {!loading && inputValue.length == 0 && (
                 <CommandPrimitive.Empty className="select-none rounded-sm px-2 py-3 text-center text-sm">
                   Tapez un nom d&apos;arrêt pour le sélectioner
                 </CommandPrimitive.Empty>
