@@ -69,7 +69,7 @@ public final class EmbeddedNeo4j {
         }
     }
 
-    private EmbeddedNeo4j(){
+    protected EmbeddedNeo4j(){
 
     }
     /**
