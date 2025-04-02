@@ -147,8 +147,7 @@ public final class CSVStreamProvider {
             this.currentSegmentEnd = path.iterator();
             if (this.currentSegmentEnd.hasNext()) {
                 this.currentSegmentEnd.next();
-                if(this.currentSegmentStart.hasNext()) 
-                    this.currentSegmentStart = path.iterator();
+                this.currentSegmentStart = path.iterator();
             }
         } while (currentSegmentStart == null);
     }
