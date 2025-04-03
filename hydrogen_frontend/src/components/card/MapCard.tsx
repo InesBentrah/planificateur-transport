@@ -5,7 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import { LatLngExpression, Icon } from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
-import RoutingMachine from '@/lib/RoutingMachine'; 
+import RoutingMachine from '@/lib/RoutingMachine';
 
 import { MapLocation } from '@/types/MapLocation';
 
@@ -16,12 +16,12 @@ interface MapProps {
   showRoute?: boolean;
 }
 
-const MapCard: React.FC<MapProps> = ({ 
+const MapCard: React.FC<MapProps> = ({
   center,
-  zoom, 
+  zoom,
   locations,
-  showRoute = false
- }) => {
+  showRoute = false,
+}) => {
   const [defaultIcon, setDefaultIcon] = useState<Icon | null>(null);
 
   useEffect(() => {
@@ -29,17 +29,17 @@ const MapCard: React.FC<MapProps> = ({
       iconUrl: icon,
       shadowUrl: iconShadow,
       iconSize: [25, 41],
-      iconAnchor: [12, 41]
+      iconAnchor: [12, 41],
     });
-    
+
     setDefaultIcon(DefaultIcon);
   }, []);
 
   return (
-    <Card className="map-container w-[1000px] h-screen">
-      <MapContainer 
-        center={center} 
-        zoom={zoom} 
+    <Card className="map-container w-[1000px] h-screen z-10">
+      <MapContainer
+        center={center}
+        zoom={zoom}
         scrollWheelZoom={true}
         style={{ height: '100%', width: '100%' }}
       >
@@ -47,38 +47,38 @@ const MapCard: React.FC<MapProps> = ({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        
-        {defaultIcon && locations.map((location) => (
-          <Marker 
-            key={location.id} 
-            position={location.position} 
-            icon={defaultIcon}
-          >
-            <Popup>
-              <div>
-                <h3>{location.name}</h3>
-                <p>{location.description}</p>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+
+        {defaultIcon &&
+          locations.map((location) => (
+            <Marker
+              key={location.id}
+              position={location.position}
+              icon={defaultIcon}
+            >
+              <Popup>
+                <div>
+                  <h3>{location.name}</h3>
+                  <p>{location.description}</p>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
 
         {showRoute && (
           <>
-            <RoutingMachine 
-              start={[48.85837, 2.294481]} 
-              end={[48.844304, 	2.374377]}
+            <RoutingMachine
+              start={[48.85837, 2.294481]}
+              end={[48.844304, 2.374377]}
               LineColor={'#FF0000'}
             />
 
-            <RoutingMachine 
-              start={[48.844304, 	2.374377]} 
+            <RoutingMachine
+              start={[48.844304, 2.374377]}
               end={[48.847759, 2.439497]}
               LineColor={'#0000FF'}
             />
           </>
         )}
-      
       </MapContainer>
     </Card>
   );

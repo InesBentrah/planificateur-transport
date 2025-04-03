@@ -48,9 +48,12 @@ export const AutoComplete = ({
       fetchOptions(inputValue)
         .then((results) => {
           setOptions(results);
-          setLoading(false);
         })
         .catch(() => {
+          console.error('Error fetching options');
+          setOptions([]);
+        })
+        .finally(() => {
           setLoading(false);
         });
     } else {
@@ -144,7 +147,7 @@ export const AutoComplete = ({
         <div className="relative mt-1">
           <div
             className={cn(
-              'animate-in fade-in-0 zoom-in-95 absolute top-0 z-10 w-full rounded-xl bg-white outline-none',
+              'animate-in fade-in-0 zoom-in-95 absolute top-0 z-20 w-full rounded-xl bg-white outline-none',
               isOpen ? 'block' : 'hidden',
             )}
           >

@@ -7,7 +7,7 @@ import { useMap } from 'react-leaflet';
 interface RoutingMachineProps {
   start: L.LatLngExpression;
   end: L.LatLngExpression;
-  LineColor: String;
+  LineColor: string;
 }
 
 const RoutingMachine: React.FC<RoutingMachineProps> = ({ start, end, LineColor}) => {
