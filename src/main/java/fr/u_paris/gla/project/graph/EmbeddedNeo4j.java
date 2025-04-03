@@ -68,17 +68,17 @@ public final class EmbeddedNeo4j {
             }
         }
     }
-
-    protected EmbeddedNeo4j(){
-
-    }
+    
     /**
      * Retourne l'instance de la base de donnée et la créer si elle n'existe pas encore
      */
     public static GraphDatabaseService getInstance() throws IOException {
         if(graphDb == null){
-            IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
-            System.out.println("CSV extracted");
+            // On test si le csv existe ou non
+            if(Files.notExists(Path.of(EXTRACTED_FILE_NAME))) {
+                IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
+                System.out.println("CSV extracted");
+            }
 
             EmbeddedNeo4j hello = new EmbeddedNeo4j();
             hello.createDb();

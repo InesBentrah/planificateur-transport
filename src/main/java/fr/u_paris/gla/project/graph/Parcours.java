@@ -8,51 +8,56 @@ import java.io.File;
 import java.io.IOException;
 
 public class Parcours {
-    /* Transaction permettant de faire créer un session de manipulation de la base de données */
-    private final GraphDatabaseService graphDb;
+    /* Map contenant les distances minimales pour chaques arrêts */
+    private Map<Coordonnees, Double> distances = new HashMap<>();
+    /* Map contenant le précedent du chemin calculé */
+    private Map<Coordonnees, Coordonnees> previous = new HashMap<>();
+    /* Lignes empruntés dans le chemin calculé */
+    private Map<Coordonnees, String> lineMap = new HashMap<>();
+    /* Plus efficace qu'une LinkedList */
+    private PriorityQueue<Coordonnees> queue = new PriorityQueue<>(Comparator.comparingDouble(distances::get));
+    /* Map de tout les sommets-Stop du graphe */
+    private Map<Coordonnees, Stop> stopMap = new HashMap<>();
+    /* Transaction permettant de faire créer une session de manipulation de la base de données */
+    private final Transaction tx;
 
     public Parcours(GraphDatabaseService g){
-        this.graphDb = g;
-    }
+        tx = g.beginTx();
 
-    public Trajet parcours(String startStop, String endStop){
-        /* Map contenant les distances minimales pour chaques arrêts */
-        Map<String, Double> distances = new HashMap<>();
-        /* Map contenant le précedent du chemin calculé */
-        Map<String, String> previous = new HashMap<>();
-        /* Lignes empruntés dans le chemin calculé */
-        Map<String, String> lineMap = new HashMap<>();
-        /* Plus efficace qu'une LinkedList */
-        PriorityQueue<String> queue = new PriorityQueue<>(Comparator.comparingDouble(distances::get));
-        /* Map de tout les sommets-Stop du graphe */
-        Map<String, Stop> stopMap = new HashMap<>();
-
-        try (Transaction tx = graphDb.beginTx()) {
+        try(tx){
             ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
             /* Remplissage de stopMap avec touts les sommets existants et de distances avec la valeur maximum */
             while (stops.hasNext()) {
                 Node stop = stops.next();
                 String name = (String) stop.getProperty("name");
-                Stop s = new Stop(name, (double) stop.getProperty("lon"), (double) stop.getProperty("lat"));
-                distances.put(name, Double.MAX_VALUE);
-                stopMap.put(name, s);
+                Coordonnees c = new Coordonnees((double) stop.getProperty("lat"), (double) stop.getProperty("lon"));
+                Stop s = new Stop(name, c);
+                distances.put(c, Double.MAX_VALUE);
+                stopMap.put(c, s);
             }
+        }
+    }
 
+    public void plusCourtChemin(Coordonnees startStop, Coordonnees endStop){
+        try (tx) {
             /* Mise en place du début de l'algorithme */
             distances.put(startStop, 0.0);
             queue.add(startStop);
 
             while (!queue.isEmpty()) {
-                String current = queue.poll();
+                Coordonnees current = queue.poll();
                 /* Test de si l'on est à la station d'arrivée */
                 if (current.equals(endStop)) break;
 
-                Node currentNode = tx.findNode(Label.label("Stop"), "name", current);
+                String requete = "MATCH (s:Stop) WHERE s.lat = " + current.getLatitude() + " AND s.lon = " + current.getLongitude() + " RETURN s";
+                Result r = tx.execute(requete);
+                if(!r.hasNext()) return;
+                Node currentNode = (Node) r.next();
                 if (currentNode != null) {
                     /* Récupération des informations de liaison entre deux noeuds */
                     for (Relationship rel : currentNode.getRelationships(RelationshipType.withName("NEXT"))) {
                         Node neighborNode = rel.getOtherNode(currentNode);
-                        String neighbor = (String) neighborNode.getProperty("name");
+                        Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
                         double weight = (double) rel.getProperty("distance");
                         String line = (String) rel.getProperty("line");
                         double newDist = distances.get(current) + weight;
@@ -68,14 +73,24 @@ public class Parcours {
                 }
             }
         }
+    }
 
+    public void clearMaps(){
+        previous.clear();
+        lineMap.clear();
+        queue.clear();
+        for(Coordonnees c : distances.keySet())
+            distances.replace(c, distances.get(c), Double.MAX_VALUE);
+    }
+
+    public Trajet getTrajet(Coordonnees startStop, Coordonnees endStop){
         /* Création du résultat de retour */
         Trajet res = new Trajet();
-        String tmp = endStop;
+        Coordonnees tmp = endStop;
         /* Boucle de remplissage de l'objet retour */
         while (previous.containsKey(tmp)) {
             Stop stop = stopMap.get(tmp);
-            String prevStop = previous.get(tmp);
+            Coordonnees prevStop = previous.get(tmp);
             String line = lineMap.get(tmp);
             double dist = distances.get(tmp) - distances.get(prevStop);
             if (stop != null) {
@@ -88,18 +103,22 @@ public class Parcours {
         if (start != null) {
             res.addTransport(start, lineMap.get(startStop), 0);
         }
-
+        clearMaps();
         return res;
     }
 
-    public static void main(String[] args) {
-        EmbeddedNeo4j db = new EmbeddedNeo4j();
+    public static void parcours() {
+        Coordonnees c1 = new Coordonnees(48.80956, 2.20612);
+        Coordonnees c2 = new Coordonnees(48.81238, 2.18782);
 
         try{ 
-            GraphDatabaseService gds = db.getInstance();
+            GraphDatabaseService gds = EmbeddedNeo4j.getInstance();
             Parcours recherche = new Parcours(gds);
-            Trajet trajet = recherche.parcours("", "");
-            System.out.println("Distance totale: " + trajet.getDistance() + " km");
+            recherche.plusCourtChemin(c1, c2);
+            Trajet res = recherche.getTrajet(c1, c2);
+
+            System.out.println("Distance totale: " + res.getDistance() + " km");
+            System.out.println("Nombres d'arrêts passés : " + res.length());
         }catch(IOException e){
             throw new RuntimeException(e);
         }

@@ -66,9 +66,15 @@ public class App {
                         e.printStackTrace();
                     }
                 }
+                
+                if("--parcours".equals(string)){
+                    fr.u_paris.gla.project.graph.Parcours.parcours();
+                }
+
                 if("--c".equals(string)){
                     IDFMNetworkExtractor.extract("output.csv");
                 }
+
             }
         }
     }

@@ -9,12 +9,16 @@ public class Trajet{
     /* Valeur contenant la distance totale (en km) parcouru lors du trajet */
     protected double distance;
 
+    /* Valeur contenant la durée totale (en minutes) du trajet */
+    protected int duree;
+
     /*
      * Constructeur de l'objet Trajet
      */
     protected Trajet(){
         this.deroulement = new LinkedHashMap<>();
         this.distance = 0;
+        this.duree = 0;
     }
 
     /*
