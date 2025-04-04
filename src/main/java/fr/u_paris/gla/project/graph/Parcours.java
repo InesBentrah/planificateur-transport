@@ -19,12 +19,12 @@ public class Parcours {
     /* Map de tout les sommets-Stop du graphe */
     private Map<Coordonnees, Stop> stopMap = new HashMap<>();
     /* Transaction permettant de faire créer une session de manipulation de la base de données */
-    private final Transaction tx;
+    //private final Transaction tx; //tu ne peux pas avoir une transaction commune pour tt la classe c'est une nouvelle transaction à chaque fois que tu fais qqch sur la bd
+    //une fois arrivé à la fin du bloc try(tx){} la transaction est fermé
 
     public Parcours(GraphDatabaseService g){
-        tx = g.beginTx();
 
-        try(tx){
+        try(Transaction tx = g.beginTx()){
             ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
             /* Remplissage de stopMap avec touts les sommets existants et de distances avec la valeur maximum */
             while (stops.hasNext()) {
@@ -39,7 +39,7 @@ public class Parcours {
     }
 
     public void plusCourtChemin(Coordonnees startStop, Coordonnees endStop){
-        try (tx) {
+        try (Transaction tx = EmbeddedNeo4j.getInstance().beginTx()) {
             /* Mise en place du début de l'algorithme */
             distances.put(startStop, 0.0);
             queue.add(startStop);
@@ -49,15 +49,31 @@ public class Parcours {
                 /* Test de si l'on est à la station d'arrivée */
                 if (current.equals(endStop)) break;
 
-                String requete = "MATCH (s:Stop) WHERE s.lat = " + current.getLatitude() + " AND s.lon = " + current.getLongitude() + " RETURN s";
-                Result r = tx.execute(requete);
-                if(!r.hasNext()) return;
-                Node currentNode = (Node) r.next();
-                if (currentNode != null) {
+                String requete = "MATCH (s:Stop) WHERE s.lat = $lat AND s.lon = $lon RETURN s";
+                Map<String, Object> params = new HashMap<>();
+                params.put("lat", current.getLatitude());
+                params.put("lon", current.getLongitude());
+
+                Result result = tx.execute(requete, params);
+                Node currentNode = null;
+                if (result.hasNext()) {
+                    currentNode =  (Node) result.next().get("s");
+                }
+                if(currentNode == null){
+                    System.out.println("noeud non trouvé");
+                    System.out.println(current.getLatitude());
+                    System.out.println(current.getLongitude());
+                    return;
+                }
+
+                System.out.println(currentNode.getProperty("lat"));
+                System.out.println(currentNode.getProperty("lon"));
+
                     /* Récupération des informations de liaison entre deux noeuds */
                     for (Relationship rel : currentNode.getRelationships(RelationshipType.withName("NEXT"))) {
                         Node neighborNode = rel.getOtherNode(currentNode);
                         Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
+                        //ici c'est un objet -> une nouvelle reférence donc il ne le trouve pas dans la map / essayer avec un string composé des coordonnées du noeud
                         double weight = (double) rel.getProperty("distance");
                         String line = (String) rel.getProperty("line");
                         double newDist = distances.get(current) + weight;
@@ -70,8 +86,9 @@ public class Parcours {
                             queue.add(neighbor);
                         }
                     }
-                }
             }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -108,8 +125,8 @@ public class Parcours {
     }
 
     public static void parcours() {
-        Coordonnees c1 = new Coordonnees(48.80956, 2.20612);
-        Coordonnees c2 = new Coordonnees(48.81238, 2.18782);
+        Coordonnees c1 = new Coordonnees(49.033283246923645, 2.634610246629475);
+        Coordonnees c2 = new Coordonnees(49.04813753798484, 2.5063301963915667);
 
         try{ 
             GraphDatabaseService gds = EmbeddedNeo4j.getInstance();
