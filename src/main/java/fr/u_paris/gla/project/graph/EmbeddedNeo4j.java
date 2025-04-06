@@ -5,7 +5,6 @@ import static org.neo4j.configuration.GraphDatabaseSettings.DEFAULT_DATABASE_NAM
 
 import java.io.*;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -17,40 +16,70 @@ import org.neo4j.graphdb.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import fr.u_paris.gla.project.AppDataManager;
 import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import lombok.Getter;
 
+/**
+ * Classe permettant d'intégrer une base de données Neo4j en mode embarqué.
+ * Gère l'initialisation, la création et l'accès à la base de données du réseau de transport.
+ * Permet également de charger des données à partir d'un fichier CSV et d'interroger le graphe.
+ * 
+ * @author Équipe Hydrogene
+ */
 @Component
 public final class EmbeddedNeo4j {
+    
+    /** Service de base de données Neo4j pour exécuter des requêtes */
+    @Getter
+    private GraphDatabaseService graphDb;
 
-    // TODO : à virer
-    private static final String EXTRACTED_FILE_NAME = "tmp.csv";
-    private static GraphDatabaseService graphDb = null;
-    private static DatabaseManagementService managementService;
+    /** Service de gestion de la base de données Neo4j */
+    private DatabaseManagementService managementService;
 
-    public GraphDatabaseService getGraphDb() {return graphDb;}
-
-
+    /** Gestionnaire de données de l'application, fournit les chemins des fichiers */
     @Autowired
     private AppDataManager appDataManager;
 
+    /** Types de relations utilisés dans le graphe */
     private enum RelTypes implements RelationshipType {
+        /** Relation représentant une connexion entre deux arrêts consécutifs */
         NEXT
     }
 
-    private boolean databaseExists() {
-        return Files.exists(appDataManager.getDatabaseDirectory()) && 
-               Files.isDirectory(appDataManager.getDatabaseDirectory());
+    /**
+     * Vérifie si la base de données contient déjà des données (nœuds)
+     * 
+     * @return true si la base de données contient des nœuds, false sinon
+     */
+    private boolean databaseHasContent() {
+        try (Transaction tx = graphDb.beginTx()) {
+            // If we can find at least one node, the database has content
+            return tx.findNodes(Label.label("Stop")).hasNext();
+        } catch (Exception e) {
+            System.err.println("Error checking database content: " + e.getMessage());
+            return false;
+        }
     }
 
+    /**
+     * Initialise la base de données.
+     * Extrait d'abord le fichier CSV si nécessaire, puis crée et remplit la base de données.
+     * Méthode exécutée automatiquement après l'injection des dépendances.
+     */
     @PostConstruct
     public void initialize() {
         try {
             // Extract CSV if needed
-            if(Files.notExists(Path.of(EXTRACTED_FILE_NAME))) {
-                IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
+            if(Files.notExists(appDataManager.getCsvPath().toAbsolutePath())) {
+                System.out.println("Extracting CSV...");
+                IDFMNetworkExtractor.extract(appDataManager.getCsvPath().toAbsolutePath().toString());
                 System.out.println("CSV extracted");
+            }
+            else{
+                System.out.println("CSV already exists, skipping extraction.");
             }
             
             // Initialize database
@@ -61,11 +90,12 @@ public final class EmbeddedNeo4j {
     }
 
     /**
-     * Instancie la base de donnée et la rempli avec une fonction interne
+     * Instancie la base de données et la remplit avec les données du CSV si elle est vide.
+     * Configure également le connecteur Bolt pour permettre les connexions externes.
+     * 
+     * @throws IOException En cas d'erreur lors de la création ou de l'accès à la base de données
      */
     private void createDb() throws IOException {
-        boolean db = databaseExists();
-
         System.out.println("Database path: " + appDataManager.getDatabaseDirectory().toAbsolutePath());
 
         managementService = new DatabaseManagementServiceBuilder(appDataManager.getDatabaseDirectory())
@@ -76,25 +106,45 @@ public final class EmbeddedNeo4j {
 
         graphDb = managementService.database(DEFAULT_DATABASE_NAME);
 
-        if(!db) {
+        if (graphDb == null) {
+            throw new RuntimeException("Failed to create or access the database");
+        }
+
+        System.out.println("Database service initialized. Checking if database has content...");
+        
+        boolean hasContent = databaseHasContent();
+        System.out.println("Database has content: " + hasContent);
+
+        if(!hasContent) {
+            System.out.println("Database is empty, populating it from CSV...");
             try (Transaction tx = graphDb.beginTx()) {
-                loadDataFromCSV(EXTRACTED_FILE_NAME, tx);
+                System.out.println("Loading data from CSV...");
+                loadDataFromCSV(appDataManager.getCsvPath().toString(), tx);
                 tx.commit();
-                System.out.println("fin de la création de la bd");
+                System.out.println("Database population completed successfully");
+            } catch (Exception e) {
+                System.err.println("Error loading data from CSV: " + e.getMessage());
+                e.printStackTrace();
+                throw new RuntimeException("Failed to load data from CSV", e);
             }
+        } else {
+            System.out.println("Database already contains data, skipping population step");
         }
     }
 
     /**
-     * Initialise la db à partir d'un csv dans le bon format du projet
-     * @param filePath chemin vers le csv
-     * @param tx Transaction qui manipule actuellement la db
+     * Initialise la base de données à partir d'un fichier CSV dans le format attendu.
+     * Crée les nœuds d'arrêt et les relations entre eux selon les données du réseau.
+     * 
+     * @param filePath Chemin vers le fichier CSV
+     * @param tx Transaction qui manipule actuellement la base de données
+     * @throws FileNotFoundException Si le fichier CSV n'est pas trouvé
      */
     private void loadDataFromCSV(String filePath, Transaction tx) throws FileNotFoundException {
         String line;
         Map<String, Node> stops = new HashMap<>();
 
-        try(BufferedReader buff = new BufferedReader(new FileReader(filePath))){
+        try(BufferedReader buff = new BufferedReader(new InputStreamReader(new FileInputStream(filePath), "UTF-8"))){
             while((line = buff.readLine()) != null){
                 String[] parsed = line.replace("\"", "").split(";");
                 String lineName = parsed[0];
@@ -127,11 +177,14 @@ public final class EmbeddedNeo4j {
     }
 
     /**
-     * Permet la création d'un noeud d'arrêt, usage interne à la classe embeddedNeo4j
-     * @param coord sert à rien
-     * @param coords coordonnées de l'arrêt
-     * @param name nom de l'arrêt
-     * @param tx Transaction qui manipule actuellement la base de donnée
+     * Permet la création d'un nœud d'arrêt avec ses propriétés.
+     * Usage interne à la classe EmbeddedNeo4j.
+     * 
+     * @param coord Coordonnées non parsées (non utilisé directement)
+     * @param coords Tableau des coordonnées parsées [latitude, longitude]
+     * @param name Nom de l'arrêt
+     * @param tx Transaction qui manipule actuellement la base de données
+     * @return Le nœud créé avec ses propriétés
      */
     private static Node createStopNode(String coord, String[] coords,String name, Transaction tx){
         Node node = tx.createNode(Label.label("Stop"));
@@ -142,7 +195,8 @@ public final class EmbeddedNeo4j {
     }
 
     /**
-     * Permet de shutdown la base de donnée
+     * Arrête proprement la base de données.
+     * Méthode exécutée automatiquement avant la destruction du bean.
      */
     @PreDestroy
     public void shutDown() {
@@ -151,34 +205,6 @@ public final class EmbeddedNeo4j {
             managementService.shutdown();
         }
         System.out.println("Database shut down.");
-    }
-
-    /**
-     * Fonction pour afficher le contenu du graphe
-     * @param limitOfPrintedNodes nombre de noeuds à afficher
-     */
-    public static void printGraphStats(int limitOfPrintedNodes) {
-        try (Transaction tx = graphDb.beginTx()) {
-            // Count nodes
-            long nodeCount = tx.getAllNodes().stream().count();
-            System.out.println("Number of nodes: " + nodeCount);
-
-            // Print some sample nodes and their relationships
-            System.out.println("\nSample of nodes and relationships:");
-            tx.getAllNodes().stream().limit(limitOfPrintedNodes).forEach(node -> {
-                System.out.println("\nStop: " + node.getProperty("name"));
-                System.out.println("Location: " + node.getProperty("lat") + ", " + node.getProperty("lon"));
-                
-                node.getRelationships(Direction.OUTGOING).forEach(rel -> {
-                    Node endNode = rel.getEndNode();
-                    System.out.println("-> Connected to: " + endNode.getProperty("name"));
-                    System.out.println("   Line: " + rel.getProperty("line"));
-                    System.out.println("   Time: " + rel.getProperty("time"));
-                });
-            });
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
     }
 }
 

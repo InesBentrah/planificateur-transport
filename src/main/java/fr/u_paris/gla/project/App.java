@@ -1,7 +1,10 @@
 package fr.u_paris.gla.project;
 
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.ConfigurableApplicationContext;
+
 import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 
 
@@ -44,6 +47,22 @@ public class App {
                 }
                 if("--c".equals(string)){
                     IDFMNetworkExtractor.extract("output.csv");
+                }
+                if("--delete".equals(string)){
+                    SpringApplication app = new SpringApplication(App.class);
+                    // Désactive le démarrage du serveur web
+                    app.setWebApplicationType(WebApplicationType.NONE);
+                    ConfigurableApplicationContext context = app.run(args);
+                    AppDataManager dataManager = context.getBean(AppDataManager.class);
+                    boolean deleted = dataManager.deleteDatabase();
+                    
+                    if (deleted) {
+                        System.out.println("Database directory successfully deleted.");
+                    } else {
+                        System.err.println("Failed to delete database directory.");
+                    }
+                    
+                    context.close();
                 }
             }
         }
