@@ -7,8 +7,21 @@ import { LatLngExpression } from 'leaflet';
 import { MapLocation } from '@/types/MapLocation';
 
 import { WifiOff } from 'lucide-react';
+import IntineraryCard from '@/components/card/ItineraryCard';
+import { Stop } from '@/types/Stop';
 
 const Home = () => {
+  const [position, setPosition] = useState<Stop | null>(null);
+  const [destination, setDestination] = useState<Stop | null>(null);
+
+  const handlePositionChange = (value: Stop | null) => {
+    setPosition(value);
+  };
+
+  const handleDestinationChange = (value: Stop | null) => {
+    setDestination(value);
+  };
+
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
 
   useEffect(() => {
@@ -36,8 +49,16 @@ const Home = () => {
   ];
 
   return (
-    <main className="container mx-auto flex flex-col items-center gap-2 m-4">
-      <SearchCard />
+    <main className="flex gap-2 mx-4">
+      <div className="flex flex-col justify-center h-full gap-2">
+        <SearchCard
+          position={position}
+          destination={destination}
+          onPositionChange={handlePositionChange}
+          onDestinationChange={handleDestinationChange}
+        />
+        <IntineraryCard />
+      </div>
       {isOnline && locations.length > 0 && (
         <MapCard
           center={mapCenter}
