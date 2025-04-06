@@ -1,9 +1,9 @@
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AutoComplete } from '@/components/autocomplete';
 
-import { Search, ArrowLeftRight, MapPin } from 'lucide-react';
+import { Search, ArrowDownUp } from 'lucide-react';
 
 import { Stop } from '@/types/Stop';
 
@@ -20,7 +20,6 @@ const SearchCard: React.FC<SearchCardProps> = ({
   onPositionChange,
   onDestinationChange,
 }) => {
-
   const switchPositionAndDestination = () => {
     const temp = position;
     onPositionChange(destination);
@@ -45,19 +44,10 @@ const SearchCard: React.FC<SearchCardProps> = ({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <MapPin />
-          <span className="text-xl">Trouver le meilleur itinéraire</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex w-full justify-center items-center">
-        <div className="flex flex-col items-center gap-4 w-full p-2">
-          <div className="w-full">
-            <label htmlFor="position" className="block text-gray-700 mb-2">
-              Départ
-            </label>
+    <Card className="flex w-full justify-center items-center">
+      <CardContent className="flex flex-col w-full gap-4">
+        <div className="flex items-center gap-2 w-full">
+          <div className="flex flex-col items-center gap-4 w-full p-2">
             <AutoComplete
               fetchOptions={fetchStops}
               emptyMessage="Aucun résultats."
@@ -65,11 +55,6 @@ const SearchCard: React.FC<SearchCardProps> = ({
               onValueChange={onPositionChange}
               value={position}
             />
-          </div>
-          <div className="w-full">
-            <label htmlFor="destination" className="block text-gray-700 mb-2">
-              Arrivée
-            </label>
             <AutoComplete
               fetchOptions={fetchStops}
               emptyMessage="Aucun résultats."
@@ -78,18 +63,19 @@ const SearchCard: React.FC<SearchCardProps> = ({
               value={destination}
             />
           </div>
-          <Button className="w-full hover:cursor-pointer" size="lg">
-            Trouver l&apos;itinéraire
-            <Search />
+          <Button
+            variant="ghost"
+            className="cursor-pointer"
+            size="icon"
+            onClick={switchPositionAndDestination}
+          >
+            <ArrowDownUp />
           </Button>
         </div>
-        <Button
-          variant="outline"
-          className="cursor-pointer"
-          size="icon"
-          onClick={switchPositionAndDestination}
-        >
-          <ArrowLeftRight />
+
+        <Button className="w-full hover:cursor-pointer" size="lg">
+          Trouver l&apos;itinéraire
+          <Search />
         </Button>
       </CardContent>
     </Card>

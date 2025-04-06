@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import { Card } from '@/components/ui/card';
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  ZoomControl,
+} from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LatLngExpression, Icon } from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
@@ -36,13 +41,16 @@ const MapCard: React.FC<MapProps> = ({
   }, []);
 
   return (
-    <Card className="map-container w-[1000px] h-screen z-10">
+    <div className="map-container w-full h-screen">
       <MapContainer
         center={center}
         zoom={zoom}
         scrollWheelZoom={true}
+        zoomControl={false}
         style={{ height: '100%', width: '100%' }}
+        className='z-0'
       >
+        <ZoomControl position="topright" />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -80,7 +88,7 @@ const MapCard: React.FC<MapProps> = ({
           </>
         )}
       </MapContainer>
-    </Card>
+    </div>
   );
 };
 

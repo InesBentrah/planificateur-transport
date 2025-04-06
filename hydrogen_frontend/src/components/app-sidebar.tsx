@@ -1,0 +1,90 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from '@/components/ui/sidebar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+import SearchCard from '@/components/card/SearchCard';
+import IntineraryCard from './card/ItineraryCard';
+import { ChevronUp } from 'lucide-react';
+import { Stop } from '@/types/Stop';
+
+type Props = Readonly<{
+  position: Stop | null;
+  destination: Stop | null;
+  handlePositionChange: (value: Stop | null) => void;
+  handleDestinationChange: (value: Stop | null) => void;
+  currentRoute: string;
+}>;
+
+export function AppSidebar({
+  position,
+  destination,
+  handlePositionChange,
+  handleDestinationChange,
+  currentRoute,
+}: Props) {
+  const navigate = useNavigate();
+
+  return (
+    <Sidebar>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Chercher un itinéraire</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SearchCard
+              position={position}
+              destination={destination}
+              onPositionChange={handlePositionChange}
+              onDestinationChange={handleDestinationChange}
+            />
+          </SidebarGroupContent>
+          <SidebarGroupLabel>Itinéraire</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <IntineraryCard />
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <SidebarMenuButton>
+                  {currentRoute}
+                  <ChevronUp className="ml-auto" />
+                </SidebarMenuButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                side="top"
+                className="w-[--radix-popper-anchor-width]"
+              >
+                <DropdownMenuItem onClick={() => navigate('/')}>
+                  <span>Accueil</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/info')}>
+                  <span>Info</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

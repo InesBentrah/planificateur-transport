@@ -129,7 +129,7 @@ export const AutoComplete = ({
   }, [value]);
 
   return (
-    <div ref={containerRef}>
+    <div ref={containerRef} className='relative w-full'>
       <CommandPrimitive onKeyDown={handleKeyDown} shouldFilter={false}>
         <div>
           <CommandInput

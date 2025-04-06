@@ -1,20 +1,11 @@
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
-import { Map } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 
 const IntineraryCard = () => {
-
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <Map />
-          <span className="text-xl">Itinéraire</span>
-        </CardTitle>
-      </CardHeader>
       <CardContent className="flex w-full min-h-10 justify-center items-center animate-pulse">
-
+        <p className="text-gray-500">Développement en cours</p>
       </CardContent>
     </Card>
   );
