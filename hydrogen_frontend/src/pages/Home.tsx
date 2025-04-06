@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 
-import SearchCard from '../components/card/SearchCard';
 import MapCard from '../components/card/MapCard';
 
 import { LatLngExpression } from 'leaflet';
@@ -36,8 +35,7 @@ const Home = () => {
   ];
 
   return (
-    <main className="container mx-auto flex flex-col items-center gap-2 m-4">
-      <SearchCard />
+    <div className="w-full h-full">
       {isOnline && locations.length > 0 && (
         <MapCard
           center={mapCenter}
@@ -55,7 +53,7 @@ const Home = () => {
           </p>
         </div>
       )}
-    </main>
+    </div>
   );
 };
 

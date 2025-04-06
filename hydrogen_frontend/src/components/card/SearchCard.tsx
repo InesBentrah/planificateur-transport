@@ -1,30 +1,29 @@
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import React from 'react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AutoComplete } from '@/components/autocomplete';
 
-import { Search, ArrowLeftRight, MapPin } from 'lucide-react';
+import { Search, ArrowDownUp } from 'lucide-react';
 
 import { Stop } from '@/types/Stop';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
 
-const SearchCard = () => {
-  const [position, setPosition] = useState<Stop | null>(null);
-  const [destination, setDestination] = useState<Stop | null>(null);
+interface SearchCardProps {
+  position: Stop | null;
+  destination: Stop | null;
+  onPositionChange: (value: Stop | null) => void;
+  onDestinationChange: (value: Stop | null) => void;
+}
 
-  const handlePositionChange = (value: Stop | null) => {
-    setPosition(value);
-  };
-
-  const handleDestinationChange = (value: Stop | null) => {
-    setDestination(value);
-  };
-
+const SearchCard: React.FC<SearchCardProps> = ({
+  position,
+  destination,
+  onPositionChange,
+  onDestinationChange,
+}) => {
   const switchPositionAndDestination = () => {
     const temp = position;
-    handlePositionChange(destination);
-    handleDestinationChange(temp);
+    onPositionChange(destination);
+    onDestinationChange(temp);
   };
 
   const fetchStops = async (query: string) => {
@@ -45,71 +44,39 @@ const SearchCard = () => {
   };
 
   return (
-    <Card className="w-[850px] mx-auto">
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <MapPin />
-          <span className="text-xl">Trouver le meilleur itinéraire</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex w-full justify-center">
-        <div className="flex items-center gap-4 w-full p-2">
-          <div className="w-full">
-            <label htmlFor="position" className="block text-gray-700 mb-2">
-              Départ
-            </label>
+    <Card className="flex w-full justify-center items-center">
+      <CardContent className="flex flex-col w-full gap-4">
+        <div className="flex items-center gap-2 w-full">
+          <div className="flex flex-col items-center gap-4 w-full p-2">
             <AutoComplete
               fetchOptions={fetchStops}
               emptyMessage="Aucun résultats."
               placeholder="Votre position"
-              onValueChange={handlePositionChange}
+              onValueChange={onPositionChange}
               value={position}
             />
-            <ScrollArea className="h-10 pt-1">
-              <div className="flex gap-2 flex-wrap">
-                {position?.connections?.map((connection) => (
-                  <Badge key={connection} variant="outline" className="text-sm">
-                    {connection}
-                  </Badge>
-                ))}
-              </div>
-            </ScrollArea>
-          </div>
-          <Button
-            variant="outline"
-            className="cursor-pointer"
-            size="icon"
-            onClick={switchPositionAndDestination}
-          >
-            <ArrowLeftRight />
-          </Button>
-          <div className="w-full">
-            <label htmlFor="destination" className="block text-gray-700 mb-2">
-              Arrivée
-            </label>
             <AutoComplete
               fetchOptions={fetchStops}
               emptyMessage="Aucun résultats."
               placeholder="Votre destination"
-              onValueChange={handleDestinationChange}
+              onValueChange={onDestinationChange}
               value={destination}
             />
-            <ScrollArea className="h-10 pt-1">
-              <div className="flex gap-2 flex-wrap">
-                {destination?.connections?.map((connection) => (
-                  <Badge key={connection} variant="outline" className="text-sm">
-                    {connection}
-                  </Badge>
-                ))}
-              </div>
-            </ScrollArea>
           </div>
-
-          <Button className="hover:cursor-pointer" size="lg">
-            Trouver l&apos;itinéraire
-            <Search />
+          <Button
+            variant="ghost"
+            className="cursor-pointer"
+            size="icon"
+            onClick={switchPositionAndDestination}
+          >
+            <ArrowDownUp />
           </Button>
         </div>
+
+        <Button className="w-full hover:cursor-pointer" size="lg">
+          Trouver l&apos;itinéraire
+          <Search />
+        </Button>
       </CardContent>
     </Card>
   );
