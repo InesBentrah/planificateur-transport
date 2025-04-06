@@ -14,76 +14,50 @@ import org.neo4j.configuration.helpers.SocketAddress;
 import org.neo4j.dbms.api.DatabaseManagementService;
 import org.neo4j.dbms.api.DatabaseManagementServiceBuilder;
 import org.neo4j.graphdb.*;
-import org.neo4j.io.fs.FileUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 
+@Component
 public final class EmbeddedNeo4j {
-    private static final Path databaseDirectory = Path.of("target/network-db");
+
+    // TODO : à virer
     private static final String EXTRACTED_FILE_NAME = "tmp.csv";
     private static GraphDatabaseService graphDb = null;
     private static DatabaseManagementService managementService;
 
-    //derniere version dans pom.xml (java 21) 2025.02.0
+    public GraphDatabaseService getGraphDb() {return graphDb;}
 
 
+    @Autowired
+    private AppDataManager appDataManager;
 
     private enum RelTypes implements RelationshipType {
         NEXT
     }
 
-    private static boolean databaseExists() {
-        return Files.exists(databaseDirectory) && Files.isDirectory(databaseDirectory);
+    private boolean databaseExists() {
+        return Files.exists(appDataManager.getDatabaseDirectory()) && 
+               Files.isDirectory(appDataManager.getDatabaseDirectory());
     }
 
-
-    /**
-     * Fonction temporaire qui lance la db et laisse tourner l'application afin de pouvoir la visualiser
-     */
-    public static void runDB() throws IOException {
-        // On test si le csv existe ou non
-        if(Files.notExists(Path.of(EXTRACTED_FILE_NAME))) {
-            IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
-            System.out.println("CSV extracted");
-        }
-
-        // Ensuite on crée la base de données
-        EmbeddedNeo4j hello = new EmbeddedNeo4j();
-        hello.createDb();
-
-
-        //StopServices test = new StopServices();
-        //test de la fonction qui retourne les arrêts correspondant à un string
-        //test.possibleStop("Cen",5);
-        //test de la fonction qui retourne l'arrêt le plus proche
-        //48.81030740528015, 2.206125255766135
-        //System.out.println(test.findClosestNode(48.81030740528015, 2.206125255766135));
-
-        //uniquement pour visualiser la bd
-        while (true) {
-            try {
-                Thread.sleep(10000);
-            } catch (InterruptedException e) {
-                break;
+    @PostConstruct
+    public void initialize() {
+        try {
+            // Extract CSV if needed
+            if(Files.notExists(Path.of(EXTRACTED_FILE_NAME))) {
+                IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
+                System.out.println("CSV extracted");
             }
+            
+            // Initialize database
+            createDb();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to initialize Neo4j database", e);
         }
-    }
-
-    private EmbeddedNeo4j(){
-
-    }
-    /**
-     * Retourne l'instance de la base de donnée et la créer si elle n'existe pas encore
-     */
-    public static GraphDatabaseService getInstance() throws IOException {
-        if(graphDb == null){
-            IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
-            System.out.println("CSV extracted");
-
-            EmbeddedNeo4j hello = new EmbeddedNeo4j();
-            hello.createDb();
-        }
-        return graphDb;
     }
 
     /**
@@ -92,13 +66,15 @@ public final class EmbeddedNeo4j {
     private void createDb() throws IOException {
         boolean db = databaseExists();
 
-        managementService = new DatabaseManagementServiceBuilder(databaseDirectory)
+        System.out.println("Database path: " + appDataManager.getDatabaseDirectory().toAbsolutePath());
+
+        managementService = new DatabaseManagementServiceBuilder(appDataManager.getDatabaseDirectory())
                 .setConfig(BoltConnector.enabled, true)
                 .setConfig(BoltConnector.listen_address, new SocketAddress("0.0.0.0", 7687)) 
                 .setConfig(BoltConnector.advertised_address, new SocketAddress("localhost", 7687)) 
                 .build();
+
         graphDb = managementService.database(DEFAULT_DATABASE_NAME);
-        registerShutdownHook(managementService);
 
         if(!db) {
             try (Transaction tx = graphDb.beginTx()) {
@@ -166,30 +142,23 @@ public final class EmbeddedNeo4j {
     }
 
     /**
-     * Permet de shutdown la base de donnée, à appeler à la fin du main
+     * Permet de shutdown la base de donnée
      */
-    void shutDown() {
-        System.out.println();
-        System.out.println("Shutting down database ...");
-        managementService.shutdown();
+    @PreDestroy
+    public void shutDown() {
+        System.out.println("Shutting down database...");
+        if (managementService != null) {
+            managementService.shutdown();
+        }
+        System.out.println("Database shut down.");
     }
-
-    /**
-     * Fonction pour intégrer un shutdown automatique même si l'applcation est tué par un signal
-     * @param managementService managementService de la database
-     */
-    private static void registerShutdownHook(final DatabaseManagementService managementService) {
-
-        Runtime.getRuntime().addShutdownHook(new Thread(managementService::shutdown));
-    }
-
 
     /**
      * Fonction pour afficher le contenu du graphe
      * @param limitOfPrintedNodes nombre de noeuds à afficher
      */
     public static void printGraphStats(int limitOfPrintedNodes) {
-        try (Transaction tx = EmbeddedNeo4j.getInstance().beginTx()) {
+        try (Transaction tx = graphDb.beginTx()) {
             // Count nodes
             long nodeCount = tx.getAllNodes().stream().count();
             System.out.println("Number of nodes: " + nodeCount);
@@ -207,7 +176,7 @@ public final class EmbeddedNeo4j {
                     System.out.println("   Time: " + rel.getProperty("time"));
                 });
             });
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }

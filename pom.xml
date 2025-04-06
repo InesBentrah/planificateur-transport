@@ -9,7 +9,7 @@
 	<artifactId>Hydrogene</artifactId>
 	<version>1.0.0</version>
 
-	<name>Project Base Hydrogen</name>
+	<name>HydrogeneGPS</name>
 
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

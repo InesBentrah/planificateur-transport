@@ -1,0 +1,2 @@
+*.jar filter=lfs diff=lfs merge=lfs -text
+releases/*.jar filter=lfs diff=lfs merge=lfs -text
