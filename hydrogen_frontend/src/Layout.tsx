@@ -1,11 +1,9 @@
 import React from 'react'
 import Header from './components/Header'
-import { useLocation } from 'react-router-dom'
+import { useLocation, Routes, Route } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
-import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
 import Info from './pages/Info'
-import Online from './pages/Online'
 
 function Layout() {
   const location = useLocation()
@@ -18,7 +16,6 @@ function Layout() {
             <Routes location={location} key={location.pathname}>
               <Route path="/" element={<Home />} />
               <Route path="/info" element={<Info />} />
-              <Route path="/online" element={<Online />} />
             </Routes>
           </AnimatePresence>
         </main>
