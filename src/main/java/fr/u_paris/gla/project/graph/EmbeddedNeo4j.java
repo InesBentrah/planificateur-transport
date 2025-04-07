@@ -52,12 +52,17 @@ public final class EmbeddedNeo4j {
         hello.createDb();
 
 
-        //StopServices test = new StopServices();
+        StopServices test = new StopServices();
         //test de la fonction qui retourne les arrêts correspondant à un string
         //test.possibleStop("Cen",5);
         //test de la fonction qui retourne l'arrêt le plus proche
         //48.81030740528015, 2.206125255766135
         //System.out.println(test.findClosestNode(48.81030740528015, 2.206125255766135));
+        System.out.println("test debut");
+
+        test.getSimilarStop(350.0,new StopRep("Châtelet",2.3457609541847755,48.85922471342816));
+
+        System.out.println("test passé");
 
         //uniquement pour visualiser la bd
         while (true) {
