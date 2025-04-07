@@ -138,13 +138,15 @@ public final class CSVStreamProvider {
                     this.onNext = true;
                     return;
                 }
-                TraceEntry trace = this.currentTrace.next();
+                TraceEntry trace = this.currentTrace.next(); // start
                 this.currentPath = trace.getPaths().iterator();
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
                 this.lineSegments.clear();
             }
+            // start or move to the next path
             Path path = this.currentPath.next();
             this.currentSegmentEnd = path.iterator();
+            // condition to insure currentSegmentEnd is not empty
             if (this.currentSegmentEnd.hasNext()) {
                 this.currentSegmentEnd.next();
                 this.currentSegmentStart = path.iterator();
@@ -174,6 +176,10 @@ public final class CSVStreamProvider {
                 (long) Math.ceil(distanceToTime(distance) * SECONDS_IN_HOURS));
         this.line[NetworkFormat.VARIANT_INDEX] = Integer
                 .toString(this.lineSegments.get(this.start).size() - 1);
+
+//        if(this.lineSegments.get(this.start).iterator().hasNext() && this.line[NetworkFormat.LINE_INDEX].equals("7") && this.line[NetworkFormat.START_INDEX].equals("Jussieu")) {
+//            System.out.println(lineSegments.get(this.start).iterator().next() );
+//        }
 
         return Arrays.copyOf(this.line, this.line.length);
     }

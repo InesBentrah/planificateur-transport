@@ -31,6 +31,7 @@ public class Path implements Iterable<StopEntry> {
         return stops.get(0);
     }
 
+
     /**
      * Retourne l'arrêt d'arrivée de ce chemin.
      * 
@@ -88,5 +89,17 @@ public class Path implements Iterable<StopEntry> {
      */
     public int size() {
         return stops.size();
+    }
+    public String toString() {
+        StringBuilder builder = new StringBuilder();
+        builder.append("Path[");
+        for (int i = 0; i < stops.size(); i++) {
+            if (i > 0) {
+                builder.append(" -> ");
+            }
+            builder.append(stops.get(i));
+        }
+        builder.append("]");
+        return builder.toString();
     }
 }

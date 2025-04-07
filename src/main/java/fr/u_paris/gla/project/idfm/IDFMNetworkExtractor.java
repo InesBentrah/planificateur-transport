@@ -11,6 +11,7 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.json.JSONArray;
@@ -45,6 +46,7 @@ public class IDFMNetworkExtractor {
     private static final int IDFM_TRACE_ID_INDEX = 0;
     /** Index du nom court dans le CSV des traces */
     private static final int IDFM_TRACE_SNAME_INDEX = 1;
+    private static final int IDFM_TRACE_ROUTE_TYPE_INDEX = 3;
     /** Index de la forme dans le CSV des traces */
     private static final int IDFM_TRACE_SHAPE_INDEX = 6;
 
@@ -92,16 +94,25 @@ public class IDFMNetworkExtractor {
         }
 
         cleanTraces(traces);
-
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
-        writeStartStopsToCSV(terminusFile, new ArrayList<>(traces.values()));
+        Stream<String[]> stream = Stream.iterate(provider.next(),
+                t -> provider.hasNext(), t -> provider.next());
+        //transformed to list so it can be reused
+        List<String[]> segments = stream.toList();
 
+        CSVScheduleProvider scheduleProvider = new CSVScheduleProvider(traces, segments);
+        // Map<String ,List<List<String>>> bifurcation = scheduleProvider.getbifurcationsByStop();
+        List<String[]> csvData = scheduleProvider.writeStartStopsToCSV();
 
         try {
-            CSVTools.writeCSVToFile(outputFile, Stream.iterate(provider.next(),
-                    t -> provider.hasNext(), t -> provider.next()));
+            CSVTools.writeCSVToFile(outputFile, segments.stream());
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, e, () -> MessageFormat.format("Could not write in file {0}", outputFile));
+        }
+        try {
+            CSVTools.writeCSVToFile(terminusFile, csvData.stream());
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "Error writing start stops to CSV Schedule", e);
         }
     }
 
@@ -181,7 +192,7 @@ public class IDFMNetworkExtractor {
      * @param traces La map des traces à mettre à jour
      */
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
-        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
+        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX],line[IDFM_TRACE_ROUTE_TYPE_INDEX]);
         List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
         
         /*
@@ -257,40 +268,5 @@ public class IDFMNetworkExtractor {
                     () -> MessageFormat.format("Invalid json element {0}", pathsJSON)); //$NON-NLS-1$
         }
         return all;
-    }
-
-
-    public static List<StopEntry> extractStartStops(TraceEntry traceEntry) {
-        List<StopEntry> startStops = new ArrayList<>();
-        for (Path path : traceEntry.getPaths()) {
-            startStops.add(path.getStart());
-        }
-        return startStops;
-    }
-
-    public static void writeStartStopsToCSV(String outputFile, List<TraceEntry> traceEntries) {
-        // Prepare the data for CSV writing
-        List<String[]> csvData = new ArrayList<>();
-
-        // Add header (optional)
-        csvData.add(new String[]{"Line Name", "Start Stop Name"});
-
-
-        for (TraceEntry traceEntry : traceEntries) {
-            List<StopEntry> startStops = extractStartStops(traceEntry);
-            for (StopEntry startStop : startStops) {
-                csvData.add(new String[]{
-                        traceEntry.lname, // Line name
-                        startStop.lname, // Start stop ID (assuming StopEntry has a getId() method)
-                });
-            }
-        }
-
-        // Write to CSV file
-        try {
-            CSVTools.writeCSVToFile(outputFile, csvData.stream());
-        } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, "Error writing start stops to CSV", e);
-        }
     }
 }

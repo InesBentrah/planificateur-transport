@@ -13,14 +13,20 @@ public final class TraceEntry {
     public final String lname;
     /** Liste des chemins possibles */
     private final List<Path> paths = new ArrayList<>();
+    private final String type;
 
     /**
      * Crée une nouvelle ligne de transport.
      * 
      * @param lname Le nom de la ligne
      */
-    public TraceEntry(String lname) {
+    public TraceEntry(String lname, String type) {
         this.lname = lname;
+        this.type = type;
+    }
+
+    public String getType() {
+        return type;
     }
 
 
