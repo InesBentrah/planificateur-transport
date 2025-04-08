@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { Card } from '@/components/ui/card';
 import 'leaflet/dist/leaflet.css';
-import { LatLngExpression, Icon } from 'leaflet';
+import { LatLngExpression, Icon, LatLngBoundsExpression } from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 
@@ -28,17 +28,32 @@ const MapCard: React.FC<MapProps> = ({ center, zoom, locations }) => {
     setDefaultIcon(DefaultIcon);
   }, []);
 
+  // Les limites de zoom basées sur vos tuiles disponibles (10-16)
+  const minZoomLevel = 10;
+  const maxZoomLevel = 15;
+
+  // Définir les limites géographiques de l'Île-de-France (approximatif)
+  const idfBounds: LatLngBoundsExpression = [
+    [48.46, 1.76],  // Coin sud-ouest (lat, lng)
+    [49.153, 3.16]   // Coin nord-est (lat, lng)
+  ];
+
   return (
     <Card className="map-container w-[1000px] h-screen">
       <MapContainer 
         center={center} 
-        zoom={zoom} 
+        zoom={Math.min(Math.max(zoom, minZoomLevel), maxZoomLevel)}
         scrollWheelZoom={true}
         style={{ height: '100%', width: '100%' }}
+        minZoom={minZoomLevel}
+        maxZoom={maxZoomLevel}
+        maxBounds={idfBounds}
+        maxBoundsViscosity={1.0}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          url="/api/tiles/{z}/{x}/{y}.png"
+          // url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         
         {defaultIcon && locations.map((location) => (
