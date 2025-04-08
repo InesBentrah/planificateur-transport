@@ -1,5 +1,7 @@
 package fr.u_paris.gla.project.graph;
 
+import java.util.Objects;
+
 /**
  * Classe utilitaire servant à créer des objets refermant les coordonnées d'un point
  */
@@ -19,5 +21,18 @@ public class Coordonnees {
     public double getLongitude(){ return this.longitude;}
 
     /* Fonction d'égalité entre deux coordonnees */
-    public boolean equals(Coordonnees c1, Coordonnees c2){ return (c1.longitude == c2.longitude) && (c1.latitude == c2.latitude);}
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Coordonnees that = (Coordonnees) o;
+        return Double.compare(that.latitude, latitude) == 0 &&
+            Double.compare(that.longitude, longitude) == 0;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(latitude, longitude);
+    }
+
 }

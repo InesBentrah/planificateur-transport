@@ -2,6 +2,9 @@ package fr.u_paris.gla.project.graph;
 
 import java.util.LinkedHashMap;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+
+@JsonSerialize(using = TrajetSerializer.class)
 public class Trajet{
     /* Le stop sera un objet stop et la chaine de cractère sera la ligne emprunté dans le stop */
     protected LinkedHashMap<Stop, String> deroulement;
@@ -48,5 +51,12 @@ public class Trajet{
      */
     protected double getDistance(){
         return this.distance;
+    }
+
+    /*
+     * Getter afin d'obtenir la valeur duree
+     */
+    protected int getDuree(){
+        return this.duree;
     }
 }

@@ -7,6 +7,8 @@ import java.util.*;
 import java.io.File;
 import java.io.IOException;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 public class Parcours {
     /* Map contenant les distances minimales pour chaques arrêts */
     private Map<Coordonnees, Double> distances = new HashMap<>();
@@ -133,6 +135,13 @@ public class Parcours {
             Parcours recherche = new Parcours(gds);
             recherche.plusCourtChemin(c1, c2);
             Trajet res = recherche.getTrajet(c1, c2);
+
+            // Sérialisation en JSON
+            ObjectMapper objectMapper = new ObjectMapper();
+            String json = objectMapper.writeValueAsString(res);
+            
+            // Affichage du trajet en format JSON
+            System.out.println("Trajet Sérialisé : \n"+json);
 
             System.out.println("Distance totale: " + res.getDistance() + " km");
             System.out.println("Nombres d'arrêts passés : " + res.length());
