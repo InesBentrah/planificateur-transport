@@ -13,7 +13,7 @@ public class Stop /*extends StopEntry*/{
         // super(s, c.getLongitude(), c.getLatitude())
     }
 
-    public String getNom(){ return this.nomArret; }
+    public String getNomArret(){ return this.nomArret; }
 
     public Coordonnees getCoordonnees(){ return this.coord;}
 }
