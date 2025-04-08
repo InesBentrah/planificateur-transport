@@ -17,15 +17,12 @@ public final class CSVScheduleProvider {
     private final Map<String, List<String[]>> segmentsByLine;
     private final Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs;
     private final Map<String, List<Pair<String,String>>> startsendsByLine;
-    private String currentLine;
-    private String currentStopName;
+
 
 
 
     public CSVScheduleProvider( Map<String, TraceEntry> traces , List<String[]> segments) {
         this.startsendsByLine = new HashMap<>();
-        this.currentLine = "";
-        this.currentStopName = "";
         this.traces = traces;
         this.segments = segments;
         this.startStops = getStartStops();
@@ -77,47 +74,92 @@ public final class CSVScheduleProvider {
         return graphs;
     }
 
-    public List<List<String>> bifurcation(String lineName, Path path) {
-        currentStopName= path.getStart().toString();
-        currentLine = lineName;
-        Graph<String, DefaultWeightedEdge> lineGraph = lineGraphs.get(lineName);
-        if (lineGraph == null || !lineGraph.containsVertex(currentStopName)) {
-            return Collections.emptyList();
+    public void getbifurcation(){
+        for(String LineName :traces.keySet()){
+            TraceEntry traceEntry = traces.get(LineName);
+            List<Path> paths = traceEntry.getPaths();
+            for (Path path : paths) {
+                markBifurcations(traceEntry.lname, path);
+            }
+        }
+    }
+    public void printWeightedGraph(String lineName) {
+        // Get the graph for the requested line
+        Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(lineName);
+        if (graph == null) {
+            System.out.println("No graph found for line: " + lineName);
+            return;
         }
 
+        System.out.println("\n--- Weighted Graph for Line " + lineName + " ---");
 
-        //currentPath
-        Set<String> visited = new HashSet<>();
+        // Print all vertices
+        System.out.println("Stops (" + graph.vertexSet().size() + "):");
+        for (String stop : graph.vertexSet()) {
+            System.out.println("- " + stop);
+        }
 
-        search(lineGraph, path, currentStopName, visited);
+        // Print all edges with weights
+        System.out.println("\nConnections (" + graph.edgeSet().size() + "):");
+        for (DefaultWeightedEdge edge : graph.edgeSet()) {
+            String from = graph.getEdgeSource(edge);
+            String to = graph.getEdgeTarget(edge);
+            double weight = graph.getEdgeWeight(edge);
+            System.out.printf("%s -> %s (weight: %.0f)\n", from, to, weight);
+        }
 
-        return Collections.emptyList();
+        System.out.println("----------------------------\n");
     }
 
-    private void search(Graph<String, DefaultWeightedEdge> graph,
-                     Path path,
-                     String currentStop,
-                     Set<String> visited) {
-        visited.add(currentStop);
-        for (int i =0; i< path.size(); i++){
-            if(path.get(i).toString().equals(currentStop)){
-                if (graph.outgoingEdgesOf(currentStop).size() > 2) {
-                    int count = 1;
-                    for (DefaultWeightedEdge edge : graph.outgoingEdgesOf(currentStop)) {
-                        if (!currentStop.equals(graph.getEdgeTarget(edge)) && graph.getEdgeWeight(edge) == 0.0) {
-                            graph.setEdgeWeight(edge, count);
-                            count++;
-                        }
-                        if(graph.getEdgeTarget(edge).equals(path.get(i+1).toString()) && i<path.size()){
-                            currentStop = graph.getEdgeTarget(edge);
-                        }
-                    }
+    public void markBifurcations(String lineName, Path path) {
+        // 1. Get the graph for this line
+//        System.out.println(path.toString());
+//        printWeightedGraph(lineName);
+        Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(lineName);
+        if (graph == null) return;
+
+        // 2. Go through each stop in the path
+        for (int i = 0; i < path.getStops().size(); i++) {
+            String currentStop = path.getStops().get(i).lname;
+
+            // 3. Get previous stop (if exists)
+            String previousStop = (i > 0) ? path.getStops().get(i-1).lname : null;
+
+            // 4. Get all outgoing edges
+            Set<DefaultWeightedEdge> edges = graph.outgoingEdgesOf(currentStop);
+
+            // 5. Skip if no bifurcation (only 1 or 0 edges)
+            if (edges.size() <= 1) continue;
+
+            // 6. Find the highest existing weight
+            int maxWeight = 0;
+            for (DefaultWeightedEdge edge : edges) {
+                double weight = graph.getEdgeWeight(edge);
+                if (weight > maxWeight) {
+                    maxWeight = (int) weight;
                 }
             }
 
+            // 7. Start numbering from max+1
+            int nextWeight = maxWeight + 1;
+
+            // 8. Assign weights to unweighted edges
+            for (DefaultWeightedEdge edge : edges) {
+                String nextStop = graph.getEdgeTarget(edge);
+
+                // Skip backward edge
+                if (previousStop != null && nextStop.equals(previousStop)) {
+                    continue;
+                }
+
+                // Only assign if weight is 0
+                if (graph.getEdgeWeight(edge) == 0) {
+                    graph.setEdgeWeight(edge, nextWeight);
+                    nextWeight++;
+                }
+            }
         }
     }
-
 
 
         public List<LineStartStop> getStartStops() {

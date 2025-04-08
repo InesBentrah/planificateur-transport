@@ -101,7 +101,8 @@ public class IDFMNetworkExtractor {
         List<String[]> segments = stream.toList();
 
         CSVScheduleProvider scheduleProvider = new CSVScheduleProvider(traces, segments);
-        // Map<String ,List<List<String>>> bifurcation = scheduleProvider.getbifurcationsByStop();
+        scheduleProvider.getbifurcation();
+        scheduleProvider.printWeightedGraph("7");
         List<String[]> csvData = scheduleProvider.writeStartStopsToCSV();
 
         try {
