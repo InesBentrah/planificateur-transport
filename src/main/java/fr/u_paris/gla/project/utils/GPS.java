@@ -8,6 +8,7 @@ public final class GPS {
 
     /** Rayon terrestre approximatif en kilomètres */
     private static final double EARTH_RADIUS      = 6_370.0;
+    private static final double ONE_KM_IN_MINUTE      = 15.0;
 
     /** Constructeur privé pour classe utilitaire */
     private GPS() {
@@ -40,5 +41,15 @@ public final class GPS {
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         
         return EARTH_RADIUS * c;
+    }
+
+    /**
+     * Calcule le temps que prendrait une distance donnée en km à faire à pied (en partant de la moyenne 1km = 15 min)
+     *
+     * @param distance une distance en km
+     * @return une durée en minute que prendrait la distance à pied
+     */
+    public static double distanceInMinute(double distance){
+        return distance*ONE_KM_IN_MINUTE;
     }
 }
