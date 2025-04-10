@@ -95,15 +95,17 @@ public class IDFMNetworkExtractor {
 
         cleanTraces(traces);
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
+        //transformed to list so it can be reused
         Stream<String[]> stream = Stream.iterate(provider.next(),
                 t -> provider.hasNext(), t -> provider.next());
-        //transformed to list so it can be reused
         List<String[]> segments = stream.toList();
+
 
         CSVScheduleProvider scheduleProvider = new CSVScheduleProvider(traces, segments);
         scheduleProvider.getbifurcation();
-        scheduleProvider.printWeightedGraph("7");
+        segments = scheduleProvider.updateStream();
         List<String[]> csvData = scheduleProvider.writeStartStopsToCSV();
+
 
         try {
             CSVTools.writeCSVToFile(outputFile, segments.stream());
@@ -193,7 +195,8 @@ public class IDFMNetworkExtractor {
      * @param traces La map des traces à mettre à jour
      */
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
-        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX],line[IDFM_TRACE_ROUTE_TYPE_INDEX]);
+        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX],line[IDFM_TRACE_ROUTE_TYPE_INDEX],
+                line[IDFM_TRACE_ID_INDEX]);
         List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
         
         /*

@@ -141,6 +141,7 @@ public final class CSVStreamProvider {
                 TraceEntry trace = this.currentTrace.next(); // start
                 this.currentPath = trace.getPaths().iterator();
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
+                this.line[NetworkFormat.LINE_ID] = trace.id;
                 this.lineSegments.clear();
             }
             // start or move to the next path

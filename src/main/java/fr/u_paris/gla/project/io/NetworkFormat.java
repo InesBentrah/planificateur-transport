@@ -18,9 +18,11 @@ import java.util.Locale;
 public final class NetworkFormat {
 
     /** Nombre de colonnes dans le format réseau */
-    public static final int NUMBER_COLUMNS = 8;
+    public static final int NUMBER_COLUMNS = 9;
     /** Précision des coordonnées GPS (nombre de décimales) */
     public static final int GPS_PRECISION  = 18;
+
+    public static final int LINE_ID = 8;
 
     /** Index du nom de la ligne dans le format réseau */
     public static final int LINE_INDEX     = 0;
