@@ -94,18 +94,13 @@ public class IDFMNetworkExtractor {
         }
 
         cleanTraces(traces);
-        CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
-        //transformed to list so it can be reused
-        Stream<String[]> stream = Stream.iterate(provider.next(),
-                t -> provider.hasNext(), t -> provider.next());
-        List<String[]> segments = stream.toList();
 
+        // Initialize the ScheduleDataProvider
+        ScheduleDataProvider.initialize(traces);
+        ScheduleDataProvider provider = ScheduleDataProvider.getInstance();
 
-        CSVScheduleProvider scheduleProvider = new CSVScheduleProvider(traces, segments);
-        scheduleProvider.getbifurcation();
-        segments = scheduleProvider.updateStream();
-        List<String[]> csvData = scheduleProvider.writeStartStopsToCSV();
-
+        List<String[]> segments = provider.getSegments();
+        List<String[]> scheduleSegments = provider.getScheduleSegments();
 
         try {
             CSVTools.writeCSVToFile(outputFile, segments.stream());
@@ -113,7 +108,7 @@ public class IDFMNetworkExtractor {
             LOGGER.log(Level.SEVERE, e, () -> MessageFormat.format("Could not write in file {0}", outputFile));
         }
         try {
-            CSVTools.writeCSVToFile(terminusFile, csvData.stream());
+            CSVTools.writeCSVToFile(terminusFile, scheduleSegments.stream());
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error writing start stops to CSV Schedule", e);
         }
