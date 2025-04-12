@@ -12,6 +12,8 @@ interface SearchCardProps {
   destination: Stop | null;
   onPositionChange: (value: Stop | null) => void;
   onDestinationChange: (value: Stop | null) => void;
+  onSearchItinerary: () => void;
+  loading?: boolean;
 }
 
 const SearchCard: React.FC<SearchCardProps> = ({
@@ -19,6 +21,8 @@ const SearchCard: React.FC<SearchCardProps> = ({
   destination,
   onPositionChange,
   onDestinationChange,
+  onSearchItinerary,
+  loading = false,
 }) => {
   const switchPositionAndDestination = () => {
     const temp = position;
@@ -42,6 +46,8 @@ const SearchCard: React.FC<SearchCardProps> = ({
       throw error;
     }
   };
+
+  const isSearchDisabled = !position || !destination || loading;
 
   return (
     <Card className="flex w-full justify-center items-center">
@@ -68,14 +74,20 @@ const SearchCard: React.FC<SearchCardProps> = ({
             className="cursor-pointer"
             size="icon"
             onClick={switchPositionAndDestination}
+            disabled={!position && !destination}
           >
             <ArrowDownUp />
           </Button>
         </div>
 
-        <Button className="w-full hover:cursor-pointer" size="lg">
-          Trouver l&apos;itinéraire
-          <Search />
+        <Button 
+          className="w-full hover:cursor-pointer" 
+          size="lg"
+          onClick={onSearchItinerary}
+          disabled={isSearchDisabled}
+        >
+          {loading ? 'Recherche en cours...' : 'Trouver l\'itinéraire'}
+          <Search className="ml-2" />
         </Button>
       </CardContent>
     </Card>

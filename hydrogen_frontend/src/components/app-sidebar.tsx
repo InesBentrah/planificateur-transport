@@ -30,6 +30,13 @@ type Props = Readonly<{
   handlePositionChange: (value: Stop | null) => void;
   handleDestinationChange: (value: Stop | null) => void;
   currentRoute: string;
+  onSearchItinerary: () => void;
+  loading: boolean;
+  error: Error | null;
+  arrets: Stop[];
+  distanceTotale: number;
+  dureeEstimee: number;
+  lignesUtilisees: string[];
 }>;
 
 export function AppSidebar({
@@ -38,6 +45,13 @@ export function AppSidebar({
   handlePositionChange,
   handleDestinationChange,
   currentRoute,
+  onSearchItinerary,
+  loading,
+  error,
+  arrets,
+  distanceTotale,
+  dureeEstimee,
+  lignesUtilisees,
 }: Props) {
   const navigate = useNavigate();
 
@@ -52,11 +66,20 @@ export function AppSidebar({
               destination={destination}
               onPositionChange={handlePositionChange}
               onDestinationChange={handleDestinationChange}
+              onSearchItinerary={onSearchItinerary}
+              loading={loading}
             />
           </SidebarGroupContent>
           <SidebarGroupLabel>Itinéraire</SidebarGroupLabel>
           <SidebarGroupContent>
-            <IntineraryCard />
+            <IntineraryCard
+              loading={loading}
+              error={error}
+              arrets={arrets}
+              distanceTotale={distanceTotale}
+              dureeEstimee={dureeEstimee}
+              lignesUtilisees={lignesUtilisees}
+            />
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>

@@ -16,6 +16,7 @@ const RoutingMachine: React.FC<RoutingMachineProps> = ({ start, end, LineColor})
   useEffect(() => {
     if (!map) return;
 
+    // @ts-expect-error: L.Routing.control is not recognized by TypeScript but is valid
     const routingControl = L.Routing.control({
       waypoints: [
         L.latLng(start),
