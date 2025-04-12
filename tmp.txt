@@ -1,0 +1,165 @@
+cd "/home/inescassis/CoursM1/GenieLog/hydrogene-genie-logiciel/src/main/java/fr/u_paris/gla/project/graph/" && javac EmbeddedNeo4j.java && java EmbeddedNeo4j
+EmbeddedNeo4j.java:4: error: package org.neo4j.configuration does not exist
+import static org.neo4j.configuration.GraphDatabaseSettings.DEFAULT_DATABASE_NAME;
+                                     ^
+EmbeddedNeo4j.java:4: error: static import only from classes and interfaces
+import static org.neo4j.configuration.GraphDatabaseSettings.DEFAULT_DATABASE_NAME;
+^
+EmbeddedNeo4j.java:12: error: package org.neo4j.configuration.connectors does not exist
+import org.neo4j.configuration.connectors.BoltConnector;
+                                         ^
+EmbeddedNeo4j.java:13: error: package org.neo4j.configuration.helpers does not exist
+import org.neo4j.configuration.helpers.SocketAddress;
+                                      ^
+EmbeddedNeo4j.java:14: error: package org.neo4j.dbms.api does not exist
+import org.neo4j.dbms.api.DatabaseManagementService;
+                         ^
+EmbeddedNeo4j.java:15: error: package org.neo4j.dbms.api does not exist
+import org.neo4j.dbms.api.DatabaseManagementServiceBuilder;
+                         ^
+EmbeddedNeo4j.java:17: error: package org.neo4j.io.fs does not exist
+import org.neo4j.io.fs.FileUtils;
+                      ^
+EmbeddedNeo4j.java:19: error: package fr.u_paris.gla.project.idfm does not exist
+import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
+                                  ^
+EmbeddedNeo4j.java:24: error: cannot find symbol
+    private static GraphDatabaseService graphDb = null;
+                   ^
+  symbol:   class GraphDatabaseService
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:25: error: cannot find symbol
+    private static DatabaseManagementService managementService;
+                   ^
+  symbol:   class DatabaseManagementService
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:78: error: cannot find symbol
+    public static GraphDatabaseService getInstance() throws IOException {
+                  ^
+  symbol:   class GraphDatabaseService
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:117: error: cannot find symbol
+    private void loadDataFromCSV(String filePath, Transaction tx) throws FileNotFoundException {
+                                                  ^
+  symbol:   class Transaction
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:160: error: cannot find symbol
+    private static Node createStopNode(String coord, String[] coords,String name, Transaction tx){
+                                                                                  ^
+  symbol:   class Transaction
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:160: error: cannot find symbol
+    private static Node createStopNode(String coord, String[] coords,String name, Transaction tx){
+                   ^
+  symbol:   class Node
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:181: error: cannot find symbol
+    private static void registerShutdownHook(final DatabaseManagementService managementService) {
+                                                   ^
+  symbol:   class DatabaseManagementService
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:16: error: package org.neo4j.graphdb does not exist
+import org.neo4j.graphdb.*;
+^
+EmbeddedNeo4j.java:31: error: cannot find symbol
+    private enum RelTypes implements RelationshipType {
+                                     ^
+  symbol:   class RelationshipType
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:46: error: cannot find symbol
+            IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
+            ^
+  symbol:   variable IDFMNetworkExtractor
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:80: error: cannot find symbol
+            IDFMNetworkExtractor.extract(EXTRACTED_FILE_NAME);
+            ^
+  symbol:   variable IDFMNetworkExtractor
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:98: error: cannot find symbol
+                .setConfig(BoltConnector.advertised_address, new SocketAddress("localhost", 7687)) 
+                           ^
+  symbol:   variable BoltConnector
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:98: error: cannot find symbol
+                .setConfig(BoltConnector.advertised_address, new SocketAddress("localhost", 7687)) 
+                                                                 ^
+  symbol:   class SocketAddress
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:97: error: cannot find symbol
+                .setConfig(BoltConnector.listen_address, new SocketAddress("0.0.0.0", 7687)) 
+                           ^
+  symbol:   variable BoltConnector
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:97: error: cannot find symbol
+                .setConfig(BoltConnector.listen_address, new SocketAddress("0.0.0.0", 7687)) 
+                                                             ^
+  symbol:   class SocketAddress
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:96: error: cannot find symbol
+                .setConfig(BoltConnector.enabled, true)
+                           ^
+  symbol:   variable BoltConnector
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:95: error: cannot find symbol
+        managementService = new DatabaseManagementServiceBuilder(databaseDirectory)
+                                ^
+  symbol:   class DatabaseManagementServiceBuilder
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:100: error: cannot find symbol
+        graphDb = managementService.database(DEFAULT_DATABASE_NAME);
+                                             ^
+  symbol:   variable DEFAULT_DATABASE_NAME
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:104: error: cannot find symbol
+            try (Transaction tx = graphDb.beginTx()) {
+                 ^
+  symbol:   class Transaction
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:119: error: cannot find symbol
+        Map<String, Node> stops = new HashMap<>();
+                    ^
+  symbol:   class Node
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:135: error: cannot find symbol
+                Node startNode = stops.computeIfAbsent(startCoordUnparsed, coord -> createStopNode(coord,startCoord,startStop, tx));
+                ^
+  symbol:   class Node
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:136: error: cannot find symbol
+                Node endNode = stops.computeIfAbsent(endCoordUnparsed, coord -> createStopNode(coord, endCoord,endStop,tx));
+                ^
+  symbol:   class Node
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:138: error: cannot find symbol
+                Relationship rel = startNode.createRelationshipTo(endNode, RelTypes.NEXT);
+                ^
+  symbol:   class Relationship
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:161: error: cannot find symbol
+        Node node = tx.createNode(Label.label("Stop"));
+        ^
+  symbol:   class Node
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:161: error: cannot find symbol
+        Node node = tx.createNode(Label.label("Stop"));
+                                  ^
+  symbol:   variable Label
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:192: error: cannot find symbol
+        try (Transaction tx = EmbeddedNeo4j.getInstance().beginTx()) {
+             ^
+  symbol:   class Transaction
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:203: error: cannot find symbol
+                node.getRelationships(Direction.OUTGOING).forEach(rel -> {
+                                      ^
+  symbol:   variable Direction
+  location: class EmbeddedNeo4j
+EmbeddedNeo4j.java:204: error: cannot find symbol
+                    Node endNode = rel.getEndNode();
+                    ^
+  symbol:   class Node
+  location: class EmbeddedNeo4j
+36 errors
+
