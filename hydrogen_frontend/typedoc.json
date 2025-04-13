@@ -1,0 +1,9 @@
+{
+  "entryPoints": ["src"], // Remplacez "src" par le dossier contenant vos fichiers TypeScript
+  "entryPointStrategy": "expand", // Stratégie d'entrée pour inclure tous les fichiers
+  "out": "docs",          // Dossier où la documentation sera générée
+  "includeVersion": true, // Inclure la version du projet
+  "excludePrivate": true, // Exclure les membres privés
+  "excludeProtected": true, // Exclure les membres protégés
+  "tsconfig": "tsconfig.json" // Utiliser votre fichier tsconfig pour les chemins et options
+}

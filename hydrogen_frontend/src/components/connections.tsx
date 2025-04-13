@@ -2,10 +2,10 @@ import React from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Stop } from "@/types/Stop";
+import { StopRep } from "@/types/StopRep";
 
 type ConnectionProps = {
-  stop : Stop
+  stop : StopRep
 };
 
 export const Connection = ({

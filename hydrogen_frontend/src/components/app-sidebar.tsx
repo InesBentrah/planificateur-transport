@@ -22,14 +22,22 @@ import {
 import SearchCard from '@/components/card/SearchCard';
 import IntineraryCard from './card/ItineraryCard';
 import { ChevronUp } from 'lucide-react';
-import { Stop } from '@/types/Stop';
+import { StopRep } from '@/types/StopRep';
+import { Etape } from '@/types/Etape';
 
 type Props = Readonly<{
-  position: Stop | null;
-  destination: Stop | null;
-  handlePositionChange: (value: Stop | null) => void;
-  handleDestinationChange: (value: Stop | null) => void;
+  position: StopRep | null;
+  destination: StopRep | null;
+  handlePositionChange: (value: StopRep | null) => void;
+  handleDestinationChange: (value: StopRep | null) => void;
   currentRoute: string;
+  onSearchItinerary: () => void;
+  loading: boolean;
+  error: Error | null;
+  arrets: Etape[];
+  distanceTotale: number;
+  dureeEstimee: number;
+  lignesUtilisees: string[];
 }>;
 
 export function AppSidebar({
@@ -38,6 +46,13 @@ export function AppSidebar({
   handlePositionChange,
   handleDestinationChange,
   currentRoute,
+  onSearchItinerary,
+  loading,
+  error,
+  arrets,
+  distanceTotale,
+  dureeEstimee,
+  lignesUtilisees,
 }: Props) {
   const navigate = useNavigate();
 
@@ -52,11 +67,20 @@ export function AppSidebar({
               destination={destination}
               onPositionChange={handlePositionChange}
               onDestinationChange={handleDestinationChange}
+              onSearchItinerary={onSearchItinerary}
+              loading={loading}
             />
           </SidebarGroupContent>
           <SidebarGroupLabel>Itinéraire</SidebarGroupLabel>
           <SidebarGroupContent>
-            <IntineraryCard />
+            <IntineraryCard
+              loading={loading}
+              error={error}
+              arrets={arrets}
+              distanceTotale={distanceTotale}
+              dureeEstimee={dureeEstimee}
+              lignesUtilisees={lignesUtilisees}
+            />
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
