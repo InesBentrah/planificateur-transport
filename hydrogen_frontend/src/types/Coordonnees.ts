@@ -1,5 +1,5 @@
 /**
- * Represents geographical coordinates with latitude and longitude.
+ * Représente les coordonnées GPS d'un point sur la Terre.
  */
 export interface Coordonnees {
   latitude: number;

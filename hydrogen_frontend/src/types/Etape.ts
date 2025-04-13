@@ -1,10 +1,10 @@
 import { Stop } from './Stop';
 
 /**
- * Represents a step in a transportation route.
+ * Représente une étape dans un itinéraire de transport en commun.
  * 
- * @property stop - The stop associated with this step.
- * @property ligne - The line associated with this step, which can be a string or null.
+ * @property stop - L'arrêt associé à cette étape.
+ * @property ligne - Le nom de la ligne de transport associée à cette étape.
  */
 export interface Etape {
   stop: Stop;
