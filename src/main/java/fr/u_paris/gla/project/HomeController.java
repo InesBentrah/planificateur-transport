@@ -3,6 +3,7 @@ package fr.u_paris.gla.project;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
  * et fournit des points d'accès API.
  */
 @Controller
+@Profile({"default", "web"})
 public class HomeController {
 
     /**

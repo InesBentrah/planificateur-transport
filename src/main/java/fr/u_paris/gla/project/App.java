@@ -52,7 +52,9 @@ public class App {
                     SpringApplication app = new SpringApplication(App.class);
                     // Désactive le démarrage du serveur web
                     app.setWebApplicationType(WebApplicationType.NONE);
+                    app.setAdditionalProfiles("delete-database");
                     ConfigurableApplicationContext context = app.run(args);
+
                     AppDataManager dataManager = context.getBean(AppDataManager.class);
                     boolean deleted = dataManager.deleteDatabase();
                     

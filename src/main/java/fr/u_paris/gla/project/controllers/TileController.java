@@ -1,5 +1,6 @@
 package fr.u_paris.gla.project.controllers;
 
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
+@Profile({"default", "web"})
 public class TileController {
 
     @GetMapping(value = "/api/tiles/{z}/{x}/{y}.png", produces = MediaType.IMAGE_PNG_VALUE)

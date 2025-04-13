@@ -14,6 +14,7 @@ import org.neo4j.dbms.api.DatabaseManagementService;
 import org.neo4j.dbms.api.DatabaseManagementServiceBuilder;
 import org.neo4j.graphdb.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import fr.u_paris.gla.project.AppDataManager;
@@ -30,6 +31,7 @@ import lombok.Getter;
  * @author Équipe Hydrogene
  */
 @Component
+@Profile({"default", "database"})
 public final class EmbeddedNeo4j {
     
     /** Service de base de données Neo4j pour exécuter des requêtes */

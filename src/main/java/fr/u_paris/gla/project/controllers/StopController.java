@@ -4,6 +4,7 @@ import fr.u_paris.gla.project.graph.StopRep;
 import fr.u_paris.gla.project.graph.StopServices;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Set;
@@ -14,6 +15,7 @@ import java.util.Set;
  */
 @RestController
 @RequestMapping("/api/stops")
+@Profile({"default", "web"})
 public class StopController {
 
     /**

@@ -2,11 +2,13 @@ package fr.u_paris.gla.project.graph;
 
 import org.neo4j.graphdb.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
 
 @Component
+@Profile({"default", "web"})
 public class StopServices {
     
     private final EmbeddedNeo4j neo4j;
