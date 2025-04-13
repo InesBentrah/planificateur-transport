@@ -3,7 +3,8 @@ import {
   MapContainer,
   TileLayer,
   Marker,
-  Popup, useMap,
+  Popup,
+  useMap,
   ZoomControl,
 } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -13,6 +14,7 @@ import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 import RoutingMachine from '@/lib/RoutingMachine';
 
 import { MapLocation } from '@/types/MapLocation';
+import { useSidebar } from '@/components/ui/sidebar';
 
 interface MapProps {
   center: LatLngExpression;
@@ -28,6 +30,38 @@ interface MapSettingsUpdaterProps {
   maxZoomLevel: number;
   idfBounds: LatLngBoundsExpression;
 }
+
+const MapResizeHandler: React.FC = () => {
+  const map = useMap();
+  const { state } = useSidebar();
+  
+  useEffect(() => {
+    // Store current center
+    const currentCenter = map.getCenter();
+    
+    // First timeout to handle the initial resize
+    const timeoutId = setTimeout(() => {
+      map.invalidateSize({animate: true, pan: false});
+      
+      // Second timeout to ensure tiles get loaded properly after resize
+      setTimeout(() => {
+        // Force map to recenter which triggers loading tiles in all directions
+        map.panTo(currentCenter);
+        
+        // Small movements in each direction to trigger tile loading
+        const currentBounds = map.getBounds();
+        map.panInsideBounds(currentBounds.pad(0.1), {animate: false});
+        
+        // Final invalidation to ensure everything is updated
+        map.invalidateSize({animate: false});
+      }, 200);
+    }, 100);
+    
+    return () => clearTimeout(timeoutId);
+  }, [state, map]);
+  
+  return null;
+};
 
 const MapSettingsUpdater: React.FC<MapSettingsUpdaterProps> = ({ useOnlineTiles, minZoomLevel, maxZoomLevel, idfBounds }) => {
   const map = useMap();
@@ -48,14 +82,6 @@ const MapSettingsUpdater: React.FC<MapSettingsUpdaterProps> = ({ useOnlineTiles,
   
   return null;
 };
-
-// This component will update map settings when online status changes
-interface MapSettingsUpdaterProps {
-  useOnlineTiles: boolean;
-  minZoomLevel: number;
-  maxZoomLevel: number;
-  idfBounds: LatLngBoundsExpression;
-}
 
 const MapCard: React.FC<MapProps> = ({
   center,
@@ -131,6 +157,8 @@ const MapCard: React.FC<MapProps> = ({
         maxZoom={useOnlineTiles ? 18 : maxZoomLevel}
         maxBoundsViscosity={useOnlineTiles ? undefined : 1.0}
       >
+        {/* Custom component to handle map resizing when sidebar state changes */}
+        <MapResizeHandler />
         {/* Custom component to update map settings when online status changes */}
         <MapSettingsUpdater 
           useOnlineTiles={useOnlineTiles}
