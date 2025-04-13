@@ -1,14 +1,13 @@
 import { LatLngExpression } from 'leaflet';
 
 /**
- * Represents a location on a map.
+ * Représente un emplacement sur une carte.
  * 
  * @interface MapLocation
- * 
- * @property {number} id - A unique identifier for the map location.
- * @property {LatLngExpression} position - The geographical coordinates of the location.
- * @property {string} name - The name of the location.
- * @property {string} description - A brief description of the location.
+ * @property {number} id - Identifiant unique de l'emplacement.
+ * @property {LatLngExpression} position - Coordonnées géographiques de l'emplacement.
+ * @property {string} name - Nom de l'emplacement.
+ * @property {string} description - Description brève de l'emplacement.
  */
 export interface MapLocation {
   id: number;

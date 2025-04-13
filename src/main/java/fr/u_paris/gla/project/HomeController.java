@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
  * et fournit des points d'accès API.
  */
 @Controller
-@Profile({"default", "web"})
+@Profile({"default"})
 public class HomeController {
 
     /**

@@ -15,7 +15,7 @@ import java.util.Set;
  */
 @RestController
 @RequestMapping("/api/stops")
-@Profile({"default", "web"})
+@Profile({"default"})
 public class StopController {
 
     /**

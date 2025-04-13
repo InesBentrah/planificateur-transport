@@ -15,13 +15,13 @@ import { Command as CommandPrimitive } from 'cmdk';
 import { Skeleton } from './ui/skeleton';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Stop } from '@/types/Stop';
+import { StopRep } from '@/types/StopRep';
 
 type AutoCompleteProps = {
-  fetchOptions: (query: string) => Promise<Stop[]>;
+  fetchOptions: (query: string) => Promise<StopRep[]>;
   emptyMessage: string;
-  value: Stop | null;
-  onValueChange?: (value: Stop | null) => void;
+  value: StopRep | null;
+  onValueChange?: (value: StopRep | null) => void;
   disabled?: boolean;
   placeholder?: string;
 };
@@ -37,9 +37,9 @@ export const AutoComplete = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isOpen, setOpen] = useState(false);
-  const [selected, setSelected] = useState<Stop | null>(value);
+  const [selected, setSelected] = useState<StopRep | null>(value);
   const [inputValue, setInputValue] = useState<string>(value?.lname ?? '');
-  const [options, setOptions] = useState<Stop[]>([]);
+  const [options, setOptions] = useState<StopRep[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -48,9 +48,12 @@ export const AutoComplete = ({
       fetchOptions(inputValue)
         .then((results) => {
           setOptions(results);
-          setLoading(false);
         })
         .catch(() => {
+          console.error('Error fetching options');
+          setOptions([]);
+        })
+        .finally(() => {
           setLoading(false);
         });
     } else {
@@ -76,7 +79,7 @@ export const AutoComplete = ({
   );
 
   const handleSelectOption = useCallback(
-    (selectedOption: Stop) => {
+    (selectedOption: StopRep) => {
       setInputValue(selectedOption.lname);
       setSelected(selectedOption);
       onValueChange?.(selectedOption);
@@ -126,7 +129,7 @@ export const AutoComplete = ({
   }, [value]);
 
   return (
-    <div ref={containerRef}>
+    <div ref={containerRef} className='relative w-full'>
       <CommandPrimitive onKeyDown={handleKeyDown} shouldFilter={false}>
         <div>
           <CommandInput
@@ -144,7 +147,7 @@ export const AutoComplete = ({
         <div className="relative mt-1">
           <div
             className={cn(
-              'animate-in fade-in-0 zoom-in-95 absolute top-0 z-10 w-full rounded-xl bg-white outline-none',
+              'animate-in fade-in-0 zoom-in-95 absolute top-0 z-20 w-full rounded-xl bg-white outline-none',
               isOpen ? 'block' : 'hidden',
             )}
           >

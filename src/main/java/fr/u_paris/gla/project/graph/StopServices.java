@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 
 @Component
-@Profile({"default", "web"})
+@Profile({"default", "database", "web"})
 public class StopServices {
     
     private final EmbeddedNeo4j neo4j;
@@ -140,6 +140,53 @@ public class StopServices {
      */
     private double distance(double lat1, double lon1, double lat2, double lon2) {
         return Math.sqrt(Math.pow(lat1 - lat2, 2) + Math.pow(lon1 - lon2, 2));
+    }
+
+
+    /**
+     * Retourne tous les arrêts avec le même nom que stop dans un
+     * rayon de $radius et null si aucune correspondance
+     *
+     * @param radius rayon
+     * @param stop arrêt sur lequel la recherche sera basé
+     */
+
+    public List<StopRep> getSimilarStop (double radius, StopRep stop){
+        List<StopRep> res = new ArrayList<>();
+
+        try(Transaction tx = neo4j.getGraphDb().beginTx()) {
+
+            Map<String, Object> params = Map.of(
+                    "name", stop.lname,
+                    "targetLat", stop.latitude,
+                    "targetLon", stop.longitude,
+                    "radius", radius // mètres
+            );
+
+            Result result = tx.execute(
+                    "WITH point({latitude:$targetLat , longitude: $targetLon}) AS target MATCH (s:Stop) WHERE s.name = $name AND point.distance(point({latitude: s.lat, longitude: s.lon}), target) < $radius RETURN s", params);
+
+            Node current = null;
+
+            while(result.hasNext()){
+
+                current = (Node) result.next().get("s");
+
+                if(current == null){
+                    System.out.println("noeud null pas normal : stop rep : getSimilarStop");
+                }
+                StopRep nstop = new StopRep((String) current.getProperty("name"), (Double) current.getProperty("lon"), (double) current.getProperty("lat"));
+                System.out.println(nstop);
+                res.add(nstop);
+                //je ne rajoute pas les lignes (ça ne devrait pas être nécéssaire)
+
+            }
+
+        }
+
+        if(res.isEmpty()) { return null; } //returne null si vide
+
+        return res;
     }
 
 }

@@ -5,6 +5,8 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 
+import fr.u_paris.gla.project.graph.EmbeddedNeo4j;
+import fr.u_paris.gla.project.graph.Parcours;
 import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 
 
@@ -45,10 +47,24 @@ public class App {
                     System.out.println("Spring Boot Application");
                     SpringApplication.run(App.class, args);
                 }
+                if("--parcours".equals(string)){
+                    System.out.println("Parcours Application");
+                    SpringApplication app = new SpringApplication(App.class);
+                    // Désactive le démarrage du serveur web
+                    app.setWebApplicationType(WebApplicationType.NONE);
+                    app.setAdditionalProfiles("database");
+                    ConfigurableApplicationContext context = app.run(args);
+                    EmbeddedNeo4j embeddedNeo4j = context.getBean(EmbeddedNeo4j.class);
+                    Parcours recherche = new Parcours(embeddedNeo4j.getGraphDb());
+                    recherche.parcours();
+                    context.close();
+                }
+
                 if("--c".equals(string)){
                     IDFMNetworkExtractor.extract("output.csv");
                 }
                 if("--db".equals(string)){
+                    System.out.println("Database Application");
                     SpringApplication app = new SpringApplication(App.class);
                     // Désactive le démarrage du serveur web
                     app.setWebApplicationType(WebApplicationType.NONE);

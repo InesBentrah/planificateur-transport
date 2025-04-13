@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
-@Profile({"default", "web"})
+@Profile({"default"})
 public class TileController {
 
     @GetMapping(value = "/api/tiles/{z}/{x}/{y}.png", produces = MediaType.IMAGE_PNG_VALUE)

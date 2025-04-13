@@ -1,10 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import { Card } from '@/components/ui/card';
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup, useMap,
+  ZoomControl,
+} from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LatLngExpression, Icon, LatLngBoundsExpression } from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
+import RoutingMachine from '@/lib/RoutingMachine';
 
 import { MapLocation } from '@/types/MapLocation';
 
@@ -12,6 +18,7 @@ interface MapProps {
   center: LatLngExpression;
   zoom: number;
   locations: MapLocation[];
+  showRoute?: boolean;
 }
 
 // This component will update map settings when online status changes
@@ -42,7 +49,20 @@ const MapSettingsUpdater: React.FC<MapSettingsUpdaterProps> = ({ useOnlineTiles,
   return null;
 };
 
-const MapCard: React.FC<MapProps> = ({ center, zoom, locations }) => {
+// This component will update map settings when online status changes
+interface MapSettingsUpdaterProps {
+  useOnlineTiles: boolean;
+  minZoomLevel: number;
+  maxZoomLevel: number;
+  idfBounds: LatLngBoundsExpression;
+}
+
+const MapCard: React.FC<MapProps> = ({
+  center,
+  zoom,
+  locations,
+  showRoute = false,
+}) => {
   const [defaultIcon, setDefaultIcon] = useState<Icon | null>(null);
   const [useOnlineTiles, setUseOnlineTiles] = useState<boolean>(false);
 
@@ -53,15 +73,15 @@ const MapCard: React.FC<MapProps> = ({ center, zoom, locations }) => {
     [48.46, 1.76],  // Coin sud-ouest (lat, lng)
     [49.153, 3.16]   // Coin nord-est (lat, lng)
   ];
-  
+
   useEffect(() => {
     const DefaultIcon = new Icon({
       iconUrl: icon,
       shadowUrl: iconShadow,
       iconSize: [25, 41],
-      iconAnchor: [12, 41]
+      iconAnchor: [12, 41],
     });
-    
+
     setDefaultIcon(DefaultIcon);
   }, []);
 
@@ -98,12 +118,14 @@ const MapCard: React.FC<MapProps> = ({ center, zoom, locations }) => {
   }, [useOnlineTiles]);
 
   return (
-    <Card className="map-container w-[1000px] h-screen">
+    <div className="map-container w-full h-screen">
       <MapContainer
         center={center}
         zoom={zoom}
         scrollWheelZoom={true}
+        zoomControl={false}
         style={{ height: '100%', width: '100%' }}
+        className='z-0'
         // Initial values - will be updated by MapSettingsUpdater
         minZoom={useOnlineTiles ? 0 : minZoomLevel}
         maxZoom={useOnlineTiles ? 18 : maxZoomLevel}
@@ -117,6 +139,7 @@ const MapCard: React.FC<MapProps> = ({ center, zoom, locations }) => {
           idfBounds={idfBounds}
         />
         
+        <ZoomControl position="topright" />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url={useOnlineTiles
@@ -125,22 +148,39 @@ const MapCard: React.FC<MapProps> = ({ center, zoom, locations }) => {
           }
         />
 
-        {defaultIcon && locations.map((location) => (
-          <Marker
-            key={location.id}
-            position={location.position}
-            icon={defaultIcon}
-          >
-            <Popup>
-              <div>
-                <h3>{location.name}</h3>
-                <p>{location.description}</p>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+        {defaultIcon &&
+          locations.map((location) => (
+            <Marker
+              key={location.id}
+              position={location.position}
+              icon={defaultIcon}
+            >
+              <Popup>
+                <div>
+                  <h3>{location.name}</h3>
+                  <p>{location.description}</p>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
+
+        {showRoute && (
+          <>
+            <RoutingMachine
+              start={[48.85837, 2.294481]}
+              end={[48.844304, 2.374377]}
+              LineColor={'#FF0000'}
+            />
+
+            <RoutingMachine
+              start={[48.844304, 2.374377]}
+              end={[48.847759, 2.439497]}
+              LineColor={'#0000FF'}
+            />
+          </>
+        )}
       </MapContainer>
-    </Card>
+    </div>
   );
 };
 
