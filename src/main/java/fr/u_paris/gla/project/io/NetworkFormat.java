@@ -58,7 +58,7 @@ public final class NetworkFormat {
      */
     public static Duration parseDuration(String duration) {
         LocalTime time = LocalTime.parse("00:" + duration, DURATION_FORMATTER);
-        return Duration.between(time, ZERO);
+        return Duration.between(ZERO, time).abs();
     }
 
     /**
