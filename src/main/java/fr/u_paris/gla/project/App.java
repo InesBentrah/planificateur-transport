@@ -48,7 +48,15 @@ public class App {
                 if("--c".equals(string)){
                     IDFMNetworkExtractor.extract("output.csv");
                 }
-                if("--delete".equals(string)){
+                if("--db".equals(string)){
+                    SpringApplication app = new SpringApplication(App.class);
+                    // Désactive le démarrage du serveur web
+                    app.setWebApplicationType(WebApplicationType.NONE);
+                    app.setAdditionalProfiles("database");
+                    app.run(args);
+                    // On ne coupe pas le contexte ici, car on veut garder la base de données ouverte
+                }
+                if("--delete-db".equals(string)){
                     SpringApplication app = new SpringApplication(App.class);
                     // Désactive le démarrage du serveur web
                     app.setWebApplicationType(WebApplicationType.NONE);
