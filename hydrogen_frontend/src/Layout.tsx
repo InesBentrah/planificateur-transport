@@ -7,15 +7,15 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { AnimatePresence } from 'framer-motion';
 import Home from './pages/Home';
 import Info from './pages/Info';
-import { Stop } from '@/types/Stop';
+import { StopRep } from '@/types/StopRep';
 
 import useTrajet from './hooks/useTrajet';
 
 function Layout() {
   const location = useLocation();
 
-  const [position, setPosition] = useState<Stop | null>(null);
-  const [destination, setDestination] = useState<Stop | null>(null);
+  const [position, setPosition] = useState<StopRep | null>(null);
+  const [destination, setDestination] = useState<StopRep | null>(null);
   
   const {
     loading,
@@ -28,14 +28,14 @@ function Layout() {
     resetItineraire
   } = useTrajet();
 
-  const handlePositionChange = (value: Stop | null) => {
+  const handlePositionChange = (value: StopRep | null) => {
     setPosition(value);
     if (value === null || destination === null) {
       resetItineraire();
     }
   };
 
-  const handleDestinationChange = (value: Stop | null) => {
+  const handleDestinationChange = (value: StopRep | null) => {
     setDestination(value);
     if (value === null || position === null) {
       resetItineraire();

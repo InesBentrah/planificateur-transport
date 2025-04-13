@@ -2,12 +2,13 @@ import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Clock, Route, Bus } from 'lucide-react';
-import { Stop } from '@/types/Stop';
+import { Etape } from '@/types/Etape';
+import ItineraryAccordion from '@/components/ItineraryAccordion';
 
 interface IntineraryCardProps {
   loading: boolean;
   error: Error | null;
-  arrets: Stop[];
+  arrets: Etape[];
   distanceTotale: number;
   dureeEstimee: number;
   lignesUtilisees: string[];
@@ -53,7 +54,7 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
 
   return (
     <Card>
-      <CardContent className="flex flex-col w-full  gap-4">
+      <CardContent className="flex flex-col w-full gap-4">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <Clock size={18} />
@@ -86,22 +87,7 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
 
         <div className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">Arrêts</h3>
-          <div className="flex flex-col">
-            {arrets.map((arret, index) => (
-              <div key={index} className="flex items-start gap-2 py-2">
-                <div className="flex flex-col items-center">
-                  <div className="w-3 h-3 rounded-full bg-primary"></div>
-                  {index < arrets.length - 1 && <div className="w-0.5 h-full bg-gray-300"></div>}
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-medium">{arret.lname}</span>
-                  <span className="text-xs text-gray-500">
-                    {arret.latitude.toFixed(5)}, {arret.longitude.toFixed(5)}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <ItineraryAccordion arrets={arrets} />
         </div>
       </CardContent>
     </Card>

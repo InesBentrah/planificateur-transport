@@ -22,18 +22,19 @@ import {
 import SearchCard from '@/components/card/SearchCard';
 import IntineraryCard from './card/ItineraryCard';
 import { ChevronUp } from 'lucide-react';
-import { Stop } from '@/types/Stop';
+import { StopRep } from '@/types/StopRep';
+import { Etape } from '@/types/Etape';
 
 type Props = Readonly<{
-  position: Stop | null;
-  destination: Stop | null;
-  handlePositionChange: (value: Stop | null) => void;
-  handleDestinationChange: (value: Stop | null) => void;
+  position: StopRep | null;
+  destination: StopRep | null;
+  handlePositionChange: (value: StopRep | null) => void;
+  handleDestinationChange: (value: StopRep | null) => void;
   currentRoute: string;
   onSearchItinerary: () => void;
   loading: boolean;
   error: Error | null;
-  arrets: Stop[];
+  arrets: Etape[];
   distanceTotale: number;
   dureeEstimee: number;
   lignesUtilisees: string[];

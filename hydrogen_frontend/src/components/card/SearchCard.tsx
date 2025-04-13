@@ -5,13 +5,13 @@ import { AutoComplete } from '@/components/autocomplete';
 
 import { Search, ArrowDownUp } from 'lucide-react';
 
-import { Stop } from '@/types/Stop';
+import { StopRep } from '@/types/StopRep';
 
 interface SearchCardProps {
-  position: Stop | null;
-  destination: Stop | null;
-  onPositionChange: (value: Stop | null) => void;
-  onDestinationChange: (value: Stop | null) => void;
+  position: StopRep | null;
+  destination: StopRep | null;
+  onPositionChange: (value: StopRep | null) => void;
+  onDestinationChange: (value: StopRep | null) => void;
   onSearchItinerary: () => void;
   loading?: boolean;
 }

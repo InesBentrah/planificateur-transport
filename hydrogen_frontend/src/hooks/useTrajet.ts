@@ -1,20 +1,6 @@
 import { useState } from 'react';
-import { Stop } from '@/types/Stop';
-
-interface Coordonnees {
-  latitude: number;
-  longitude: number;
-}
-
-interface ApiStop {
-  nomArret: string;
-  coordonnees: Coordonnees;
-}
-
-interface Etape {
-  stop: ApiStop;
-  ligne: string | null;
-}
+import { StopRep } from '@/types/StopRep';
+import { Etape } from '@/types/Etape';
 
 interface DeroulementResponse {
   deroulement: Etape[];
@@ -28,103 +14,65 @@ const useTrajet = () => {
   const [error, setError] = useState<Error | null>(null);
 
   // Données calculées
-  const [arrets, setArrets] = useState<Stop[]>([]);
+  const [arrets, setArrets] = useState<Etape[]>([]);
   const [distanceTotale, setDistanceTotale] = useState<number>(0);
   const [dureeEstimee, setDureeEstimee] = useState<number>(0);
   const [lignesUtilisees, setLignesUtilisees] = useState<string[]>([]);
 
-  // Fonction pour convertir les arrêts API en objets Stop compatibles avec vos composants
-  const convertToStop = (apiStop: ApiStop): Stop => {
-    return {
-      lname: apiStop.nomArret,
-      latitude: apiStop.coordonnees.latitude,
-      longitude: apiStop.coordonnees.longitude,
-    };
-  };
   // Fonction pour récupérer l'itinéraire
-  const fetchItineraire = async (position: Stop, destination: Stop) => {
+  const fetchItineraire = async (position: StopRep, destination: StopRep) => {
     try {
       setLoading(true);
-      
-      // Construire l'URL avec les paramètres de position et destination
-      // const url = `/api/itineraire?fromLat=${position.latitude}&fromLng=${position.longitude}&toLat=${destination.latitude}&toLng=${destination.longitude}`;
-      
-      // Pour les tests, on peut simuler une réponse
-      // Dans un environnement de production, décommentez le code ci-dessous
-      /*
-      const response = await fetch(url);
-      
+
+      // Fausses données pour le développement
+      // const postData = {
+      //   startLat: 49.033283246923645,
+      //   startLon: 2.634610246629475,
+      //   endLat: 49.04813753798484,
+      //   endLon: 2.5063301963915667,
+      // };
+  
+      // Données à envoyer dans la requête POST
+      const postData = {
+        startLat: position.latitude,
+        startLon: position.longitude,
+        endLat: destination.latitude,
+        endLon: destination.longitude,
+      };
+  
+      // URL de l'API
+      const url = '/api/itineraries';
+  
+      // Requête POST
+      const response = await fetch(url, {
+        method: 'POST', // Type de requête
+        headers: {
+          'Content-Type': 'application/json', // Indique que le corps est en JSON
+        },
+        body: JSON.stringify(postData), // Convertit les données en JSON
+      });
+  
+      // Vérification de la réponse
       if (!response.ok) {
         throw new Error(`Erreur HTTP: ${response.status}`);
       }
-      
+  
+      // Récupération des données JSON
       const jsonData: DeroulementResponse = await response.json();
-      */
-      
-      // Simulation de réponse pour les tests
-      const jsonData: DeroulementResponse = {
-        deroulement: [
-          {
-            stop: {
-              nomArret: position.lname,
-              coordonnees: {
-                latitude: position.latitude,
-                longitude: position.longitude
-              }
-            },
-            ligne: "2111"
-          },
-          {
-            stop: {
-              nomArret: "Les Ouches",
-              coordonnees: {
-                latitude: position.latitude + 0.01,
-                longitude: position.longitude + 0.01
-              }
-            },
-            ligne: "2102"
-          },
-          {
-            stop: {
-              nomArret: "Les Ouches 2",
-              coordonnees: {
-                latitude: position.latitude + 0.01,
-                longitude: position.longitude + 0.01
-              }
-            },
-            ligne: "2102"
-          },
-          {
-            stop: {
-              nomArret: destination.lname,
-              coordonnees: {
-                latitude: destination.latitude,
-                longitude: destination.longitude
-              }
-            },
-            ligne: null
-          }
-        ],
-        distance: 12,
-        duree: 10
-      };
-            
-      // Convertir les arrêts API en objets Stop
-      const convertedStops = jsonData.deroulement.map(etape => convertToStop(etape.stop));
-      setArrets(convertedStops);
-      
+  
+      setArrets(jsonData.deroulement);
+  
       // Calcul de la distance
       setDistanceTotale(jsonData.distance);
-      
+  
       // Durée estimée
       setDureeEstimee(jsonData.duree);
-      
+  
       // Extraction des lignes utilisées (sans doublons et sans valeurs null)
       const lignes = jsonData.deroulement
-        .map(etape => etape.ligne)
+        .map((etape) => etape.ligne)
         .filter((ligne): ligne is string => ligne !== null);
       setLignesUtilisees([...new Set(lignes)]);
-      
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Une erreur inconnue est survenue'));
     } finally {
