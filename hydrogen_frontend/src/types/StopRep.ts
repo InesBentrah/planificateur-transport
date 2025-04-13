@@ -1,10 +1,13 @@
 import { StopEntry } from './StopEntry';
 
 /**
- * Représente un arrêt avec des connexions.
- * Cette interface étend StopEntry pour inclure des connexions.
+ * Représente un arrêt avec ses connexions à d'autres arrêts.
+ * Étend l'interface StopEntry.
+ * 
+ * @interface StopRep
+ * @extends {StopEntry}
+ * @property {string[]} [connections] - Liste des connexions de l'arrêt.
  */
 export interface StopRep extends StopEntry {
-  /** Ensemble des connexions de l'arrêt */
   connections?: string[];
 }

@@ -1,13 +1,13 @@
 /**
- * Représente un arrêt de transport en commun.
- * Cette interface stocke les informations essentielles d'un arrêt :
- * son nom et ses coordonnées GPS.
+ * Représente les informations de base d'un arrêt de transport en commun.
+ * 
+ * @interface StopEntry
+ * @property {string} lname - Nom de l'arrêt.
+ * @property {number} longitude - Longitude de l'arrêt en degrés.
+ * @property {number} latitude - Latitude de l'arrêt en degrés.
  */
 export interface StopEntry {
-  /** Nom de l'arrêt */
   lname: string;
-  /** Longitude de l'arrêt en degrés */
   longitude: number;
-  /** Latitude de l'arrêt en degrés */
   latitude: number;
 }
