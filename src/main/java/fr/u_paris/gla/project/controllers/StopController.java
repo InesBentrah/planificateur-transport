@@ -2,9 +2,11 @@ package fr.u_paris.gla.project.controllers;
 
 import fr.u_paris.gla.project.graph.StopRep;
 import fr.u_paris.gla.project.graph.StopServices;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.*;
 
-import java.io.IOException;
 import java.util.Set;
 
 /**
@@ -13,6 +15,7 @@ import java.util.Set;
  */
 @RestController
 @RequestMapping("/api/stops")
+@Profile({"default"})
 public class StopController {
 
     /**
@@ -23,11 +26,10 @@ public class StopController {
     /**
      * Constructeur de StopController.
      * Initialise l'instance de StopServices.
-     *
-     * @throws IOException si une erreur d'E/S se produit lors de l'initialisation du service.
      */
-    public StopController() throws IOException {
-        this.stopServices = new StopServices();
+    @Autowired
+    public StopController(StopServices stopServices) {
+        this.stopServices = stopServices;
     }
 
     /**

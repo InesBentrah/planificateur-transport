@@ -4,18 +4,34 @@ import fr.u_paris.gla.project.graph.Coordonnees;
 import fr.u_paris.gla.project.graph.EmbeddedNeo4j;
 import fr.u_paris.gla.project.graph.Parcours;
 import fr.u_paris.gla.project.graph.Trajet;
+import jakarta.annotation.PostConstruct;
+import lombok.Getter;
+import lombok.Setter;
+
 import org.neo4j.graphdb.GraphDatabaseService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.io.IOException;
 
 /**
  * Contrôleur pour gérer les requêtes API liées aux itinéraires.
  */
 @RestController
 @RequestMapping("/api/itineraries")
+@Profile({"default"})
 public class ItineraryController {
+
+    @Autowired
+    private EmbeddedNeo4j embeddedNeo4j;
+
+    private Parcours recherche;
+
+    @PostConstruct
+    public void init() {
+        GraphDatabaseService gds = embeddedNeo4j.getGraphDb();
+        this.recherche = new Parcours(gds);
+    }
 
     /**
      * Point de terminaison pour calculer un itinéraire entre deux points.
@@ -38,22 +54,14 @@ public class ItineraryController {
             Coordonnees startCoord = new Coordonnees(startLat, startLon);
             Coordonnees endCoord = new Coordonnees(endLat, endLon);
             
-            // Récupération de l'instance de la base de données
-            GraphDatabaseService gds = EmbeddedNeo4j.getInstance();
-            
-            // Création d'une instance de Parcours pour calculer l'itinéraire
-            Parcours recherche = new Parcours(gds);
-            
             // Calcul du plus court chemin
-            recherche.plusCourtChemin(startCoord, endCoord);
+            this.recherche.plusCourtChemin(startCoord, endCoord);
             
             // Récupération du trajet calculé
             Trajet trajet = recherche.getTrajet(startCoord, endCoord);
             
             return ResponseEntity.ok(trajet);
             
-        } catch (IOException e) {
-            return ResponseEntity.internalServerError().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
         }
@@ -70,22 +78,14 @@ public class ItineraryController {
             Coordonnees startCoord = new Coordonnees(request.getStartLat(), request.getStartLon());
             Coordonnees endCoord = new Coordonnees(request.getEndLat(), request.getEndLon());
             
-            // Récupération de l'instance de la base de données
-            GraphDatabaseService gds = EmbeddedNeo4j.getInstance();
-            
-            // Création d'une instance de Parcours pour calculer l'itinéraire
-            Parcours recherche = new Parcours(gds);
-            
             // Calcul du plus court chemin
-            recherche.plusCourtChemin(startCoord, endCoord);
+            this.recherche.plusCourtChemin(startCoord, endCoord);
             
             // Récupération du trajet calculé
-            Trajet trajet = recherche.getTrajet(startCoord, endCoord);
+            Trajet trajet = this.recherche.getTrajet(startCoord, endCoord);
             
             return ResponseEntity.ok(trajet);
             
-        } catch (IOException e) {
-            return ResponseEntity.internalServerError().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
         }
@@ -94,23 +94,12 @@ public class ItineraryController {
     /**
      * Classe interne pour représenter une requête d'itinéraire.
      */
+    @Getter
+    @Setter
     public static class ItineraryRequest {
         private double startLat;
         private double startLon;
         private double endLat;
         private double endLon;
-        
-        // Getters et setters
-        public double getStartLat() { return startLat; }
-        public void setStartLat(double startLat) { this.startLat = startLat; }
-        
-        public double getStartLon() { return startLon; }
-        public void setStartLon(double startLon) { this.startLon = startLon; }
-        
-        public double getEndLat() { return endLat; }
-        public void setEndLat(double endLat) { this.endLat = endLat; }
-        
-        public double getEndLon() { return endLon; }
-        public void setEndLon(double endLon) { this.endLon = endLon; }
     }
 }

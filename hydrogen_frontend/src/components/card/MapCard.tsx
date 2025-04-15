@@ -4,15 +4,27 @@ import {
   TileLayer,
   Marker,
   Popup,
+  useMap,
   ZoomControl,
 } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { LatLngExpression, Icon } from 'leaflet';
+import { LatLngExpression, Icon, LatLngBoundsExpression } from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 import RoutingMachine from '@/lib/RoutingMachine';
 
 import { MapLocation } from '@/types/MapLocation';
+import { useSidebar } from '@/components/ui/sidebar';
+
+const franceBounds: LatLngBoundsExpression = [
+  [42.86724335803936, -5.115694769961799],  // Coin sud-ouest (lat, lng)
+  [50.889126785527864, 8.550363242396145]   // Coin nord-est (lat, lng)
+];
+
+const idfBounds: LatLngBoundsExpression = [
+  [48.46, 1.76],  // Coin sud-ouest (lat, lng)
+  [49.153, 3.16]   // Coin nord-est (lat, lng)
+];
 
 interface MapProps {
   center: LatLngExpression;
@@ -21,6 +33,63 @@ interface MapProps {
   showRoute?: boolean;
 }
 
+// This component will update map settings when online status changes
+interface MapSettingsUpdaterProps {
+  useOnlineTiles: boolean;
+}
+
+const MapResizeHandler: React.FC = () => {
+  const map = useMap();
+  const { state } = useSidebar();
+  
+  useEffect(() => {
+    // Store current center
+    const currentCenter = map.getCenter();
+    
+    // First timeout to handle the initial resize
+    const timeoutId = setTimeout(() => {
+      map.invalidateSize({animate: true, pan: false});
+      
+      // Second timeout to ensure tiles get loaded properly after resize
+      setTimeout(() => {
+        // Force map to recenter which triggers loading tiles in all directions
+        map.panTo(currentCenter);
+        
+        // Small movements in each direction to trigger tile loading
+        const currentBounds = map.getBounds();
+        map.panInsideBounds(currentBounds.pad(0.1), {animate: false});
+        
+        // Final invalidation to ensure everything is updated
+        map.invalidateSize({animate: false});
+      }, 200);
+    }, 100);
+    
+    return () => clearTimeout(timeoutId);
+  }, [state, map]);
+  
+  return null;
+};
+
+const MapSettingsUpdater: React.FC<MapSettingsUpdaterProps> = ({useOnlineTiles}) => {
+  const map = useMap();
+  
+  useEffect(() => {
+    if (useOnlineTiles) {
+      // Remove restrictions for online mode
+      map.setMinZoom(0);
+      map.setMaxZoom(18);
+      map.setMaxBounds(franceBounds);
+    } else {
+      // Apply restrictions for offline mode
+      map.setMinZoom(10);
+      map.setMaxZoom(15);
+      map.setMaxBounds(idfBounds);
+    }
+  }, [useOnlineTiles, map]);
+  
+  return null;
+};
+
 const MapCard: React.FC<MapProps> = ({
   center,
   zoom,
@@ -28,6 +97,7 @@ const MapCard: React.FC<MapProps> = ({
   showRoute = false,
 }) => {
   const [defaultIcon, setDefaultIcon] = useState<Icon | null>(null);
+  const [useOnlineTiles, setUseOnlineTiles] = useState<boolean>(false);
 
   useEffect(() => {
     const DefaultIcon = new Icon({
@@ -40,6 +110,38 @@ const MapCard: React.FC<MapProps> = ({
     setDefaultIcon(DefaultIcon);
   }, []);
 
+  useEffect(() => {
+    // Check if online tiles are available
+    const checkOnlineTiles = async () => {
+      try {
+        // Simple ping test
+        const response = await fetch("https://a.tile.openstreetmap.org/0/0/0.png", {
+          method: 'HEAD',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(2000) // 2 second timeout
+        });
+        
+        const isOnline = response.ok;
+        if (useOnlineTiles !== isOnline) {
+          setUseOnlineTiles(isOnline);
+        }
+      } catch {
+        if (useOnlineTiles) {
+          setUseOnlineTiles(false);
+        }
+      }
+    };
+
+    checkOnlineTiles();
+
+    // Set up periodic checking every 3 seconds
+    const intervalId = setInterval(checkOnlineTiles, 3000);
+    
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [useOnlineTiles]);
+
   return (
     <div className="map-container w-full h-screen">
       <MapContainer
@@ -50,10 +152,18 @@ const MapCard: React.FC<MapProps> = ({
         style={{ height: '100%', width: '100%' }}
         className='z-0'
       >
+        {/* Custom component to handle map resizing when sidebar state changes */}
+        <MapResizeHandler />
+        {/* Custom component to update map settings when online status changes */}
+        <MapSettingsUpdater useOnlineTiles={useOnlineTiles}/>
+        
         <ZoomControl position="topright" />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          url={useOnlineTiles
+            ? "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            : "/api/tiles/{z}/{x}/{y}.png"
+          }
         />
 
         {defaultIcon &&

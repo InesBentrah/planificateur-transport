@@ -8,21 +8,6 @@ import { MapLocation } from '@/types/MapLocation';
 import { WifiOff } from 'lucide-react';
 
 const Home = () => {
-  const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
-
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
-
   const mapCenter: LatLngExpression = [48.86, 2.33];
 
   const locations: MapLocation[] = [
@@ -36,22 +21,13 @@ const Home = () => {
 
   return (
     <div className="w-full h-full">
-      {isOnline && locations.length > 0 && (
+      {(
         <MapCard
           center={mapCenter}
           zoom={14}
           locations={locations}
           showRoute={true}
         />
-      )}
-      {!isOnline && (
-        <div className="flex flex-col items-center justify-center h-screen">
-          <WifiOff size={48} />
-          <p className="text-lg">
-            Vous êtes hors ligne, pour afficher la carte, veuillez vous
-            connecter à Internet.
-          </p>
-        </div>
       )}
     </div>
   );
