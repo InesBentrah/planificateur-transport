@@ -10,4 +10,5 @@ import { Stop } from './Stop';
 export interface Etape {
   stop: Stop;
   ligne: string | null;
+  color: string | null;
 }
