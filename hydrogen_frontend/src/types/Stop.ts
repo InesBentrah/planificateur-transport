@@ -1,14 +1,13 @@
+import { Coordonnees } from './Coordonnees';
+
 /**
- * Represents a stop in a transportation network.
+ * Représente un arrêt de transport en commun.
  * 
- * @property name - The name of the stop.
- * @property latitude - The latitude coordinate of the stop.
- * @property longitude - The longitude coordinate of the stop.
- * @property connections - An optional array of connection identifiers associated with the stop.
+ * @interface Stop
+ * @property {string} nomArret - Le nom de l'arrêt.
+ * @property {Coordonnees} coordonnees - Les coordonnées GPS de l'arrêt.
  */
 export interface Stop {
-  lname: string;
-  latitude: number;
-  longitude: number;
-  connections?: string[];
+  nomArret: string;
+  coordonnees: Coordonnees;
 }

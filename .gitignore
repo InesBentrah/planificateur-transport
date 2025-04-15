@@ -20,5 +20,5 @@ hydrogen_frondend/node_modules/
 /*.csv
 src/test/resources/*
 !src/test/resources/templates
-
+src/docs/*
 

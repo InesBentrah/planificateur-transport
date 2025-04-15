@@ -23,7 +23,7 @@ const Info = () => {
   }
 
   return (
-    <div>
+    <div className='flex justify-center items-center w-full h-full'>
       <h1>{info.name}</h1>
       <p>{info.description}</p>
       <p>Version: {info.version}</p>
