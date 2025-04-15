@@ -78,8 +78,6 @@ publish_jar:
   stage: release
   script:
     - mvn $MAVEN_CLI_OPTS deploy -DskipTests
-  only:
-    - main
   variables:
     MAVEN_CLI_OPTS: >-
       --batch-mode --errors --fail-at-end --show-version
