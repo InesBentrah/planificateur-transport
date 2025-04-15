@@ -1,5 +1,8 @@
 package fr.u_paris.gla.project;
 
+import java.awt.Desktop;
+import java.net.URI;
+
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -46,6 +49,8 @@ public class App {
                 if("--spring".equals(string)){
                     System.out.println("Spring Boot Application");
                     SpringApplication.run(App.class, args);
+
+                    openBrowser("http://localhost:8080");
                 }
                 if("--parcours".equals(string)){
                     System.out.println("Parcours Application");
@@ -91,6 +96,22 @@ public class App {
                     context.close();
                 }
             }
+        }
+    }
+
+    private static void openBrowser(String url) {
+        // Force le mode graphique pour ouvrir le navigateur
+        System.setProperty("java.awt.headless", "false");
+        try {
+            if (Desktop.isDesktopSupported()) {
+                Desktop.getDesktop().browse(new URI(url));
+            } else {
+                System.out.println("Desktop n'est pas supporté. Impossible d'ouvrir le navigateur.");
+                System.out.println("Veuillez ouvrir " + url + " dans votre navigateur.");
+            }
+        } catch (Exception e) {
+            System.err.println("Impossible d'ouvrir le navigateur : " + e.getMessage());
+            System.out.println("Veuillez ouvrir " + url + " dans votre navigateur.");
         }
     }
 }
