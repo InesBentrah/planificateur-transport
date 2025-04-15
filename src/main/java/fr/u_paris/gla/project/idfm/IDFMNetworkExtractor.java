@@ -102,6 +102,16 @@ public class IDFMNetworkExtractor {
         List<String[]> segments = provider.getSegments();
         List<String[]> scheduleSegments = provider.getScheduleSegments();
 
+        CSVStopSchedule schedule = new CSVStopSchedule("IDFM:C01377", "La Courneuve - 8 Mai 1945");
+        List<String[]> lines = schedule.createStopScheduleLines("IDFM:C01377", "La Courneuve - 8 Mai 1945");
+        for (String[] line : lines) {
+            System.out.println("Line: " + line[0]);
+            System.out.println("Bifurcation: " + line[1]);
+            System.out.println("Start Stop Name: " + line[2]);
+            System.out.println("Adjusted Time: " + line[3]);
+        }
+
+
         try {
             CSVTools.writeCSVToFile(outputFile, segments.stream());
         } catch (IOException e) {

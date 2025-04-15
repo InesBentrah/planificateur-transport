@@ -4,6 +4,7 @@ import fr.u_paris.gla.project.io.NetworkFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import lombok.Getter;
 import org.jgrapht.*;
 import org.jgrapht.alg.util.Pair;
 import org.jgrapht.graph.*;
@@ -13,11 +14,11 @@ import org.jgrapht.graph.*;
 public final class CSVScheduleProvider {
     private final Map<String, TraceEntry> traces;
     private final List<String[]> segments;
+    @Getter
     private final  Map<String,List<LineStartStop>> startStops;
     private final Map<String, List<String[]>> segmentsByLine;
     private final Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs;
     private final Map<String, List<Pair<String,String>>> startsendsByLine;
-
 
 
 
@@ -212,6 +213,7 @@ public final class CSVScheduleProvider {
             for (StopEntry stopEntry : startStops) {
                 list.add(new LineStartStop(
                         traceEntry.lname,
+                        traceEntry.id,
                         new HashSet<>(),
                         stopEntry.lname,
                         traceEntry.getType()
@@ -252,10 +254,10 @@ public final class CSVScheduleProvider {
     public List<String[]> writeStartStopsToCSV() {
         List<List<LineStartStop>> data_list = this.startStops.values().stream().toList();
         List<String[]> csvData = new ArrayList<>();
-        csvData.add(new String[]{"Line Name", "bifurcations","Start Stop Name", "Type"});
+        csvData.add(new String[]{"Line Name","Line ID", "bifurcations","Start Stop Name", "Type"});
         for (List<LineStartStop> data :data_list){
             data.forEach(stop ->
-                    csvData.add(new String[]{stop.getLineName(),stop.getBifurcations().toString(), stop.getStartStopName(), stop.getType()})
+                    csvData.add(new String[]{stop.getLineName(), stop.getLineId(),stop.getBifurcations().toString(), stop.getStartStopName(), stop.getType()})
             );
         }
         return csvData;

@@ -9,6 +9,7 @@ public class ScheduleDataProvider {
     private static ScheduleDataProvider singleton = null;
     private static List<String[]> segments = null;
     private static List<String[]> scheduleSegments = null;
+    private static Map<String,List<LineStartStop>> startStops = null;
 
     private ScheduleDataProvider(Map<String, TraceEntry> traces) {
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
@@ -18,6 +19,7 @@ public class ScheduleDataProvider {
 
         CSVScheduleProvider scheduleProvider = new CSVScheduleProvider(traces, segments);
         scheduleProvider.getbifurcation();
+        startStops = scheduleProvider.getStartStops();
         segments = scheduleProvider.updateStream();
         scheduleSegments = scheduleProvider.writeStartStopsToCSV();
     }
@@ -37,6 +39,10 @@ public class ScheduleDataProvider {
 
     public List<String[]> getSegments() {
         return segments;
+    }
+
+    public Map<String, List<LineStartStop>> getStartStops() {
+        return startStops;
     }
 
     public List<String[]> getScheduleSegments() {

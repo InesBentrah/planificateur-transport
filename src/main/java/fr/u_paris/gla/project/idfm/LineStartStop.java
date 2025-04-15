@@ -11,17 +11,22 @@ public class LineStartStop {
     private Set<List<Integer>> bifurcations;
     private  String startStopName;
     private  String type;
+    private  String LineId;
 
-    public LineStartStop(String lineName, Set<List<Integer>> bifurcations, String startStopName, String type) {
+    public LineStartStop(String lineName, String LineId, Set<List<Integer>> bifurcations, String startStopName, String type) {
         this.lineName = lineName;
         this.bifurcations = bifurcations;
         this.startStopName = startStopName;
         this.type = type;
+        this.LineId = LineId;
     }
 
     // Getters
     public String getLineName() {
         return lineName;
+    }
+    public String getLineId() {
+        return LineId;
     }
 
     public Set<List<Integer>> getBifurcations() {
