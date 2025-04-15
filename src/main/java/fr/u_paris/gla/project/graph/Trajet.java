@@ -1,13 +1,15 @@
 package fr.u_paris.gla.project.graph;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 
 @JsonSerialize(using = TrajetSerializer.class)
 public class Trajet{
     /* Le stop sera un objet stop et la chaine de cractère sera la ligne emprunté dans le stop */
-    protected LinkedHashMap<Stop, String> deroulement;
+    protected LinkedHashMap<Stop, Map<String, String>> deroulement;
 
     /* Valeur contenant la distance totale (en km) parcouru lors du trajet */
     protected double distance;
@@ -27,8 +29,11 @@ public class Trajet{
     /*
      *  Ajout d'un Stop et sa ligne à emprunter dans la liste du trajet
      */
-    protected void addTransport(Stop s, String ligne, double d) {
-        this.deroulement.put(s, ligne);
+    protected void addTransport(Stop s, String ligne, double d, String color) {
+        Map<String, String> info = new HashMap<>();
+        info.put("ligne", ligne);
+        info.put("color", color);
+        this.deroulement.put(s, info);
         this.distance += d;
     }
 

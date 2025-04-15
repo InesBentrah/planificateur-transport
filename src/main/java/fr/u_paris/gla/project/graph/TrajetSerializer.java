@@ -22,10 +22,12 @@ public class TrajetSerializer extends StdSerializer<Trajet> {
         gen.writeStartObject();
 
         gen.writeArrayFieldStart("deroulement");
-        for (Map.Entry<Stop, String> entry : trajet.deroulement.entrySet()) {
+        for (Map.Entry<Stop, Map<String, String>> entry : trajet.deroulement.entrySet()) {
             gen.writeStartObject();
             gen.writeObjectField("stop", entry.getKey());
-            gen.writeStringField("ligne", entry.getValue());
+            Map<String, String> transportInfo = entry.getValue();
+            gen.writeStringField("ligne", transportInfo.get("ligne"));
+            gen.writeStringField("color", transportInfo.get("color"));
             gen.writeEndObject();
         }
         gen.writeEndArray();

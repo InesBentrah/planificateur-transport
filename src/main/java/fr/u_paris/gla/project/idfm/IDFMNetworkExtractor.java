@@ -62,6 +62,9 @@ public class IDFMNetworkExtractor {
     /** Distance maximale en kilomètres pour associer un arrêt à une trace */
     private static final double QUARTER_KILOMETER = .25;
 
+    /** Index de la couleur de la ligne dans le CSV des traces */
+    private static final int IDFM_TRACE_COLOR_INDEX = 4;
+
     /**
      * Extrait les données du réseau IDFM.
      * Cette méthode :
@@ -193,7 +196,7 @@ public class IDFMNetworkExtractor {
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
         TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
         List<Path> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
-        
+        entry.setColor(line[IDFM_TRACE_COLOR_INDEX]);
         /*
         * La boucle suivante corrige le problème de la ligne suivante : entry.getPaths().addAll(buildPaths)
         * Cela est nécessaire car getPaths() renvoie une liste non modifiable.
