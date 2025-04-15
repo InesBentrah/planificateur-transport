@@ -78,7 +78,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
               <div className="flex flex-col items-center">
                 <div 
                   className="w-3 h-3 rounded-full"
-                  style={{backgroundColor: arret.color ? `#${arret.color}` : 'bg-primary'}}
+                  style={{backgroundColor: arret.color ? `#${arret.color}` : '#000'}}
                 ></div>
               </div>
               <div className="flex flex-col">
@@ -109,7 +109,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                   <div className="flex flex-col items-center">
                     <div 
                     className="w-3 h-3 rounded-full"
-                    style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : 'bg-primary'}}
+                    style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'}}
                     ></div>
                   </div>
                   <div className="flex flex-col">
@@ -126,7 +126,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                   <div className="flex flex-col items-center">
                     <div 
                       className="w-3 h-3 rounded-full"
-                      style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : 'bg-primary'}}
+                      style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : '#000'}}
                     ></div>
                   </div>
                   <div className="flex flex-col">
@@ -149,7 +149,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                   <div className="flex flex-col items-center">
                     <div 
                     className="w-3 h-3 rounded-full"
-                    style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : 'bg-primary'}}
+                    style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'}}
                   ></div>
                   </div>
                   <div className="flex-1">
@@ -200,7 +200,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                 <div className="flex flex-col items-center">
                   <div 
                     className="w-3 h-3 rounded-full"
-                    style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : 'bg-primary'}}
+                    style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : '#000'}}
                   ></div>
                 </div>
                 <div className="flex-1">
