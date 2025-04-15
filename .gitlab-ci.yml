@@ -89,7 +89,7 @@ publish_jar:
   variables:
     MAVEN_CLI_OPTS: >-
       --batch-mode --errors --fail-at-end --show-version
-      -DaltDeploymentRepository=gitlab-maven:$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/maven
+      -DaltDeploymentRepository=gitlab-maven::default::${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/maven
   when: manual
   allow_failure: true
   except:
