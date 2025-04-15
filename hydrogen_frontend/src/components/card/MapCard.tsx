@@ -16,6 +16,16 @@ import RoutingMachine from '@/lib/RoutingMachine';
 import { MapLocation } from '@/types/MapLocation';
 import { useSidebar } from '@/components/ui/sidebar';
 
+const franceBounds: LatLngBoundsExpression = [
+  [42.86724335803936, -5.115694769961799],  // Coin sud-ouest (lat, lng)
+  [50.889126785527864, 8.550363242396145]   // Coin nord-est (lat, lng)
+];
+
+const idfBounds: LatLngBoundsExpression = [
+  [48.46, 1.76],  // Coin sud-ouest (lat, lng)
+  [49.153, 3.16]   // Coin nord-est (lat, lng)
+];
+
 interface MapProps {
   center: LatLngExpression;
   zoom: number;
@@ -26,9 +36,6 @@ interface MapProps {
 // This component will update map settings when online status changes
 interface MapSettingsUpdaterProps {
   useOnlineTiles: boolean;
-  minZoomLevel: number;
-  maxZoomLevel: number;
-  idfBounds: LatLngBoundsExpression;
 }
 
 const MapResizeHandler: React.FC = () => {
@@ -63,7 +70,7 @@ const MapResizeHandler: React.FC = () => {
   return null;
 };
 
-const MapSettingsUpdater: React.FC<MapSettingsUpdaterProps> = ({ useOnlineTiles, minZoomLevel, maxZoomLevel, idfBounds }) => {
+const MapSettingsUpdater: React.FC<MapSettingsUpdaterProps> = ({useOnlineTiles}) => {
   const map = useMap();
   
   useEffect(() => {
@@ -71,14 +78,14 @@ const MapSettingsUpdater: React.FC<MapSettingsUpdaterProps> = ({ useOnlineTiles,
       // Remove restrictions for online mode
       map.setMinZoom(0);
       map.setMaxZoom(18);
-      map.setMaxBounds(undefined);
+      map.setMaxBounds(franceBounds);
     } else {
       // Apply restrictions for offline mode
-      map.setMinZoom(minZoomLevel);
-      map.setMaxZoom(maxZoomLevel);
+      map.setMinZoom(10);
+      map.setMaxZoom(15);
       map.setMaxBounds(idfBounds);
     }
-  }, [useOnlineTiles, map, minZoomLevel, maxZoomLevel, idfBounds]);
+  }, [useOnlineTiles, map]);
   
   return null;
 };
@@ -91,14 +98,6 @@ const MapCard: React.FC<MapProps> = ({
 }) => {
   const [defaultIcon, setDefaultIcon] = useState<Icon | null>(null);
   const [useOnlineTiles, setUseOnlineTiles] = useState<boolean>(false);
-
-  // Offline map constraints
-  const minZoomLevel = 10;
-  const maxZoomLevel = 15;
-  const idfBounds: LatLngBoundsExpression = [
-    [48.46, 1.76],  // Coin sud-ouest (lat, lng)
-    [49.153, 3.16]   // Coin nord-est (lat, lng)
-  ];
 
   useEffect(() => {
     const DefaultIcon = new Icon({
@@ -152,20 +151,11 @@ const MapCard: React.FC<MapProps> = ({
         zoomControl={false}
         style={{ height: '100%', width: '100%' }}
         className='z-0'
-        // Initial values - will be updated by MapSettingsUpdater
-        minZoom={useOnlineTiles ? 0 : minZoomLevel}
-        maxZoom={useOnlineTiles ? 18 : maxZoomLevel}
-        maxBoundsViscosity={useOnlineTiles ? undefined : 1.0}
       >
         {/* Custom component to handle map resizing when sidebar state changes */}
         <MapResizeHandler />
         {/* Custom component to update map settings when online status changes */}
-        <MapSettingsUpdater 
-          useOnlineTiles={useOnlineTiles}
-          minZoomLevel={minZoomLevel}
-          maxZoomLevel={maxZoomLevel}
-          idfBounds={idfBounds}
-        />
+        <MapSettingsUpdater useOnlineTiles={useOnlineTiles}/>
         
         <ZoomControl position="topright" />
         <TileLayer
