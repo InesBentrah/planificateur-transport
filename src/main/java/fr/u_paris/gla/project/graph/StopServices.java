@@ -1,15 +1,21 @@
 package fr.u_paris.gla.project.graph;
 
 import org.neo4j.graphdb.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
 
-import java.io.IOException;
 import java.util.*;
 
+@Component
+@Profile({"default", "database", "web"})
 public class StopServices {
-    private final GraphDatabaseService db;
-
-    public StopServices() throws IOException {
-        this.db = EmbeddedNeo4j.getInstance();
+    
+    private final EmbeddedNeo4j neo4j;
+    
+    @Autowired
+    public StopServices(EmbeddedNeo4j neo4j) {
+        this.neo4j = neo4j;
     }
 
     /**
@@ -22,7 +28,7 @@ public class StopServices {
         if(like == null || like.isEmpty()) return new HashSet<>();
         ArrayList<StopRep> possibleStopRep = new ArrayList<>();
 
-        try(Transaction tx = db.beginTx()){
+        try(Transaction tx = neo4j.getGraphDb().beginTx()){
             String req = "MATCH (s:Stop) WHERE toLower(s.name) CONTAINS toLower($searchTerm) WITH s LIMIT $limit MATCH (s)-[r:NEXT]->(nextStop) RETURN s, r";
             Map<String,Object> params = new HashMap<>();
             params.put("searchTerm", like);
@@ -64,7 +70,7 @@ public class StopServices {
      */
     public StopRep findClosestNode(double targetLat, double targetLon) {
         StopRep res = null;
-        try (Transaction tx = db.beginTx()) {
+        try (Transaction tx = neo4j.getGraphDb().beginTx()) {
             Node startNode = null;
 
             Result result = tx.execute("MATCH (n:Stop) RETURN n LIMIT 1");
@@ -148,7 +154,7 @@ public class StopServices {
     public List<StopRep> getSimilarStop (double radius, StopRep stop){
         List<StopRep> res = new ArrayList<>();
 
-        try(Transaction tx = db.beginTx()) {
+        try(Transaction tx = neo4j.getGraphDb().beginTx()) {
 
             Map<String, Object> params = Map.of(
                     "name", stop.lname,

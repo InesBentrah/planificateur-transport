@@ -8,7 +8,6 @@ import { MapLocation } from '@/types/MapLocation';
 import { WifiOff } from 'lucide-react';
 import { Etape } from '@/types/Etape';
 
-
 type Props = {
   arrets: Etape[];
 }
@@ -31,6 +30,7 @@ const Home = ({
     };
   }, []);
 
+const Home = () => {
   const mapCenter: LatLngExpression = [48.86, 2.33];
 
   return (
@@ -42,15 +42,6 @@ const Home = ({
           showRoute={true}
           arrets={arrets}
         />
-      )}
-      {!isOnline && (
-        <div className="flex flex-col items-center justify-center h-screen">
-          <WifiOff size={48} />
-          <p className="text-lg">
-            Vous êtes hors ligne, pour afficher la carte, veuillez vous
-            connecter à Internet.
-          </p>
-        </div>
       )}
     </div>
   );

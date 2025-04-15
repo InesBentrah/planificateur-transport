@@ -1,0 +1,14 @@
+# Fichier de configuration pour Git LFS
+
+# Pour les images
+*.png filter=lfs diff=lfs merge=lfs -text
+*.jpg filter=lfs diff=lfs merge=lfs -text
+*.jpeg filter=lfs diff=lfs merge=lfs -text
+*.gif filter=lfs diff=lfs merge=lfs -text
+*.webp filter=lfs diff=lfs merge=lfs -text
+
+# Pour les tuiles de la carte offline (redondant, mais pour la clarté)
+src/main/resources/static/tiles/**/*.png filter=lfs diff=lfs merge=lfs -text
+
+# Pour les JAR
+*.jar filter=lfs diff=lfs merge=lfs -text

@@ -1,15 +1,15 @@
 package fr.u_paris.gla.project.graph;
 
 import org.neo4j.graphdb.*;
-import org.neo4j.kernel.internal.GraphDatabaseAPI;
-
 import java.util.*;
-import java.io.File;
 import java.io.IOException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class Parcours {
+
+    private GraphDatabaseService graphDb;
+
     /* Map contenant les distances minimales pour chaques arrêts */
     private Map<Coordonnees, Double> distances = new HashMap<>();
     /* Map contenant le précedent du chemin calculé */
@@ -27,8 +27,9 @@ public class Parcours {
     //une fois arrivé à la fin du bloc try(tx){} la transaction est fermé
 
     public Parcours(GraphDatabaseService g){
+        this.graphDb = g;
 
-        try(Transaction tx = g.beginTx()){
+        try(Transaction tx = this.graphDb.beginTx()){
             ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
             /* Remplissage de stopMap avec touts les sommets existants et de distances avec la valeur maximum */
             while (stops.hasNext()) {
@@ -36,14 +37,14 @@ public class Parcours {
                 String name = (String) stop.getProperty("name");
                 Coordonnees c = new Coordonnees((double) stop.getProperty("lat"), (double) stop.getProperty("lon"));
                 Stop s = new Stop(name, c);
-                distances.put(c, Double.MAX_VALUE);
-                stopMap.put(c, s);
+                this.distances.put(c, Double.MAX_VALUE);
+                this.stopMap.put(c, s);
             }
         }
     }
 
     public void plusCourtChemin(Coordonnees startStop, Coordonnees endStop){
-        try (Transaction tx = EmbeddedNeo4j.getInstance().beginTx()) {
+        try (Transaction tx = this.graphDb.beginTx()) {
             /* Mise en place du début de l'algorithme */
             distances.put(startStop, 0.0);
             queue.add(startStop);
@@ -93,7 +94,7 @@ public class Parcours {
                         }
                     }
             }
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
@@ -131,12 +132,12 @@ public class Parcours {
         return res;
     }
 
-    public static void parcours() {
+    public void parcours() {
         Coordonnees c1 = new Coordonnees(49.033283246923645, 2.634610246629475);
         Coordonnees c2 = new Coordonnees(49.04813753798484, 2.5063301963915667);
 
         try{ 
-            GraphDatabaseService gds = EmbeddedNeo4j.getInstance();
+            GraphDatabaseService gds = this.graphDb;
             Parcours recherche = new Parcours(gds);
             recherche.plusCourtChemin(c1, c2);
             Trajet res = recherche.getTrajet(c1, c2);
