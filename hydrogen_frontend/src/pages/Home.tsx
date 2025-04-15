@@ -6,29 +6,25 @@ import { LatLngExpression } from 'leaflet';
 import { MapLocation } from '@/types/MapLocation';
 
 import { WifiOff } from 'lucide-react';
+import { Etape } from '@/types/Etape';
 
-const Home = () => {
+type Props = {
+  arrets: Etape[];
+}
+
+const Home = ({
+  arrets
+}: Props) => {
   const mapCenter: LatLngExpression = [48.86, 2.33];
-
-  const locations: MapLocation[] = [
-    {
-      id: 1,
-      position: [48.85837, 2.294481],
-      name: 'Tour Eiffel',
-      description: 'Tour Eiffel',
-    },
-  ];
 
   return (
     <div className="w-full h-full">
-      {(
         <MapCard
           center={mapCenter}
           zoom={14}
-          locations={locations}
           showRoute={true}
+          arrets={arrets}
         />
-      )}
     </div>
   );
 };

@@ -16,6 +16,8 @@ public class Parcours {
     private Map<Coordonnees, Coordonnees> previous = new HashMap<>();
     /* Lignes empruntés dans le chemin calculé */
     private Map<Coordonnees, String> lineMap = new HashMap<>();
+    /* Couleurs des lignes */
+    private Map<Coordonnees, String> lineColorMap = new HashMap<>();
     /* Plus efficace qu'une LinkedList */
     private PriorityQueue<Coordonnees> queue = new PriorityQueue<>(Comparator.comparingDouble(distances::get));
     /* Map de tout les sommets-Stop du graphe */
@@ -79,6 +81,7 @@ public class Parcours {
                         //ici c'est un objet -> une nouvelle reférence donc il ne le trouve pas dans la map / essayer avec un string composé des coordonnées du noeud
                         double weight = (double) rel.getProperty("distance");
                         String line = (String) rel.getProperty("line");
+                        String color = (String) rel.getProperty("color");
                         double newDist = distances.get(current) + weight;
 
                         /* Modification pour avoir le trajet le plus optimal possible */
@@ -86,6 +89,7 @@ public class Parcours {
                             distances.put(neighbor, newDist);
                             previous.put(neighbor, current);
                             lineMap.put(neighbor, line);
+                            lineColorMap.put(neighbor, color);
                             queue.add(neighbor);
                         }
                     }
@@ -112,16 +116,17 @@ public class Parcours {
             Stop stop = stopMap.get(tmp);
             Coordonnees prevStop = previous.get(tmp);
             String line = lineMap.get(tmp);
+            String color = lineColorMap.get(tmp);
             double dist = distances.get(tmp) - distances.get(prevStop);
             if (stop != null) {
-                res.addTransport(stop, line, dist);
+                res.addTransport(stop, line, dist, color);
             }
             tmp = prevStop;
         }
 
         Stop start = stopMap.get(startStop);
         if (start != null) {
-            res.addTransport(start, lineMap.get(startStop), 0);
+            res.addTransport(start, lineMap.get(startStop), 0, lineColorMap.get(startStop));
         }
         clearMaps();
         return res;

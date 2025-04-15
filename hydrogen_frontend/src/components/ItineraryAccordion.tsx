@@ -76,7 +76,10 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
           return (
             <div key={`single-${groupIndex}`} className="flex items-start gap-2 py-2 relative z-10">
               <div className="flex flex-col items-center">
-                <div className="w-3 h-3 rounded-full bg-primary"></div>
+                <div 
+                  className="w-3 h-3 rounded-full"
+                  style={{backgroundColor: arret.color ? `#${arret.color}` : '#000'}}
+                ></div>
               </div>
               <div className="flex flex-col">
                 <span className="font-medium">{arret.stop.nomArret}</span>
@@ -104,7 +107,10 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                 {/* First stop */}
                 <div className="flex items-start gap-2 py-2 relative z-10">
                   <div className="flex flex-col items-center">
-                    <div className="w-3 h-3 rounded-full bg-primary"></div>
+                    <div 
+                    className="w-3 h-3 rounded-full"
+                    style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'}}
+                    ></div>
                   </div>
                   <div className="flex flex-col">
                     <span className="font-medium">{firstStop.stop.nomArret}</span>
@@ -118,7 +124,10 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                 {/* Last stop */}
                 <div className="flex items-start gap-2 py-2 relative z-10">
                   <div className="flex flex-col items-center">
-                    <div className="w-3 h-3 rounded-full bg-primary"></div>
+                    <div 
+                      className="w-3 h-3 rounded-full"
+                      style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : '#000'}}
+                    ></div>
                   </div>
                   <div className="flex flex-col">
                     <span className="font-medium">{lastStop.stop.nomArret}</span>
@@ -138,7 +147,10 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
               <AccordionItem value={`item-${groupIndex}`} className="border-0">
                 <div className="flex items-start gap-2 relative z-10">
                   <div className="flex flex-col items-center">
-                    <div className="w-3 h-3 rounded-full bg-primary"></div>
+                    <div 
+                    className="w-3 h-3 rounded-full"
+                    style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'}}
+                  ></div>
                   </div>
                   <div className="flex-1">
                     <AccordionTrigger className="py-2 hover:no-underline">
@@ -186,7 +198,10 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
               {/* Last stop of the group */}
               <div className="flex items-start gap-2 relative z-10">
                 <div className="flex flex-col items-center">
-                  <div className="w-3 h-3 rounded-full bg-primary"></div>
+                  <div 
+                    className="w-3 h-3 rounded-full"
+                    style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : '#000'}}
+                  ></div>
                 </div>
                 <div className="flex-1">
                   <div className="py-2">

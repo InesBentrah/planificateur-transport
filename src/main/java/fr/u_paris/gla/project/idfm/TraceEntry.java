@@ -11,6 +11,10 @@ import java.util.List;
 public final class TraceEntry {
     /** Nom de la ligne de transport */
     public final String lname;
+
+    /** Couleur de la ligne */
+    public String color;
+
     /** Liste des chemins possibles */
     private final List<Path> paths = new ArrayList<>();
 
@@ -39,5 +43,14 @@ public final class TraceEntry {
      */
     public void addPath(Path path) {
         paths.add(path);
+    }
+
+    /**
+     * Ajoute la couleur de la ligne.
+     *
+     * @param color La couleur de la ligne en hexadécimal
+     */
+    public void setColor(String color) {
+        this.color = color;
     }
 }

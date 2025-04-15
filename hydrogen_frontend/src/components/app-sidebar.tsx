@@ -24,6 +24,7 @@ import IntineraryCard from './card/ItineraryCard';
 import { ChevronUp } from 'lucide-react';
 import { StopRep } from '@/types/StopRep';
 import { Etape } from '@/types/Etape';
+import { LineColor } from '@/types/LineColor';
 
 type Props = Readonly<{
   position: StopRep | null;
@@ -37,7 +38,7 @@ type Props = Readonly<{
   arrets: Etape[];
   distanceTotale: number;
   dureeEstimee: number;
-  lignesUtilisees: string[];
+  lignesUtilisees: LineColor[];
 }>;
 
 export function AppSidebar({

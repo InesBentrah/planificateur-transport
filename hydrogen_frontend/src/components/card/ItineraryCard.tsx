@@ -4,6 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import { Clock, Route, Bus } from 'lucide-react';
 import { Etape } from '@/types/Etape';
 import ItineraryAccordion from '@/components/ItineraryAccordion';
+import { LineColor } from '@/types/LineColor';
 
 interface IntineraryCardProps {
   loading: boolean;
@@ -11,7 +12,7 @@ interface IntineraryCardProps {
   arrets: Etape[];
   distanceTotale: number;
   dureeEstimee: number;
-  lignesUtilisees: string[];
+  lignesUtilisees: LineColor[];
 }
 
 const IntineraryCard: React.FC<IntineraryCardProps> = ({
@@ -75,10 +76,13 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
               {lignesUtilisees.map((ligne, index) => (
                 <div 
                   key={index} 
-                  className="flex items-center gap-1 bg-primary/10 text-primary rounded-full px-3 py-1"
+                  className="flex items-center gap-1 text-primary rounded-full px-3 py-1"
+                  style={{
+                    backgroundColor: `#${ligne.color}`
+                  }}
                 >
                   <Bus size={14} />
-                  <span className="text-sm">{ligne}</span>
+                  <span className="text-sm">{ligne.ligne}</span>
                 </div>
               ))}
             </div>

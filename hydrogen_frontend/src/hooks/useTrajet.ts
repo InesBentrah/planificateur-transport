@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StopRep } from '@/types/StopRep';
 import { Etape } from '@/types/Etape';
+import { LineColor } from '@/types/LineColor';
 
 interface DeroulementResponse {
   deroulement: Etape[];
@@ -17,20 +18,12 @@ const useTrajet = () => {
   const [arrets, setArrets] = useState<Etape[]>([]);
   const [distanceTotale, setDistanceTotale] = useState<number>(0);
   const [dureeEstimee, setDureeEstimee] = useState<number>(0);
-  const [lignesUtilisees, setLignesUtilisees] = useState<string[]>([]);
+  const [lignesUtilisees, setLignesUtilisees] = useState<LineColor[]>([]);
 
   // Fonction pour récupérer l'itinéraire
   const fetchItineraire = async (position: StopRep, destination: StopRep) => {
     try {
       setLoading(true);
-
-      // Fausses données pour le développement
-      // const postData = {
-      //   startLat: 49.033283246923645,
-      //   startLon: 2.634610246629475,
-      //   endLat: 49.04813753798484,
-      //   endLon: 2.5063301963915667,
-      // };
   
       // Données à envoyer dans la requête POST
       const postData = {
@@ -68,11 +61,17 @@ const useTrajet = () => {
       // Durée estimée
       setDureeEstimee(jsonData.duree);
   
-      // Extraction des lignes utilisées (sans doublons et sans valeurs null)
-      const lignes = jsonData.deroulement
-        .map((etape) => etape.ligne)
-        .filter((ligne): ligne is string => ligne !== null);
-      setLignesUtilisees([...new Set(lignes)]);
+      // Extraction des lignes utilisées avec leur couleur (sans doublons et sans valeurs null)
+      const lignesSansDoublons = jsonData.deroulement.reduce((acc, current) => {
+        if (!current.ligne) return acc;
+        const existeDeja = acc.some((item) => 
+          item.ligne === current.ligne && item.color === current.color
+        );
+        if (!existeDeja) acc.push({ligne: current.ligne, color: current.color});
+        return acc;
+      }, [] as { ligne: string | null; color: string | null }[]);
+      
+      setLignesUtilisees(lignesSansDoublons);
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Une erreur inconnue est survenue'));
     } finally {
