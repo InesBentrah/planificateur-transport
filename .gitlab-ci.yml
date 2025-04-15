@@ -31,7 +31,7 @@ build_react:
   artifacts:
     paths:
       - hydrogen_frontend/dist
-    expire_in: 1 hour
+    expire_in: 1 week
   except:
     - tags
 
@@ -90,10 +90,16 @@ publish_jar:
     MAVEN_CLI_OPTS: >-
       --batch-mode --errors --fail-at-end --show-version
       -DaltDeploymentRepository=gitlab-maven::default::${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/maven
-  when: manual
   allow_failure: true
-  except:
-    - tags
+  rules:
+    - if: '$CI_COMMIT_TAG'
+      when: never  # Skip this job for tags
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never  # Skip for merge requests
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+      when: always  # Automatically release on push to main
+    - when: manual  # Manual release for other branches
+
 
 publish:
   stage: publish
