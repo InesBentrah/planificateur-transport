@@ -28,6 +28,10 @@ build_react:
     - echo "Building the React app..."
     - npm --prefix ./hydrogen_frontend install
     - npm run build --prefix ./hydrogen_frontend
+  artifacts:
+    paths:
+      - hydrogen_frontend/dist
+    expire_in: 1 hour
   except:
     - tags
 
@@ -76,6 +80,9 @@ execute:
 
 publish_jar:
   stage: release
+  needs: [build_react]
+  dependencies:
+    - build_react
   script:
     - mvn $MAVEN_CLI_OPTS deploy -DskipTests
   variables:
@@ -87,21 +94,8 @@ publish_jar:
     - export MAVEN_OPTS="$MAVEN_OPTS -s $CI_PROJECT_DIR/settings.xml"
   when: manual
   allow_failure: true
-
-# Release the JAR file on push to the current branch
-trigger_release:
-  stage: release
-  trigger:
-    include: .release-pipeline.yml
-  allow_failure: true
-  rules:
-    - if: '$CI_COMMIT_TAG'
-      when: never  # Skip this job for tags
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-      when: never  # Skip for merge requests
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
-      when: always  # Automatically release on push to main
-    - when: manual  # Manual release for other branches
+  except:
+    - tags
 
 publish:
   stage: publish
