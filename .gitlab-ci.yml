@@ -73,6 +73,23 @@ execute:
   except:
     - tags
 
+
+publish_jar:
+  stage: release
+  script:
+    - mvn $MAVEN_CLI_OPTS deploy -DskipTests
+  only:
+    - main
+  variables:
+    MAVEN_CLI_OPTS: >-
+      --batch-mode --errors --fail-at-end --show-version
+      -DaltDeploymentRepository=gitlab-maven:$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/maven
+  before_script:
+    - echo "<settings><servers><server><id>gitlab-maven</id><username>gitlab-ci-token</username><password>$CI_JOB_TOKEN</password></server></servers></settings>" > $CI_PROJECT_DIR/settings.xml
+    - export MAVEN_OPTS="$MAVEN_OPTS -s $CI_PROJECT_DIR/settings.xml"
+  when: manual
+  allow_failure: true
+
 # Release the JAR file on push to the current branch
 trigger_release:
   stage: release
