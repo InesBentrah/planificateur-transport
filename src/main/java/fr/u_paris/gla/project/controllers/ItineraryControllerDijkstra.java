@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
  * Contrôleur pour gérer les requêtes API liées aux itinéraires.
  */
 @RestController
-@RequestMapping("/api/itineraries")
+@RequestMapping("/api/itineraries/djk")
 @Profile({"default"})
 public class ItineraryControllerDijkstra {
 

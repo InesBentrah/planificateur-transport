@@ -34,7 +34,7 @@ const useTrajet = () => {
       };
   
       // URL de l'API
-      const url = '/api/itineraries';
+      const url = '/api/itineraries/astar';
   
       // Requête POST
       const response = await fetch(url, {
