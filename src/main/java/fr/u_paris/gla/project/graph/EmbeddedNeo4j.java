@@ -6,9 +6,12 @@ import static org.neo4j.configuration.GraphDatabaseSettings.DEFAULT_DATABASE_NAM
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import fr.u_paris.gla.project.utils.GPS;
 import org.neo4j.configuration.connectors.BoltConnector;
 import org.neo4j.configuration.helpers.SocketAddress;
 import org.neo4j.dbms.api.DatabaseManagementService;
@@ -58,11 +61,11 @@ public final class EmbeddedNeo4j {
         //test de la fonction qui retourne l'arrêt le plus proche
         //48.81030740528015, 2.206125255766135
         //System.out.println(test.findClosestNode(48.81030740528015, 2.206125255766135));
-        System.out.println("test debut");
+        //System.out.println("test debut");
 
-        test.getSimilarStop(350.0,new StopRep("Châtelet",2.3457609541847755,48.85922471342816));
+        //test.getSimilarStop(350.0,new StopRep("Châtelet",2.3457609541847755,48.85922471342816));
 
-        System.out.println("test passé");
+        //System.out.println("test passé");
 
         //uniquement pour visualiser la bd
         while (true) {
@@ -106,11 +109,14 @@ public final class EmbeddedNeo4j {
         registerShutdownHook(managementService);
 
         if(!db) {
-            try (Transaction tx = graphDb.beginTx()) {
-                loadDataFromCSV(EXTRACTED_FILE_NAME, tx);
-                tx.commit();
-                System.out.println("fin de la création de la bd");
-            }
+            creategraphfromCSV();
+            addLocation();
+            addIndex();
+            createWalkRelationships();
+            System.out.println("fin de la création de la bd");
+        }
+        else {
+            System.out.println("pas de création de la bd");
         }
     }
 
@@ -152,7 +158,111 @@ public final class EmbeddedNeo4j {
             throw new RuntimeException(e);
         }
 
+        System.out.println("finished reading csv to create graph");
 
+    }
+
+    /**
+     * Création du graphe, première étape avec sa propre transaction
+     */
+    private void creategraphfromCSV(){
+        try (Transaction tx = graphDb.beginTx()) {
+            loadDataFromCSV(EXTRACTED_FILE_NAME, tx);
+            tx.commit();
+        } catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * Fonction qui ajoute la propriété location aux noeuds
+     */
+    private void addLocation(){
+        try (Transaction tx = graphDb.beginTx()) {
+            String query = " MATCH (s:Stop) WHERE s.lat IS NOT NULL AND s.lon IS NOT NULL SET s.location = point({latitude: s.lat, longitude: s.lon})";
+            tx.execute(query);
+            tx.commit();
+            System.out.println("finished adding location");
+        }
+    }
+
+    /**
+     * Fonction qui ajoute des indexs aux noeuds sur la propriété location
+     */
+    private void addIndex(){
+        try (Transaction tx = graphDb.beginTx()) {
+            String indexQuery = "CREATE INDEX FOR (s:Stop) ON (s.location)";
+            tx.execute(indexQuery);
+            tx.commit();
+        }
+
+        System.out.println("finished adding index");
+    }
+
+    /**
+     * Créer la relation "WALK" entre les noeuds à moins de 500m les uns des autres
+     */
+    public void createWalkRelationships() {
+        double tileSize = 0.005; // environ 500 m
+        double maxDistance = 500; // en m
+
+        try (Transaction tx = EmbeddedNeo4j.getInstance().beginTx()) {
+            // récuperation de tous les stops
+            ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
+            Map<String, List<Node>> grid = new HashMap<>();
+
+            while (stops.hasNext()) {
+                Node stop = stops.next();
+                double lat = (double) stop.getProperty("lat");
+                double lon = (double) stop.getProperty("lon");
+
+                int latIndex = (int) (lat / tileSize);
+                int lonIndex = (int) (lon / tileSize);
+                String key = latIndex + "_" + lonIndex;
+
+                grid.computeIfAbsent(key, k -> new ArrayList<>()).add(stop);
+            }
+
+            //pour chaque noeuds et ses voisins, créer des relations WALK
+            for (Map.Entry<String, List<Node>> entry : grid.entrySet()) {
+                String[] parts = entry.getKey().split("_");
+                int latIndex = Integer.parseInt(parts[0]);
+                int lonIndex = Integer.parseInt(parts[1]);
+
+                for (int i = -1; i <= 1; i++) {
+                    for (int j = -1; j <= 1; j++) {
+                        String neighborKey = (latIndex + i) + "_" + (lonIndex + j);
+                        List<Node> neighbors = grid.get(neighborKey);
+                        if (neighbors == null) continue;
+
+                        for (Node stop1 : entry.getValue()) {
+                            for (Node stop2 : neighbors) {
+                                if (stop1.equals(stop2)) continue;
+
+                                String id1 = (double)stop1.getProperty("lat")+""+(double) stop1.getProperty("lon"); //index unique
+                                String id2 = (double)stop2.getProperty("lat")+""+(double) stop2.getProperty("lon");
+                                if (id1.compareTo(id2) >=0 ) continue; // éviter les doublons et relations inverses
+
+                                double dist = GPS.distance(
+                                        (double) stop1.getProperty("lat"), (double) stop1.getProperty("lon"),
+                                        (double) stop2.getProperty("lat"), (double) stop2.getProperty("lon")
+                                )*1000; //convertion en m
+
+                                if (dist < maxDistance) {
+                                    Relationship rel = stop1.createRelationshipTo(stop2, RelationshipType.withName("WALK"));
+                                    rel.setProperty("distance", dist/1000); //reconversion en km
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            tx.commit();
+            System.out.println("fin de création des relations walk");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     /**
