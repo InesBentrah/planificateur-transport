@@ -61,23 +61,34 @@ public class Parcours_A_Star {
                     return;
                 }
 
-                for (Relationship rel : currentNode.getRelationships(RelationshipType.withName("NEXT"))) {
-                    Node neighborNode = rel.getOtherNode(currentNode);
-                    Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
+                for (Relationship rel : currentNode.getRelationships()) {//recup tt les relations
+                        Node neighborNode = rel.getOtherNode(currentNode);
+                        Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
 
-                    double weight = (double) rel.getProperty("distance");
-                    String line = (String) rel.getProperty("line");
-                    String color = (String) rel.getProperty("color");
+                        double weight = (double) rel.getProperty("distance");
 
-                    double newDist = distances.get(current) + weight;
+                        double newDist = distances.get(current) + weight;
 
-                    if (newDist < distances.getOrDefault(neighbor, Double.MAX_VALUE)) {
-                        distances.put(neighbor, newDist);
-                        previous.put(neighbor, current);
-                        lineMap.put(neighbor, line);
-                        lineColorMap.put(neighbor, color);
-                        queue.add(neighbor);
-                    }
+                        if (newDist < distances.getOrDefault(neighbor, Double.MAX_VALUE)) {
+                            if(rel.isType(EmbeddedNeo4j.RelTypes.NEXT)) { //si next
+
+                                String line = (String) rel.getProperty("line");
+                                String color = (String) rel.getProperty("color");
+
+                                distances.put(neighbor, newDist);
+                                previous.put(neighbor, current);
+                                lineMap.put(neighbor, line);
+                                lineColorMap.put(neighbor, color);
+                                queue.add(neighbor);
+                            }
+                            else{//si walk -> possible de calculer le temps que ça prendrais avec gps.distanceinminute
+                                distances.put(neighbor, newDist);
+                                previous.put(neighbor, current);
+                                lineMap.put(neighbor, "walking");
+                                lineColorMap.put(neighbor, "C1D95C");
+                                queue.add(neighbor);
+                        }
+                }
                 }
             }
         } catch (Exception e) {
@@ -126,8 +137,8 @@ public class Parcours_A_Star {
     }
 
     public void parcours() {
-        Coordonnees c1 = new Coordonnees(49.033283246923645, 2.634610246629475);
-        Coordonnees c2 = new Coordonnees(49.04813753798484, 2.5063301963915667);
+        Coordonnees c1 = new Coordonnees(48.830006377536904, 2.3764237443204546); //48.829925765928905 2.376487371168301
+        Coordonnees c2 = new Coordonnees(48.77532646395088, 2.354991210566311);
 
         try {
             Parcours_A_Star recherche = new Parcours_A_Star(this.graphDb);
