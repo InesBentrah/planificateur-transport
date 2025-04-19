@@ -2,7 +2,7 @@ package fr.u_paris.gla.project.controllers;
 
 import fr.u_paris.gla.project.graph.Coordonnees;
 import fr.u_paris.gla.project.graph.EmbeddedNeo4j;
-import fr.u_paris.gla.project.graph.Parcours;
+import fr.u_paris.gla.project.graph.Parcours_Dijkstra;
 import fr.u_paris.gla.project.graph.Trajet;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
@@ -18,19 +18,19 @@ import org.springframework.web.bind.annotation.*;
  * Contrôleur pour gérer les requêtes API liées aux itinéraires.
  */
 @RestController
-@RequestMapping("/api/itineraries")
+@RequestMapping("/api/itineraries/djk")
 @Profile({"default"})
-public class ItineraryController {
+public class ItineraryControllerDijkstra {
 
     @Autowired
     private EmbeddedNeo4j embeddedNeo4j;
 
-    private Parcours recherche;
+    private Parcours_Dijkstra recherche;
 
     @PostConstruct
     public void init() {
         GraphDatabaseService gds = embeddedNeo4j.getGraphDb();
-        this.recherche = new Parcours(gds);
+        this.recherche = new Parcours_Dijkstra(gds);
     }
 
     /**

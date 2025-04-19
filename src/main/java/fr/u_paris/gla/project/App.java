@@ -6,7 +6,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import fr.u_paris.gla.project.graph.EmbeddedNeo4j;
-import fr.u_paris.gla.project.graph.Parcours;
+import fr.u_paris.gla.project.graph.Parcours_Dijkstra;
+import fr.u_paris.gla.project.graph.Parcours_A_Star;
 import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 
 
@@ -47,7 +48,7 @@ public class App {
                     System.out.println("Spring Boot Application");
                     SpringApplication.run(App.class, args);
                 }
-                if("--parcours".equals(string)){
+                if("--parcours-djk".equals(string)){
                     System.out.println("Parcours Application");
                     SpringApplication app = new SpringApplication(App.class);
                     // Désactive le démarrage du serveur web
@@ -55,7 +56,19 @@ public class App {
                     app.setAdditionalProfiles("database");
                     ConfigurableApplicationContext context = app.run(args);
                     EmbeddedNeo4j embeddedNeo4j = context.getBean(EmbeddedNeo4j.class);
-                    Parcours recherche = new Parcours(embeddedNeo4j.getGraphDb());
+                    Parcours_Dijkstra recherche = new Parcours_Dijkstra(embeddedNeo4j.getGraphDb());
+                    recherche.parcours();
+                    context.close();
+                }
+                if("--parcours-a-star".equals(string)){
+                    System.out.println("Parcours Application");
+                    SpringApplication app = new SpringApplication(App.class);
+                    // Désactive le démarrage du serveur web
+                    app.setWebApplicationType(WebApplicationType.NONE);
+                    app.setAdditionalProfiles("database");
+                    ConfigurableApplicationContext context = app.run(args);
+                    EmbeddedNeo4j embeddedNeo4j = context.getBean(EmbeddedNeo4j.class);
+                    Parcours_A_Star recherche = new Parcours_A_Star(embeddedNeo4j.getGraphDb());
                     recherche.parcours();
                     context.close();
                 }

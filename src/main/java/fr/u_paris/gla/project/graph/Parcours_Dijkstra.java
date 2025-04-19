@@ -6,7 +6,7 @@ import java.io.IOException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-public class Parcours {
+public class Parcours_Dijkstra {
 
     private GraphDatabaseService graphDb;
 
@@ -22,11 +22,8 @@ public class Parcours {
     private PriorityQueue<Coordonnees> queue = new PriorityQueue<>(Comparator.comparingDouble(distances::get));
     /* Map de tout les sommets-Stop du graphe */
     private Map<Coordonnees, Stop> stopMap = new HashMap<>();
-    /* Transaction permettant de faire créer une session de manipulation de la base de données */
-    //private final Transaction tx; //tu ne peux pas avoir une transaction commune pour tt la classe c'est une nouvelle transaction à chaque fois que tu fais qqch sur la bd
-    //une fois arrivé à la fin du bloc try(tx){} la transaction est fermé
 
-    public Parcours(GraphDatabaseService g){
+    public Parcours_Dijkstra(GraphDatabaseService g){
         this.graphDb = g;
 
         try(Transaction tx = this.graphDb.beginTx()){
@@ -71,8 +68,8 @@ public class Parcours {
                     return;
                 }
 
-                System.out.println(currentNode.getProperty("lat"));
-                System.out.println(currentNode.getProperty("lon"));
+                //System.out.println(currentNode.getProperty("lat"));
+                //System.out.println(currentNode.getProperty("lon"));
 
                     /* Récupération des informations de liaison entre deux noeuds */
                     for (Relationship rel : currentNode.getRelationships(RelationshipType.withName("NEXT"))) {
@@ -138,7 +135,7 @@ public class Parcours {
 
         try{ 
             GraphDatabaseService gds = this.graphDb;
-            Parcours recherche = new Parcours(gds);
+            Parcours_Dijkstra recherche = new Parcours_Dijkstra(gds);
             recherche.plusCourtChemin(c1, c2);
             Trajet res = recherche.getTrajet(c1, c2);
 
