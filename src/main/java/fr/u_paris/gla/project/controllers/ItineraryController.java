@@ -22,10 +22,13 @@ import org.springframework.web.bind.annotation.*;
 @Profile({"default"})
 public class ItineraryController {
 
-    @Autowired
-    private EmbeddedNeo4j embeddedNeo4j;
-
+    private final EmbeddedNeo4j embeddedNeo4j;
     private Parcours recherche;
+
+    @Autowired
+    public ItineraryController(EmbeddedNeo4j embeddedNeo4j) {
+        this.embeddedNeo4j = embeddedNeo4j;
+    }
 
     @PostConstruct
     public void init() {

@@ -1,9 +1,11 @@
 package fr.u_paris.gla.project;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
-import org.springframework.core.env.Environment;
+
+import lombok.Getter;
+
+import org.springframework.beans.factory.annotation.Value;
 
 /**
  * Classe de configuration des propriétés de l'application.
@@ -12,12 +14,18 @@ import org.springframework.core.env.Environment;
  */
 @Configuration
 @PropertySource("classpath:application.properties")
+@Getter
 public class AppProperties {
 
-    @Autowired
-    private Environment env;
+    @Value("${app.name}")
+    private String appName;
 
-    public String getConfigValue(String configKey){
-        return env.getProperty(configKey);
-    }
+    @Value("${app.database.folder}")
+    private String databaseFolderName;
+
+    @Value("${app.csv.file}")
+    private String csvFileName;
+
+    @Value("${server.port}")
+    private int serverPort;
 }

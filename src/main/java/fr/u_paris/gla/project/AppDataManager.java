@@ -5,7 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -14,31 +13,29 @@ import lombok.Getter;
 @Component
 public final class AppDataManager {
 
-    @Getter
-    private Path appDataDirectory;
-    @Getter
-    private Path databaseDirectory;
-    /**
-     * Le fichier CSV utilisé pour l'extraction des données IDFM.
-     * Il est créé dans le répertoire de la base de données.
-     */
-    @Getter
-    private Path csvPath;
+    @Getter private Path appDataDirectory;
+    @Getter private Path databaseDirectory;
+    /** Le fichier CSV utilisé pour l'extraction des données IDFM. Il est créé dans le répertoire de la base de données. */
+    @Getter private Path csvPath;
     
-    @Value("${app.database.folder:graph-db}")
-    private String databaseFolderName;
+    private final AppProperties appProperties;
 
-    @Value("${app.csv.file:tmp.csv}")
-    private String csvFileName;
-    
     @Autowired
-    private AppProperties appProperties;
+    public AppDataManager(AppProperties appProperties) {
+        this.appProperties = appProperties;
+    }
 
+    /**
+     * On met toute la logique d'initialisation dans un bloc PostConstruct
+     * puisqu'elle dépend des valeurs injectées (avec les annotations Value ou Autowired).
+     * <p>
+     * Une fonction PostConstruct s'execute toujours après les Value et Autowired
+     */
     @PostConstruct
     public void init() {
         appDataDirectory = determineAppDataDirectory();
-        databaseDirectory = appDataDirectory.resolve(databaseFolderName);
-        csvPath = databaseDirectory.resolve(csvFileName);
+        databaseDirectory = appDataDirectory.resolve(this.appProperties.getDatabaseFolderName());
+        csvPath = databaseDirectory.resolve(this.appProperties.getCsvFileName());
 
         try {
             Files.createDirectories(databaseDirectory);
@@ -51,7 +48,7 @@ public final class AppDataManager {
      * Returns an appropriate application data directory based on OS
      */
     private Path determineAppDataDirectory() {
-        String appName = appProperties.getConfigValue("app.name");
+        String appName = this.appProperties.getAppName();
         
         // Get OS-specific app data location
         Path appData;

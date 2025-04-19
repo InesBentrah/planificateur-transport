@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 
 @Component
-@Profile({"default", "database", "web"})
+@Profile({"default", "database"})
 public class StopServices {
     
     private final EmbeddedNeo4j neo4j;

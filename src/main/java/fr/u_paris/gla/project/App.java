@@ -6,6 +6,7 @@ import java.net.URI;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import fr.u_paris.gla.project.graph.EmbeddedNeo4j;
@@ -48,21 +49,35 @@ public class App {
                 }
                 if("--spring".equals(string)){
                     System.out.println("Spring Boot Application");
-                    SpringApplication.run(App.class, args);
+                    // Démarre l'application Spring Boot
+                    ConfigurableApplicationContext app = SpringApplication.run(App.class, args);
 
-                    openBrowser("http://localhost:8080");
+                    // Une fois que l'application est lancée et que toutes nos classes sont chargées
+                    // on peut récupérer le bean AppProperties pour accéder à ses propriétés
+                    // et faire ce qu'on veut avec. Par exemple, on peut récupérer le port du serveur
+                    // puis ouvrir le navigateur sur l'URL de l'application
+                    AppProperties appProperties = app.getBean(AppProperties.class);
+                    openBrowser("http://localhost:" + appProperties.getServerPort());
                 }
                 if("--parcours".equals(string)){
                     System.out.println("Parcours Application");
-                    SpringApplication app = new SpringApplication(App.class);
+                    ConfigurableApplicationContext app = new SpringApplicationBuilder(App.class)
                     // Désactive le démarrage du serveur web
-                    app.setWebApplicationType(WebApplicationType.NONE);
-                    app.setAdditionalProfiles("database");
-                    ConfigurableApplicationContext context = app.run(args);
-                    EmbeddedNeo4j embeddedNeo4j = context.getBean(EmbeddedNeo4j.class);
+                    .web(WebApplicationType.NONE)
+                    // Active le profile "database"
+                    .profiles("database")
+                    // Démarre l'application. Seuls les beans qui n'ont pas de profile ou qui ont le profile "database" seront chargés.
+                    .run(args);
+
+                    // Récupère le bean EmbeddedNeo4j
+                    EmbeddedNeo4j embeddedNeo4j = app.getBean(EmbeddedNeo4j.class);
+
+                    // à partir de là, on peut utiliser le bean embeddedNeo4j pour faire ce qu'on veut
                     Parcours recherche = new Parcours(embeddedNeo4j.getGraphDb());
                     recherche.parcours();
-                    context.close();
+
+                    // Ferme le contexte pour fermer proprement l'application et libérer les ressources
+                    app.close();
                 }
 
                 if("--c".equals(string)){
@@ -70,21 +85,19 @@ public class App {
                 }
                 if("--db".equals(string)){
                     System.out.println("Database Application");
-                    SpringApplication app = new SpringApplication(App.class);
-                    // Désactive le démarrage du serveur web
-                    app.setWebApplicationType(WebApplicationType.NONE);
-                    app.setAdditionalProfiles("database");
-                    app.run(args);
+                    new SpringApplicationBuilder(App.class)
+                    .web(WebApplicationType.NONE)
+                    .profiles("database")
+                    .run(args);
                     // On ne coupe pas le contexte ici, car on veut garder la base de données ouverte
                 }
                 if("--delete-db".equals(string)){
-                    SpringApplication app = new SpringApplication(App.class);
-                    // Désactive le démarrage du serveur web
-                    app.setWebApplicationType(WebApplicationType.NONE);
-                    app.setAdditionalProfiles("delete-database");
-                    ConfigurableApplicationContext context = app.run(args);
+                    ConfigurableApplicationContext app = new SpringApplicationBuilder(App.class)
+                    .web(WebApplicationType.NONE)
+                    .profiles("delete-database")
+                    .run(args);
 
-                    AppDataManager dataManager = context.getBean(AppDataManager.class);
+                    AppDataManager dataManager = app.getBean(AppDataManager.class);
                     boolean deleted = dataManager.deleteDatabase();
                     
                     if (deleted) {
@@ -93,13 +106,28 @@ public class App {
                         System.err.println("Failed to delete database directory.");
                     }
                     
-                    context.close();
+                    app.close();
                 }
             }
         }
     }
 
+    /**
+     * Ouvre le navigateur par défaut à l'URL spécifiée.
+     * Si le système ne supporte pas l'ouverture de l'URL, affiche un message pour l'indiquer.
+     * @param url L'URL à ouvrir dans le navigateur
+     */
     private static void openBrowser(String url) {
+        String os = System.getProperty("os.name").toLowerCase();
+
+        // Dans Docker, la fonction Desktop.isDesktopSupported() n'existe pas,
+        // donc on prévoit un message d'erreur si l'OS est Linux et que DISPLAY est null
+        if (os.contains("linux") && System.getenv("DISPLAY") == null) {
+            System.out.println("Le mode graphique n'est pas disponible. Impossible d'ouvrir le navigateur.");
+            System.out.println("Veuillez ouvrir " + url + " dans votre navigateur.");
+            return;
+        }
+
         // Force le mode graphique pour ouvrir le navigateur
         System.setProperty("java.awt.headless", "false");
         try {

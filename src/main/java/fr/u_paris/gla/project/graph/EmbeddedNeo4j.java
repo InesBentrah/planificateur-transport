@@ -42,8 +42,7 @@ public final class EmbeddedNeo4j {
     private DatabaseManagementService managementService;
 
     /** Gestionnaire de données de l'application, fournit les chemins des fichiers */
-    @Autowired
-    private AppDataManager appDataManager;
+    private final AppDataManager appDataManager;
 
     /** Types de relations utilisés dans le graphe */
     private enum RelTypes implements RelationshipType {
@@ -66,6 +65,28 @@ public final class EmbeddedNeo4j {
         }
     }
 
+    public void warmUp() {
+        try (Transaction tx = graphDb.beginTx()) {
+            // On éxecute une requête simple pour "warm up" la BDD, et ainsi ne pas avoir de délai lors de la première requête sur la BDD
+            System.out.println("Warming up database...");
+            tx.execute("MATCH (s:Stop) RETURN s LIMIT 1");
+            System.out.println("Database warmed up");
+        } catch (Exception e) {
+            System.err.println("Warm-up query failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Constructeur de la classe EmbeddedNeo4j.
+     * Initialise le gestionnaire de données de l'application.
+     * 
+     * @param appDataManager Gestionnaire de données de l'application
+     */
+    @Autowired
+    public EmbeddedNeo4j(AppDataManager appDataManager) {
+        this.appDataManager = appDataManager;
+    }
+
     /**
      * Initialise la base de données.
      * Extrait d'abord le fichier CSV si nécessaire, puis crée et remplit la base de données.
@@ -86,6 +107,7 @@ public final class EmbeddedNeo4j {
             
             // Initialize database
             createDb();
+            warmUp();
         } catch (IOException e) {
             throw new RuntimeException("Failed to initialize Neo4j database", e);
         }
