@@ -28,6 +28,7 @@ public final class CSVScheduleProvider {
         this.segments = segments;
         this.segmentsByLine = createSegmentsByLine();
         this.lineGraphs = createLineGraphs();
+        printWeightedGraph("IDFM:C00799");
         this.startStops = new HashMap<>();
         generateStartStops();
 
@@ -49,13 +50,19 @@ public final class CSVScheduleProvider {
         Map<String, Graph<String, DefaultWeightedEdge>> graphs = new HashMap<>();
 
         segmentsByLine.forEach((lineId, lineSegments) -> {
+
             // Create weighted graph
             Graph<String, DefaultWeightedEdge> lineGraph =
                     new DefaultDirectedWeightedGraph<>(DefaultWeightedEdge.class);
-
             lineSegments.stream()
                     .filter(segment -> segment.length > NetworkFormat.STOP_INDEX + 1)
                     .forEach(segment -> {
+//                        if(lineId.equals("IDFM:C00799")){
+//                            System.out.println("LineId: " + lineId +
+//                                    " segments: " + Arrays.toString(segment));
+//                        }
+
+
                         String startStop = segment[NetworkFormat.START_INDEX];
                         String endStop = segment[NetworkFormat.STOP_INDEX];
 
@@ -115,9 +122,11 @@ public final class CSVScheduleProvider {
         List<Integer> edgeWeights = new ArrayList<>();
         Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(LineID);
         if (graph == null) return edgeWeights;
+//        System.out.println(LineID + " " + path);
 
         // 2. Go through each stop in the path
         for (int i = 0; i < path.getStops().size(); i++) {
+
             String currentStop = path.getStops().get(i).lname;
 
             // 3. Get previous stop (if exists)
@@ -189,9 +198,6 @@ public final class CSVScheduleProvider {
                     }
                 }
             }
-//            if(traceEntry.id.equals("IDFM:C00015")){
-//                System.out.println("Full paths for line " + traceEntry.lname + ": " + fullPaths + "     "+ paths);
-//            }
             for (Path currentPath : fullPaths) {
                 if(!this.startsendsByLine.containsKey(traceEntry.id)){
                     this.startsendsByLine.put(traceEntry.id, new ArrayList<>());
@@ -201,6 +207,8 @@ public final class CSVScheduleProvider {
                     this.startsendsByLine.get(traceEntry.id).add(current_case);
                 }
             }
+            if(traceEntry.id.equals("IDFM:C00799") )
+                System.out.println("IDFM:C00799 " + traceEntry.lname + " " + traceEntry.id + " " + fullPaths);
 
 
             // Collect unique start stops
@@ -264,31 +272,31 @@ public final class CSVScheduleProvider {
     }
 
 
-//    public void printWeightedGraph(String lineName) {
-//        // Get the graph for the requested line
-//        Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(lineName);
-//        if (graph == null) {
-//            System.out.println("No graph found for line: " + lineName);
-//            return;
-//        }
-//
-//        System.out.println("\n--- Weighted Graph for Line " + lineName + " ---");
-//
-//        // Print all vertices
-//        System.out.println("Stops (" + graph.vertexSet().size() + "):");
-//        for (String stop : graph.vertexSet()) {
-//            System.out.println("- " + stop);
-//        }
-//
-//        // Print all edges with weights
-//        System.out.println("\nConnections (" + graph.edgeSet().size() + "):");
-//        for (DefaultWeightedEdge edge : graph.edgeSet()) {
-//            String from = graph.getEdgeSource(edge);
-//            String to = graph.getEdgeTarget(edge);
-//            double weight = graph.getEdgeWeight(edge);
-//            System.out.printf("%s -> %s (weight: %.0f)\n", from, to, weight);
-//        }
-//
-//        System.out.println("----------------------------\n");
-//    }
+    public void printWeightedGraph(String lineName) {
+        // Get the graph for the requested line
+        Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(lineName);
+        if (graph == null) {
+            System.out.println("No graph found for line: " + lineName);
+            return;
+        }
+
+        System.out.println("\n--- Weighted Graph for Line " + lineName + " ---");
+
+        // Print all vertices
+        System.out.println("Stops (" + graph.vertexSet().size() + "):");
+        for (String stop : graph.vertexSet()) {
+            System.out.println("- " + stop);
+        }
+
+        // Print all edges with weights
+        System.out.println("\nConnections (" + graph.edgeSet().size() + "):");
+        for (DefaultWeightedEdge edge : graph.edgeSet()) {
+            String from = graph.getEdgeSource(edge);
+            String to = graph.getEdgeTarget(edge);
+            double weight = graph.getEdgeWeight(edge);
+            System.out.printf("%s -> %s (weight: %.0f)\n", from, to, weight);
+        }
+
+        System.out.println("----------------------------\n");
+    }
 }

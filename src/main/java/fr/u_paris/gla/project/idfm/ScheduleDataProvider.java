@@ -1,5 +1,6 @@
 package fr.u_paris.gla.project.idfm;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -15,6 +16,12 @@ public class ScheduleDataProvider {
         Stream<String[]> stream = Stream.iterate(provider.next(),
                 t -> provider.hasNext(), t -> provider.next());
         segments = stream.toList();
+        for(String[] segment : segments) {
+            if (segment[8].equals("IDFM:C00799")) {
+                System.out.println("IDFM:C00799");
+                System.out.println(Arrays.toString(segment));
+            }
+        }
 
         CSVScheduleProvider scheduleProvider = new CSVScheduleProvider(traces, segments);
         scheduleProvider.getbifurcation();

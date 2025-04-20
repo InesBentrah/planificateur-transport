@@ -25,7 +25,7 @@ public final class CSVStreamProvider {
     private static final NumberFormat GPS_FORMATTER = NetworkFormat.getGPSFormatter();
     /** Formateur pour les minutes et secondes */
     private static final NumberFormat MINUTES_SECOND_FORMATTER = NumberFormat.getInstance(Locale.ENGLISH);
-    
+
     static {
         MINUTES_SECOND_FORMATTER.setMinimumIntegerDigits(2);
     }
@@ -34,7 +34,7 @@ public final class CSVStreamProvider {
     private static final int SECONDS_IN_MINUTES = 60;
     /** Nombre de secondes dans une heure */
     private static final long SECONDS_IN_HOURS = 3_600;
-    
+
     // Valeurs provisoires
     /** Vitesse maximale en km/h */
     private static final double MAX_SPEED = 5;
@@ -55,6 +55,8 @@ public final class CSVStreamProvider {
     /** Carte des segments par arrêt de départ */
     Map<StopEntry, Set<StopEntry>>    lineSegments        = new HashMap<>();
 
+    private Set<String> processedStops = new HashSet<>();
+
     /** Arrêt de départ du segment courant */
     private StopEntry start = null;
     /** Arrêt d'arrivée du segment courant */
@@ -67,7 +69,7 @@ public final class CSVStreamProvider {
 
     /**
      * Crée un nouveau fournisseur de flux CSV.
-     * 
+     *
      * @param traces L'itérateur sur les traces GPS à traiter
      */
     public CSVStreamProvider(Iterator<TraceEntry> traces) {
@@ -76,7 +78,7 @@ public final class CSVStreamProvider {
 
     /**
      * Vérifie si un prochain élément est disponible dans le flux.
-     * Cette méthode utilise un mécanisme de mise en cache pour éviter 
+     * Cette méthode utilise un mécanisme de mise en cache pour éviter
      * les calculs redondants.
      *
      * @return true si un prochain élément est disponible, false sinon
@@ -111,17 +113,33 @@ public final class CSVStreamProvider {
      * Passe au prochain segment non encore traité.
      * Met à jour les arrêts de départ et d'arrivée.
      */
+
     private void skipToNextNewSegment() {
         do {
             this.start = this.currentSegmentStart.next();
             this.lineSegments.putIfAbsent(this.start, new HashSet<>());
             this.end = this.currentSegmentEnd.next();
+
+            // Always track stops for graph construction
+            processedStops.add(this.start.lname);
+            processedStops.add(this.end.lname);
         } while (this.lineSegments.get(this.start).contains(this.end)
                 && this.currentSegmentEnd.hasNext());
-        if (!this.lineSegments.get(this.start).contains(this.end)) {
+
+        // Only process new segments OR if it's the last segment of the last path
+        boolean isLastSegment = !this.currentSegmentEnd.hasNext()
+                && !this.currentPath.hasNext()
+                && !this.currentTrace.hasNext();
+
+        if (!this.lineSegments.get(this.start).contains(this.end) || isLastSegment) {
             this.lineSegments.get(this.start).add(this.end);
             this.onNext = true;
             this.hasNext = true;
+        } else {
+            this.onNext = false;
+            this.hasNext = this.currentSegmentEnd.hasNext()
+                    || this.currentPath.hasNext()
+                    || this.currentTrace.hasNext();
         }
     }
 

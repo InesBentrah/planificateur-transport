@@ -4,7 +4,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 
-public class CSVStopSchedule {
+public class StopsScheduleGen {
 
     private static final int SUBWAY_TIME = 6;
     private static final int TRAM_TIME = 8;
@@ -13,7 +13,7 @@ public class CSVStopSchedule {
     private static final int BUS_NIGHT_TIME = 20;
     private final Map<String, List<LineStartStop>> startStops;
 
-    public CSVStopSchedule() {
+    public StopsScheduleGen() {
         ScheduleDataProvider provider = ScheduleDataProvider.getInstance();
         this.startStops = provider.getStartStops();
     }

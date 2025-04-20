@@ -11,8 +11,6 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -100,7 +98,7 @@ public class IDFMNetworkExtractor {
         ScheduleDataProvider provider = ScheduleDataProvider.getInstance();
 
         List<String[]> segments = provider.getSegments();
-        CSVStopSchedule schedule = new CSVStopSchedule();
+        StopsScheduleGen schedule = new StopsScheduleGen();
         List<String[]> lines = schedule.createStopScheduleLines();
 
         try {
