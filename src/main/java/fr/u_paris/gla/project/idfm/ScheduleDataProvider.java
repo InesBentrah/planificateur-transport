@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 public class ScheduleDataProvider {
     private static ScheduleDataProvider singleton = null;
     private static List<String[]> segments = null;
-    private static List<String[]> scheduleSegments = null;
     private static Map<String,List<LineStartStop>> startStops = null;
 
     private ScheduleDataProvider(Map<String, TraceEntry> traces) {
@@ -21,7 +20,6 @@ public class ScheduleDataProvider {
         scheduleProvider.getbifurcation();
         startStops = scheduleProvider.getStartStops();
         segments = scheduleProvider.updateStream();
-        scheduleSegments = scheduleProvider.writeStartStopsToCSV();
     }
 
     public static void initialize(Map<String, TraceEntry> traces) {
@@ -45,7 +43,4 @@ public class ScheduleDataProvider {
         return startStops;
     }
 
-    public List<String[]> getScheduleSegments() {
-        return scheduleSegments;
-    }
 }

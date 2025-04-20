@@ -76,7 +76,7 @@ public class IDFMNetworkExtractor {
      * 
      * @param outputFile Le chemin du fichier de sortie où écrire les données
      */
-    public static void extract(String outputFile, String terminusFile) {
+    public static void extract(String outputFile, String scheduleMakerCSV) {
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
             CSVTools.readCSVFromURL(TRACE_FILE_URL,
@@ -100,17 +100,8 @@ public class IDFMNetworkExtractor {
         ScheduleDataProvider provider = ScheduleDataProvider.getInstance();
 
         List<String[]> segments = provider.getSegments();
-        List<String[]> scheduleSegments = provider.getScheduleSegments();
-
-        CSVStopSchedule schedule = new CSVStopSchedule("IDFM:C01377", "La Courneuve - 8 Mai 1945");
-        List<String[]> lines = schedule.createStopScheduleLines("IDFM:C01377", "La Courneuve - 8 Mai 1945");
-        for (String[] line : lines) {
-            System.out.println("Line: " + line[0]);
-            System.out.println("Bifurcation: " + line[1]);
-            System.out.println("Start Stop Name: " + line[2]);
-            System.out.println("Adjusted Time: " + line[3]);
-        }
-
+        CSVStopSchedule schedule = new CSVStopSchedule();
+        List<String[]> lines = schedule.createStopScheduleLines();
 
         try {
             CSVTools.writeCSVToFile(outputFile, segments.stream());
@@ -118,7 +109,7 @@ public class IDFMNetworkExtractor {
             LOGGER.log(Level.SEVERE, e, () -> MessageFormat.format("Could not write in file {0}", outputFile));
         }
         try {
-            CSVTools.writeCSVToFile(terminusFile, scheduleSegments.stream());
+            CSVTools.writeCSVToFile(scheduleMakerCSV, lines.stream());
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error writing start stops to CSV Schedule", e);
         }

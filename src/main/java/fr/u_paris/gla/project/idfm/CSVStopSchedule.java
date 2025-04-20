@@ -1,96 +1,92 @@
 package fr.u_paris.gla.project.idfm;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 public class CSVStopSchedule {
-    public static final int subwayTime = 6;
-    public static final int tramTime = 8;
-    public static final int busTime = 12;
-    public static final int raillTime = 10;
-    public static final int busTimeNight = 20;
 
-    public List<String[]> segments;
-    public List<String[]> scheduleSegments;
-    public Map<String, List<LineStartStop>> startStops;
+    private static final int SUBWAY_TIME = 6;
+    private static final int TRAM_TIME = 8;
+    private static final int BUS_TIME = 12;
+    private static final int RAIL_TIME = 10;
+    private static final int BUS_NIGHT_TIME = 20;
+    private final Map<String, List<LineStartStop>> startStops;
 
-    public String LineId;
-    public String stopName;
-
-
-
-    public CSVStopSchedule(String LineId, String StopName) {
-        this.segments = ScheduleDataProvider.getInstance().getSegments();
-        this.scheduleSegments = ScheduleDataProvider.getInstance().getScheduleSegments();
-        this.startStops = ScheduleDataProvider.getInstance().getStartStops();
-        this.LineId = LineId;
-        this.stopName = StopName;
+    public CSVStopSchedule() {
+        ScheduleDataProvider provider = ScheduleDataProvider.getInstance();
+        this.startStops = provider.getStartStops();
     }
 
+    private static final Map<String, LocalTime> START_HOURS = new HashMap<>() {{
+        put("subway", LocalTime.of(5, 30));
+        put("tram", LocalTime.of(5, 0));
+        put("bus", LocalTime.of(5, 0));
+        put("rail", LocalTime.of(5, 0));
+        put("bus_night", LocalTime.of(0, 30));
+        put("funicular", LocalTime.of(9, 0));
+    }};
 
-    public List<String[]> createStopScheduleLines(String LineId, String stopName){
-        List<LineStartStop> list_startStop = startStops.get(LineId);
+    private static final Map<String, LocalTime> END_HOURS = new HashMap<>() {{
+        put("subway", LocalTime.of(23, 30));
+        put("tram", LocalTime.of(23, 30));
+        put("bus", LocalTime.of(23, 0));
+        put("rail", LocalTime.of(23, 30));
+        put("bus_night", LocalTime.of(5, 30));
+        put("funicular", LocalTime.of(20, 0));
+    }};
+
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
+
+    public List<String[]> createStopScheduleLines() {
         List<String[]> lines = new ArrayList<>();
-        if (list_startStop == null) {
-            throw new IllegalArgumentException("No start stop found for line: " + LineId);
-        }
-        for (LineStartStop startStop : list_startStop) {
-            if (startStop.getStartStopName().equals(stopName)) {
+
+        for (Map.Entry<String, List<LineStartStop>> entry : startStops.entrySet()) {
+            List<LineStartStop> lineStartStops = entry.getValue();
+
+            for (LineStartStop startStop : lineStartStops) {
                 Set<List<Integer>> bifurcations = startStop.getBifurcations();
-                int adjustedTime= getAdjustedInterval(bifurcations.size(), startStop.getType());
+                String type = startStop.getType().toLowerCase();
+                int adjustedTime = getAdjustedInterval(bifurcations.size(), type);
+
+                LocalTime startHour = START_HOURS.getOrDefault(type, LocalTime.of(6, 0));
+                LocalTime endHour = END_HOURS.getOrDefault(type, LocalTime.of(23, 0));
+                String endHourFormatted = endHour.format(TIME_FORMATTER);
+
+                LocalTime currentStart = startHour;
 
                 for (List<Integer> bifurcation : bifurcations) {
-                    String[] line =new String[4];
-                    line[0] = startStop.getLineName();
-                    line[1] = bifurcation.toString();
-                    line[2] = startStop.getStartStopName();
-                    line[3] = String.valueOf(adjustedTime);
-                    lines.add(line);
+                    String currentStartFormatted = currentStart.format(TIME_FORMATTER);
+
+                    lines.add(new String[]{
+                            startStop.getLineName(),
+                            bifurcation.toString(),
+                            startStop.getStartStopName(),
+                            String.valueOf(adjustedTime),
+                            currentStartFormatted,
+                            endHourFormatted
+                    });
+
+                    currentStart = currentStart.plusMinutes(adjustedTime);
                 }
-                return lines;
             }
         }
+
         return lines;
     }
-    /**
-     * Adjusts the interval based on the number of bifurcations and the type of transport.
-     *
-     * @param bifurcations The number of bifurcations
-     * @param type         The type of transport (subway, tram, bus, rail, bus_night)
-     * @return The adjusted interval in minutes
-     */
 
-    public int getAdjustedInterval(int bifurcations, String type) {
-        int baseTime;
-        switch (type.toLowerCase()) {
-            case "subway":
-                baseTime = subwayTime;
-                break;
-            case "tram":
-                baseTime = tramTime;
-                break;
-            case "bus":
-                baseTime = busTime;
-                break;
-            case "rail":
-                baseTime = raillTime;
-                break;
-            case "bus_night":
-                baseTime = busTimeNight;
-                break;
-            default:
-                throw new IllegalArgumentException("Unknown transport type: " + type);
-        }
+    private int getAdjustedInterval(int bifurcationsCount, String type) {
+        int baseTime = switch (type.toLowerCase()) {
+            case "subway" -> SUBWAY_TIME;
+            case "tram" -> TRAM_TIME;
+            case "bus" -> BUS_TIME;
+            case "rail" -> RAIL_TIME;
+            case "bus_night" -> BUS_NIGHT_TIME;
+            case "funicular" -> 10;
+            default -> throw new IllegalArgumentException("Unknown transport type: " + type);
+        };
 
-        double adjustedTime = baseTime / Math.pow(bifurcations, 0.5); // Faster drop
-
-        adjustedTime = Math.max(adjustedTime, 2); // Min cap
-
-        return (int) Math.floor(adjustedTime); // Round down
+        double adjusted = baseTime / Math.sqrt(bifurcationsCount);
+        return Math.max((int) Math.floor(adjusted), 2);
     }
-
-
-
 }
