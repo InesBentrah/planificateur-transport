@@ -53,12 +53,14 @@ public class ItineraryControllerDijkstra {
             // Création des coordonnées de départ et d'arrivée
             Coordonnees startCoord = new Coordonnees(startLat, startLon);
             Coordonnees endCoord = new Coordonnees(endLat, endLon);
+
+            boolean trajetTemps = false; /* A MODIFIER SELON LA DEMANDE */
             
             // Calcul du plus court chemin
-            this.recherche.plusCourtChemin(startCoord, endCoord);
+            this.recherche.plusCourtChemin(startCoord, endCoord, trajetTemps);
             
             // Récupération du trajet calculé
-            Trajet trajet = recherche.getTrajet(startCoord, endCoord);
+            Trajet trajet = recherche.getTrajet(startCoord, endCoord, trajetTemps);
             
             return ResponseEntity.ok(trajet);
             
@@ -78,11 +80,13 @@ public class ItineraryControllerDijkstra {
             Coordonnees startCoord = new Coordonnees(request.getStartLat(), request.getStartLon());
             Coordonnees endCoord = new Coordonnees(request.getEndLat(), request.getEndLon());
             
+            boolean trajetTemps = false; /* A MODIFIER SELON LA DEMANDE */
+
             // Calcul du plus court chemin
-            this.recherche.plusCourtChemin(startCoord, endCoord);
+            this.recherche.plusCourtChemin(startCoord, endCoord, trajetTemps);
             
             // Récupération du trajet calculé
-            Trajet trajet = this.recherche.getTrajet(startCoord, endCoord);
+            Trajet trajet = this.recherche.getTrajet(startCoord, endCoord, trajetTemps);
             
             return ResponseEntity.ok(trajet);
             
