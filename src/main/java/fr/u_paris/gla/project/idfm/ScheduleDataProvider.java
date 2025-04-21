@@ -1,5 +1,9 @@
 package fr.u_paris.gla.project.idfm;
 
+import lombok.Getter;
+import org.jgrapht.Graph;
+import org.jgrapht.graph.DefaultWeightedEdge;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +15,10 @@ public class ScheduleDataProvider {
     private List<String[]> segments;
     private Map<String, List<LineStartStop>> startStops;
     private Map<String, Map<String, StopScheduleInfo>> scheduleMap;
+    @Getter
+    private  Map<String, List<String[]>> segmentsByLine;
+    @Getter
+    private  Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs;
     private List<String[]> lines;
 
     // Private lightweight constructor
@@ -28,6 +36,8 @@ public class ScheduleDataProvider {
         scheduleProvider.getbifurcation();
         this.startStops = scheduleProvider.getStartStops();
         this.segments = scheduleProvider.updateStream();
+        this.segmentsByLine = scheduleProvider.getSegmentsByLine();
+        this.lineGraphs = scheduleProvider.getLineGraphs();
 
         StopsScheduleGen schedule = new StopsScheduleGen(); // Will now be safe
         this.lines = schedule.createStopScheduleLines();

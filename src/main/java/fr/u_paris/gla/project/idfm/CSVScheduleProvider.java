@@ -16,7 +16,9 @@ public final class CSVScheduleProvider {
     private final List<String[]> segments;
     @Getter
     private final  Map<String,List<LineStartStop>> startStops;
+    @Getter
     private final Map<String, List<String[]>> segmentsByLine;
+    @Getter
     private final Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs;
     private final Map<String, List<Pair<String,String>>> startsendsByLine;
 
