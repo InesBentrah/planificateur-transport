@@ -52,7 +52,7 @@ public class App {
                     SpringApplication.run(App.class, args);
                 }
                 if("--c".equals(string)){
-                    IDFMNetworkExtractor.extract("output.csv","scheduleMakerCSV.csv");
+                    IDFMNetworkExtractor.extract("output.csv","scheduleMaker.csv");
                 }
             }
         }

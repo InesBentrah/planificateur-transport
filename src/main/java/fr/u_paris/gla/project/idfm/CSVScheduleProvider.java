@@ -28,7 +28,6 @@ public final class CSVScheduleProvider {
         this.segments = segments;
         this.segmentsByLine = createSegmentsByLine();
         this.lineGraphs = createLineGraphs();
-        printWeightedGraph("IDFM:C00799");
         this.startStops = new HashMap<>();
         generateStartStops();
 
@@ -57,10 +56,6 @@ public final class CSVScheduleProvider {
             lineSegments.stream()
                     .filter(segment -> segment.length > NetworkFormat.STOP_INDEX + 1)
                     .forEach(segment -> {
-//                        if(lineId.equals("IDFM:C00799")){
-//                            System.out.println("LineId: " + lineId +
-//                                    " segments: " + Arrays.toString(segment));
-//                        }
 
 
                         String startStop = segment[NetworkFormat.START_INDEX];
@@ -115,6 +110,7 @@ public final class CSVScheduleProvider {
             }
         }
     }
+
 
     public List<Integer> markBifurcations(String LineID, Path path) {
         // 1. Get the graph for this line
@@ -207,10 +203,6 @@ public final class CSVScheduleProvider {
                     this.startsendsByLine.get(traceEntry.id).add(current_case);
                 }
             }
-            if(traceEntry.id.equals("IDFM:C00799") )
-                System.out.println("IDFM:C00799 " + traceEntry.lname + " " + traceEntry.id + " " + fullPaths);
-
-
             // Collect unique start stops
             Set<StopEntry> startStops = fullPaths.stream()
                     .map(Path::getStart)
@@ -258,45 +250,45 @@ public final class CSVScheduleProvider {
         }
         return false;
     }
-
-    public List<String[]> writeStartStopsToCSV() {
-        List<List<LineStartStop>> data_list = this.startStops.values().stream().toList();
-        List<String[]> csvData = new ArrayList<>();
-        csvData.add(new String[]{"Line Name","Line ID", "bifurcations","Start Stop Name", "Type"});
-        for (List<LineStartStop> data :data_list){
-            data.forEach(stop ->
-                    csvData.add(new String[]{stop.getLineName(), stop.getLineId(),stop.getBifurcations().toString(), stop.getStartStopName(), stop.getType()})
-            );
-        }
-        return csvData;
-    }
-
-
-    public void printWeightedGraph(String lineName) {
-        // Get the graph for the requested line
-        Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(lineName);
-        if (graph == null) {
-            System.out.println("No graph found for line: " + lineName);
-            return;
-        }
-
-        System.out.println("\n--- Weighted Graph for Line " + lineName + " ---");
-
-        // Print all vertices
-        System.out.println("Stops (" + graph.vertexSet().size() + "):");
-        for (String stop : graph.vertexSet()) {
-            System.out.println("- " + stop);
-        }
-
-        // Print all edges with weights
-        System.out.println("\nConnections (" + graph.edgeSet().size() + "):");
-        for (DefaultWeightedEdge edge : graph.edgeSet()) {
-            String from = graph.getEdgeSource(edge);
-            String to = graph.getEdgeTarget(edge);
-            double weight = graph.getEdgeWeight(edge);
-            System.out.printf("%s -> %s (weight: %.0f)\n", from, to, weight);
-        }
-
-        System.out.println("----------------------------\n");
-    }
+//
+//    public List<String[]> writeStartStopsToCSV() {
+//        List<List<LineStartStop>> data_list = this.startStops.values().stream().toList();
+//        List<String[]> csvData = new ArrayList<>();
+//        csvData.add(new String[]{"Line Name","Line ID", "bifurcations","Start Stop Name", "Type"});
+//        for (List<LineStartStop> data :data_list){
+//            data.forEach(stop ->
+//                    csvData.add(new String[]{stop.getLineName(), stop.getLineId(),stop.getBifurcations().toString(), stop.getStartStopName(), stop.getType()})
+//            );
+//        }
+//        return csvData;
+//    }
+//
+//
+//    public void printWeightedGraph(String lineName) {
+//        // Get the graph for the requested line
+//        Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(lineName);
+//        if (graph == null) {
+//            System.out.println("No graph found for line: " + lineName);
+//            return;
+//        }
+//
+//        System.out.println("\n--- Weighted Graph for Line " + lineName + " ---");
+//
+//        // Print all vertices
+//        System.out.println("Stops (" + graph.vertexSet().size() + "):");
+//        for (String stop : graph.vertexSet()) {
+//            System.out.println("- " + stop);
+//        }
+//
+//        // Print all edges with weights
+//        System.out.println("\nConnections (" + graph.edgeSet().size() + "):");
+//        for (DefaultWeightedEdge edge : graph.edgeSet()) {
+//            String from = graph.getEdgeSource(edge);
+//            String to = graph.getEdgeTarget(edge);
+//            double weight = graph.getEdgeWeight(edge);
+//            System.out.printf("%s -> %s (weight: %.0f)\n", from, to, weight);
+//        }
+//
+//        System.out.println("----------------------------\n");
+//    }
 }

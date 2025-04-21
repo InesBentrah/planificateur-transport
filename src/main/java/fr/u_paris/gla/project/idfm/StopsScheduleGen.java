@@ -1,4 +1,6 @@
 package fr.u_paris.gla.project.idfm;
+import lombok.Getter;
+
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -12,6 +14,9 @@ public class StopsScheduleGen {
     private static final int RAIL_TIME = 10;
     private static final int BUS_NIGHT_TIME = 20;
     private final Map<String, List<LineStartStop>> startStops;
+    @Getter
+    private final Map<String, Map<String, StopScheduleInfo>> scheduleMap = new HashMap<>();
+
 
     public StopsScheduleGen() {
         ScheduleDataProvider provider = ScheduleDataProvider.getInstance();
@@ -66,6 +71,14 @@ public class StopsScheduleGen {
                             currentStartFormatted,
                             endHourFormatted
                     });
+                    scheduleMap
+                            .computeIfAbsent(startStop.getLineId(), k -> new HashMap<>())
+                            .put(startStop.getStartStopName(), new StopScheduleInfo(
+                                    bifurcation,
+                                    adjustedTime,
+                                    currentStartFormatted,
+                                    endHourFormatted
+                            ));
 
                     currentStart = currentStart.plusMinutes(adjustedTime);
                 }

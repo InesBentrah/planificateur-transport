@@ -98,8 +98,9 @@ public class IDFMNetworkExtractor {
         ScheduleDataProvider provider = ScheduleDataProvider.getInstance();
 
         List<String[]> segments = provider.getSegments();
-        StopsScheduleGen schedule = new StopsScheduleGen();
-        List<String[]> lines = schedule.createStopScheduleLines();
+        List<String[]> lines = provider.getLines();
+        CSVGenByLineStartStop csvGenByLineStartStop = new CSVGenByLineStartStop("IDFM:C00940","Gare de Crouy-sur-Ourcq");
+        csvGenByLineStartStop.createLinesForStartStops();
 
         try {
             CSVTools.writeCSVToFile(outputFile, segments.stream());
