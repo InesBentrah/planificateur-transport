@@ -91,9 +91,10 @@ public class Parcours_A_Star {
     }
 
     public Trajet getTrajet(Coordonnees startStop, Coordonnees endStop) {
-        Trajet res = new Trajet();
+        // Liste temporaire pour stocker les étapes dans l'ordre où elles sont ajoutées (donc à l'envers)
+        List<Object[]> steps = new ArrayList<>();
         Coordonnees tmp = endStop;
-
+    
         while (previous.containsKey(tmp)) {
             Stop stop = stopMap.get(tmp);
             Coordonnees prevStop = previous.get(tmp);
@@ -101,16 +102,27 @@ public class Parcours_A_Star {
             String color = lineColorMap.get(tmp);
             double dist = distances.get(tmp) - distances.get(prevStop);
             if (stop != null) {
-                res.addTransport(stop, line, dist, color);
+                // On stocke toutes les infos nécessaires dans un tableau d'objets
+                steps.add(new Object[]{stop, line, dist, color});
             }
             tmp = prevStop;
         }
-
+    
+        // Ajouter le start
         Stop start = stopMap.get(startStop);
         if (start != null) {
-            res.addTransport(start, lineMap.get(startStop), 0, lineColorMap.get(startStop));
+            steps.add(new Object[]{start, lineMap.get(startStop), 0.0, lineColorMap.get(startStop)});
         }
-
+    
+        // Inverser la liste pour avoir le bon ordre
+        Collections.reverse(steps);
+    
+        // Créer le Trajet dans le bon ordre
+        Trajet res = new Trajet();
+        for (Object[] s : steps) {
+            res.addTransport((Stop) s[0], (String) s[1], (double) s[2], (String) s[3]);
+        }
+    
         clearMaps();
         return res;
     }
