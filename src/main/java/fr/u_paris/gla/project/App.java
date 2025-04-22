@@ -81,7 +81,12 @@ public class App {
                 }
 
                 if("--c".equals(string)){
-                    IDFMNetworkExtractor.extract("output.csv");
+                    if(IDFMNetworkExtractor.extract("output.csv")){
+                        System.out.println("Extraction reussie");
+                    }
+                    else{
+                        System.out.println("Echec de l'extraction");
+                    }
                 }
                 if("--db".equals(string)){
                     System.out.println("Database Application");
@@ -91,14 +96,14 @@ public class App {
                     .run(args);
                     // On ne coupe pas le contexte ici, car on veut garder la base de données ouverte
                 }
-                if("--delete-db".equals(string)){
+                if("--delete-appdata".equals(string)){
                     ConfigurableApplicationContext app = new SpringApplicationBuilder(App.class)
                     .web(WebApplicationType.NONE)
-                    .profiles("delete-database")
+                    .profiles("delete-appdata")
                     .run(args);
 
                     AppDataManager dataManager = app.getBean(AppDataManager.class);
-                    boolean deleted = dataManager.deleteDatabase();
+                    boolean deleted = dataManager.deleteAppData();
                     
                     if (deleted) {
                         System.out.println("Database directory successfully deleted.");

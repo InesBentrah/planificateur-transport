@@ -1,12 +1,14 @@
 package fr.u_paris.gla.project;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 
@@ -16,7 +18,9 @@ public final class AppDataManager {
     @Getter private Path appDataDirectory;
     @Getter private Path databaseDirectory;
     /** Le fichier CSV utilisé pour l'extraction des données IDFM. Il est créé dans le répertoire de la base de données. */
-    @Getter private Path csvPath;
+    @Getter private Path csvExtractPath;
+    private Path csvStopsPath;
+    private Path csvTracesPath;
     
     private final AppProperties appProperties;
 
@@ -34,13 +38,66 @@ public final class AppDataManager {
     @PostConstruct
     public void init() {
         appDataDirectory = determineAppDataDirectory();
+
         databaseDirectory = appDataDirectory.resolve(this.appProperties.getDatabaseFolderName());
-        csvPath = databaseDirectory.resolve(this.appProperties.getCsvFileName());
+        csvExtractPath = appDataDirectory.resolve(this.appProperties.getCsvExtractFileName());
+        csvStopsPath = appDataDirectory.resolve(this.appProperties.getCsvStopsFileName());
+        csvTracesPath = appDataDirectory.resolve(this.appProperties.getCsvTracesFileName());
 
         try {
             Files.createDirectories(databaseDirectory);
         } catch (IOException e) {
             System.err.println("Failed to create database directory: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Fonction qui va permettre d'extraire via IDFMNetworkExtractor dans le fichier CSV situé dans {@link #csvExtractPath}
+     * <ul>
+     * <li> Etape 1 : Vérifier si le fichier CSV existe déjà, si oui, on ne fait rien </li>
+     * <li> Etape 2.1 : Si le fichier n'existe pas, on va appeler IDFMNetworkExtractor.extract() pour l'extraire </li>
+     * <li> Etape 2.2 : Si l'extraction échoue, cela veut dire que la machine n'a pas accès à Internet, on va donc se servir des versions offline des stops et traces </li>
+     * <li> Etape 3.2 : On va copier les fichiers CSV offline dans le répertoire de l'application puis s'en servir </li>
+     * </ul>
+     */
+    public boolean extract(){
+        // On vérifie si le fichier CSV existe déjà, si oui, on ne fait rien
+        if (Files.exists(csvExtractPath)) {
+            System.out.println("CSV extract file already exists: " + csvExtractPath.toAbsolutePath());
+            return true;
+        }
+
+        // On va essayer d'extraire le fichier CSV
+        if(IDFMNetworkExtractor.extract(csvExtractPath.toString())) {
+            System.out.println("CSV extract file created: " + csvExtractPath.toAbsolutePath());
+            return true;
+        } 
+        else {
+            // Si l'extraction échoue, on va se servir des versions offline des stops et traces
+            System.out.println("Failed to extract CSV. Using offline versions.");
+            try {
+                // Copier les fichiers CSV qui sont dans le JAR (qui sont dans le dossier static) vers le répertoire de l'application
+                Path offlineStopsPath = Path.of(getClass().getResource("/static/" + this.appProperties.getCsvOfflineStopsFileName()).toURI());
+                Path offlineTracesPath = Path.of(getClass().getResource("/static/" + this.appProperties.getCsvOfflineTracesFileName()).toURI());
+                Files.copy(offlineStopsPath, csvStopsPath);
+                Files.copy(offlineTracesPath, csvTracesPath);
+                System.out.println("Offline CSV files copied to: " + appDataDirectory.toAbsolutePath());
+                System.out.println("CSV stops file: " + csvStopsPath.toAbsolutePath());
+                System.out.println("CSV traces file: " + csvTracesPath.toAbsolutePath());
+
+                System.out.println("Begining the extraction of the offline CSV files...");
+                if(IDFMNetworkExtractor.extract(csvExtractPath.toString(), csvTracesPath.toUri().toURL().toString(), csvStopsPath.toUri().toURL().toString())) {
+                    System.out.println("CSV extract file created: " + csvExtractPath.toAbsolutePath());
+                    return true;
+                } else {
+                    System.err.println("Failed to extract offline CSV files.");
+                    return false;
+                }
+                
+            } catch (URISyntaxException | IOException e) {
+                System.err.println("Failed to copy offline CSV files: " + e.getMessage());
+                return false;
+            }
         }
     }
     
@@ -81,14 +138,12 @@ public final class AppDataManager {
     }
 
     /**
-     * Deletes the database directory and all its contents
-     * @return true if deletion was successful, false otherwise
+     * Supprime tout le contenu du dossier appDataDirectory (y compris sous-dossiers et fichiers)
+     * @return true si la suppression a réussi, false sinon
      */
-    public boolean deleteDatabase() {
-        Path dbDir = getDatabaseDirectory();
-        String dbDirPath = dbDir.toAbsolutePath().toString();
-        System.out.println("Deleting database directory : " + dbDirPath);
-        System.out.println("Are you sure ? (y/n)");
+    public boolean deleteAppData() {
+        System.out.println("Deleting all contents of application data directory: " + appDataDirectory.toAbsolutePath());
+        System.out.println("Are you sure? (y/n)");
         try {
             int response = System.in.read();
             if (response != 'y' && response != 'Y') {
@@ -99,19 +154,26 @@ public final class AppDataManager {
             System.err.println("Failed to read input: " + e.getMessage());
             return false;
         }
-        // Proceed with deletion if user confirmed
-        if (Files.exists(dbDir)) {
+        if (Files.exists(appDataDirectory)) {
             try {
-                Files.walk(dbDir)
-                    .sorted(java.util.Comparator.reverseOrder())
-                    .map(Path::toFile)
-                    .forEach(java.io.File::delete);
-                return true;
+                Files.list(appDataDirectory).forEach(path -> {
+                    try {
+                        Files.walk(path)
+                            .sorted(java.util.Comparator.reverseOrder())
+                            .map(Path::toFile)
+                            .forEach(java.io.File::delete);
+                    } catch (IOException e) {
+                        System.err.println("Failed to delete: " + path + " - " + e.getMessage());
+                    }
+                });
+                System.out.println("All contents of application data directory deleted.");
             } catch (IOException e) {
-                System.err.println("Failed to delete database directory: " + e.getMessage());
+                System.err.println("Failed to delete contents of application data directory: " + e.getMessage());
                 return false;
             }
+        } else {
+            System.out.println("Application data directory does not exist.");
         }
-        return true; // Directory doesn't exist, so consider it successfully deleted
+        return true;
     }
 }

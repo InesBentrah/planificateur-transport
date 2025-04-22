@@ -4,7 +4,6 @@ import static java.lang.Integer.parseInt;
 import static org.neo4j.configuration.GraphDatabaseSettings.DEFAULT_DATABASE_NAME;
 
 import java.io.*;
-import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -18,7 +17,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import fr.u_paris.gla.project.AppDataManager;
-import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.Getter;
@@ -96,19 +94,12 @@ public final class EmbeddedNeo4j {
     public void initialize() {
         try {
             // Extract CSV if needed
-            if(Files.notExists(appDataManager.getCsvPath().toAbsolutePath())) {
-                System.out.println("Extracting CSV...");
-                IDFMNetworkExtractor.extract(appDataManager.getCsvPath().toAbsolutePath().toString());
-                System.out.println("CSV extracted");
-            }
-            else{
-                System.out.println("CSV already exists, skipping extraction.");
-            }
+            appDataManager.extract();
             
             // Initialize database
             createDb();
             warmUp();
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Failed to initialize Neo4j database", e);
         }
     }
@@ -143,7 +134,7 @@ public final class EmbeddedNeo4j {
             System.out.println("Database is empty, populating it from CSV...");
             try (Transaction tx = graphDb.beginTx()) {
                 System.out.println("Loading data from CSV...");
-                loadDataFromCSV(appDataManager.getCsvPath().toString(), tx);
+                loadDataFromCSV(appDataManager.getCsvExtractPath().toString(), tx);
                 tx.commit();
                 System.out.println("Database population completed successfully");
             } catch (Exception e) {

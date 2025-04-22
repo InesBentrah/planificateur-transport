@@ -23,8 +23,18 @@ public class AppProperties {
     @Value("${app.database.folder}")
     private String databaseFolderName;
 
-    @Value("${app.csv.file}")
-    private String csvFileName;
+    @Value("${app.csv.extract.file}")
+    private String csvExtractFileName;
+
+    @Value("${app.csv.stops.file}")
+    private String csvStopsFileName;
+    @Value("${app.csv.traces.file}")
+    private String csvTracesFileName;
+
+    @Value("${app.csv.offline.stops.file}")
+    private String csvOfflineStopsFileName;
+    @Value("${app.csv.offline.traces.file}")
+    private String csvOfflineTracesFileName;
 
     @Value("${server.port}")
     private int serverPort;

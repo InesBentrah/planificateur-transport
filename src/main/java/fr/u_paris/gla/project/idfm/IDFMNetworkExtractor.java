@@ -1,6 +1,7 @@
 package fr.u_paris.gla.project.idfm;
 
 import java.io.IOException;
+import java.net.UnknownHostException;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,6 +17,7 @@ import java.util.stream.Stream;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.springframework.stereotype.Component;
 
 import fr.u_paris.gla.project.utils.CSVTools;
 import fr.u_paris.gla.project.utils.GPS;
@@ -31,6 +33,7 @@ import fr.u_paris.gla.project.utils.GPS;
  *   <li>La génération d'un fichier CSV avec le réseau complet</li>
  * </ul>
  */
+@Component
 public class IDFMNetworkExtractor {
 
     /** Logger pour les informations sur le processus d'extraction */
@@ -79,21 +82,31 @@ public class IDFMNetworkExtractor {
      * @param traceFileUrl L'URL de l'API IDFM pour les traces des lignes
      * @param stopsFileUrl L'URL de l'API IDFM pour les arrêts
      */
-    static void extract(String outputFile, String traceFileUrl, String stopsFileUrl) {
+    public static boolean extract(String outputFile, String traceFileUrl, String stopsFileUrl) {
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
             CSVTools.readCSVFromURL(traceFileUrl,
                     (String[] line) -> addLine(line, traces));
-        } catch (IOException e) {
+        } catch (UnknownHostException e) {
+            LOGGER.log(Level.SEVERE, "La machine n'est pas connectée à Internet");
+            return false;
+        }
+         catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
+            return false;
         }
 
         List<StopEntry> stops = new ArrayList<>(traces.size() * GUESS_STOPS_BY_LINE);
         try {
             CSVTools.readCSVFromURL(stopsFileUrl,
                     (String[] line) -> addStop(line, traces, stops));
-        } catch (IOException e) {
+        } catch (UnknownHostException e) {
+            LOGGER.log(Level.SEVERE, "La machine n'est pas connectée à Internet");
+            return false;
+        }
+        catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error while reading the stops", e);
+            return false;
         }
 
         cleanTraces(traces);
@@ -105,7 +118,11 @@ public class IDFMNetworkExtractor {
                     t -> provider.hasNext(), t -> provider.next()));
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, e, () -> MessageFormat.format("Could not write in file {0}", outputFile));
+            return false;
         }
+
+        LOGGER.info(() -> MessageFormat.format("Data extracted in {0}", outputFile));
+        return true;
     }
 
     /**
@@ -114,8 +131,8 @@ public class IDFMNetworkExtractor {
      * 
      * @param outputFile Le chemin du fichier de sortie où écrire les données
      */
-    public static void extract(String outputFile) {
-        extract(outputFile, TRACE_FILE_URL, STOPS_FILE_URL);
+    public static boolean extract(String outputFile) {
+        return extract(outputFile, TRACE_FILE_URL, STOPS_FILE_URL);
     }
 
     /**
