@@ -37,7 +37,7 @@ public final class CSVStreamProvider {
     
     // Valeurs provisoires
     /** Vitesse maximale en km/h */
-    private static final double MAX_SPEED = 5;
+    private static final double MAX_SPEED = 50;
     /** Distance pour atteindre la vitesse maximale en km */
     private static final double TWO_ACCELERATION_DISTANCE = 0.2;
 
@@ -205,18 +205,53 @@ public final class CSVStreamProvider {
                 MINUTES_SECOND_FORMATTER.format(time / SECONDS_IN_MINUTES), MINUTES_SECOND_FORMATTER.format(time % SECONDS_IN_MINUTES));
     }
 
+    //ancienne version du prof
+  //  private static double distanceToTime(double distance) {
+  //      return Math.max(0, distance - TWO_ACCELERATION_DISTANCE) / MAX_SPEED
+  //              + Math.pow(Math.min(distance, TWO_ACCELERATION_DISTANCE) / MAX_SPEED, 2);//0.2 , 5
+ //   }
+
+
     /**
      * Calcule le temps nécessaire pour parcourir une distance donnée.
      * <p>
      * Utilise un modèle avec accélération et décélération linéaires
      * et vitesse constante entre les deux.
      *
-     * @param distance la distance à parcourir en kilomètres
+     * @param distanceKm la distance à parcourir en kilomètres
      * @return la durée du trajet en heures
      */
-    private static double distanceToTime(double distance) {
-        return Math.max(0, distance - TWO_ACCELERATION_DISTANCE) / MAX_SPEED
-                + Math.pow(Math.min(distance, TWO_ACCELERATION_DISTANCE) / MAX_SPEED, 2);
+    private static double distanceToTime(double distanceKm) {
+        final double accel = 1.5;  // m/s²
+        final double decel = 2.0;  // m/s²
+        final double maxSpeedKmh = 50;
+        final double maxSpeedMps = maxSpeedKmh * 1000.0 / 3600.0;
+        final double distanceM = distanceKm * 1000.0;
+
+        double t1 = maxSpeedMps / accel;
+        double d1 = 0.5 * accel * t1 * t1;
+
+        double t2 = maxSpeedMps / decel;
+        double d2 = 0.5 * decel * t2 * t2;
+
+        if (distanceM <= d1 + d2) {
+            double tAcc = Math.sqrt((2 * distanceM * decel) / (accel * (accel + decel)));
+            double tDec = (accel / decel) * tAcc;
+            return (tAcc + tDec) / 3600.0;
+        } else {
+            double cruiseDist = distanceM - d1 - d2;
+            double cruiseTime = cruiseDist / maxSpeedMps;
+            return (t1 + cruiseTime + t2) / 3600.0;
+        }
+    }
+
+
+
+    public static void main (String[] arg){
+
+        System.out.println(distanceToTime(2.972)*SECONDS_IN_HOURS/60);
+        System.out.println(distanceToTime(0.256)*SECONDS_IN_HOURS);
+
     }
 
 }

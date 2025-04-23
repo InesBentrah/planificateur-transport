@@ -10,6 +10,8 @@ import fr.u_paris.gla.project.utils.GPS;
 
 public class Parcours_A_Star {
 
+    //TODO continuer de sommer la distance et la maj même si parcours en temps (pour le front) ici dans mon test elle retourne 0
+
     private GraphDatabaseService graphDb;
 
     private Map<Coordonnees, Double> distances = new HashMap<>();
@@ -76,10 +78,17 @@ public class Parcours_A_Star {
                     Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
 
                     double weight = (double) rel.getProperty("distance");
-                    String time = (String) rel.getProperty("time");
-
                     double newDist = distances.get(current) + weight;
-                    int newTime = duree.get(current) + parseTime(time);
+
+                    int newTime = duree.get(current);
+
+                    if(rel.isType(EmbeddedNeo4j.RelTypes.NEXT)) { //si next
+                        String time = (String) rel.getProperty("time");
+                        newTime += parseTime(time);
+                    }
+                    else{//si walk
+                        newTime+= GPS.distanceInMinute(weight);
+                    }
 
                     if(distance){
                         if (newDist < distances.getOrDefault(neighbor, Double.MAX_VALUE)) {
@@ -117,7 +126,7 @@ public class Parcours_A_Star {
                                 duree.put(neighbor, newTime);
                                 previous.put(neighbor, current);
                                 lineMap.put(neighbor, "walking");
-                                lineColorMap.put(neighbor, "C1D95C");
+                                lineColorMap.put(neighbor, "C1D95C");//au pif
                                 queue.add(neighbor);
                             }
                         }
@@ -183,7 +192,7 @@ public class Parcours_A_Star {
     }
 
     public void parcours() {
-        Coordonnees c1 = new Coordonnees(48.830006377536904, 2.3764237443204546); //48.829925765928905 2.376487371168301
+        Coordonnees c1 = new Coordonnees(48.829925765928905, 2.376487371168301); //48.829925765928905 2.376487371168301 //48.830006377536904 2.3764237443204546
         Coordonnees c2 = new Coordonnees(48.77532646395088, 2.354991210566311);
 
         try {
@@ -198,6 +207,7 @@ public class Parcours_A_Star {
             String json = objectMapper.writeValueAsString(res);
             System.out.println("Trajet Sérialisé (A*) : \n" + json);
             System.out.println("Distance totale: " + res.getDistance() + " km");
+            System.out.println("Durée totale: " + res.getDuree() + " min");
             System.out.println("Nombres d'arrêts passés : " + res.length());
         } catch (IOException e) {
             throw new RuntimeException(e);
