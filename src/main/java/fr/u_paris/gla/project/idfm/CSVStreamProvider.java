@@ -160,6 +160,7 @@ public final class CSVStreamProvider {
                 this.currentPath = trace.getPaths().iterator();
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
                 this.line[NetworkFormat.LINE_ID] = trace.id;
+                this.line[NetworkFormat.LINE_TYPE] = trace.getType();
                 this.lineSegments.clear();
             }
             // start or move to the next path
