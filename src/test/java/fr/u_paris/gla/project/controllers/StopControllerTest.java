@@ -5,8 +5,7 @@ import fr.u_paris.gla.project.graph.StopServices;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Set;
@@ -22,7 +21,6 @@ import static org.hamcrest.Matchers.hasSize;
  * Cette classe utilise MockMvc pour tester les points d'entrée de l'API REST.
  */
 @WebMvcTest(StopController.class)
-@Import(StopControllerTest.MockConfig.class)
 class StopControllerTest {
 
     /**
@@ -36,7 +34,7 @@ class StopControllerTest {
      * Service simulé pour gérer les arrêts (stops).
      * Ce service est mocké pour isoler les tests du contrôleur.
      */
-    @Autowired
+    @MockitoBean
     private StopServices stopServices;
 
     /**
@@ -49,21 +47,6 @@ class StopControllerTest {
         new StopRep("Gare de l'Est", 3, 3),
         new StopRep("Gare de Bercy", 4, 4)
     );
-
-    /**
-     * Configuration de mock pour injecter un service simulé (StopServices).
-     */
-    static class MockConfig {
-        /**
-         * Crée un mock de StopServices pour les tests.
-         * 
-         * @return une instance mockée de StopServices
-         */
-        @Bean
-        public StopServices stopServices() {
-            return mock(StopServices.class);
-        }
-    }
 
     /**
      * Teste le point d'entrée de l'API pour récupérer les arrêts
