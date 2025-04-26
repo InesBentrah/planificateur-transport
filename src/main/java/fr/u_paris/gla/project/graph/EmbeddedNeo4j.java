@@ -94,7 +94,7 @@ public final class EmbeddedNeo4j {
     public void initialize() {
         try {
             // Extract CSV if needed
-            appDataManager.extract();
+            appDataManager.extract(false);
             
             // Initialize database
             createDb();

@@ -55,14 +55,16 @@ public final class AppDataManager {
      * Fonction qui va permettre d'extraire via IDFMNetworkExtractor dans le fichier CSV situé dans {@link #csvExtractPath}
      * <ul>
      * <li> Etape 1 : Vérifier si le fichier CSV existe déjà, si oui, on ne fait rien </li>
-     * <li> Etape 2.1 : Si le fichier n'existe pas, on va appeler IDFMNetworkExtractor.extract() pour l'extraire </li>
-     * <li> Etape 2.2 : Si l'extraction échoue, cela veut dire que la machine n'a pas accès à Internet, on va donc se servir des versions offline des stops et traces </li>
-     * <li> Etape 3.2 : On va copier les fichiers CSV offline dans le répertoire de l'application puis s'en servir </li>
+     * <li> Etape 2 : Si le fichier n'existe pas, on va appeler IDFMNetworkExtractor.extract() pour l'extraire </li>
+     * <li> Etape 3 : Si l'extraction échoue, cela veut dire que la machine n'a pas accès à Internet, on va donc se servir des versions offline des stops et traces </li>
+     * <li> Etape 4 : On va copier les fichiers CSV offline dans le répertoire de l'application puis s'en servir </li>
      * </ul>
+     * @param overwrite true si on veut écraser le fichier CSV existant, false sinon
+     * @return true si l'extraction a réussi, false sinon
      */
-    public boolean extract(){
+    public boolean extract(boolean overwrite) {
         // On vérifie si le fichier CSV existe déjà, si oui, on ne fait rien
-        if (Files.exists(csvExtractPath)) {
+        if (Files.exists(csvExtractPath) && !overwrite) {
             System.out.println("CSV extract file already exists: " + csvExtractPath.toAbsolutePath());
             return true;
         }
