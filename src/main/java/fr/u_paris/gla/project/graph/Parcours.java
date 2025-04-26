@@ -8,7 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class Parcours {
 
-    private GraphDatabaseService graphDb;
+    private final EmbeddedNeo4j embeddedNeo4j;
 
     /* Map contenant les distances minimales pour chaques arrêts */
     private Map<Coordonnees, Double> distances = new HashMap<>();
@@ -26,10 +26,10 @@ public class Parcours {
     //private final Transaction tx; //tu ne peux pas avoir une transaction commune pour tt la classe c'est une nouvelle transaction à chaque fois que tu fais qqch sur la bd
     //une fois arrivé à la fin du bloc try(tx){} la transaction est fermé
 
-    public Parcours(GraphDatabaseService g){
-        this.graphDb = g;
+    public Parcours(EmbeddedNeo4j embeddedNeo4j){
+        this.embeddedNeo4j = embeddedNeo4j;
 
-        try(Transaction tx = this.graphDb.beginTx()){
+        try(Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()){
             ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
             /* Remplissage de stopMap avec touts les sommets existants et de distances avec la valeur maximum */
             while (stops.hasNext()) {
@@ -44,7 +44,7 @@ public class Parcours {
     }
 
     public void plusCourtChemin(Coordonnees startStop, Coordonnees endStop){
-        try (Transaction tx = this.graphDb.beginTx()) {
+        try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             /* Mise en place du début de l'algorithme */
             distances.put(startStop, 0.0);
             queue.add(startStop);
@@ -137,8 +137,8 @@ public class Parcours {
         Coordonnees c2 = new Coordonnees(49.04813753798484, 2.5063301963915667);
 
         try{ 
-            GraphDatabaseService gds = this.graphDb;
-            Parcours recherche = new Parcours(gds);
+            GraphDatabaseService gds = this.embeddedNeo4j.getGraphDb();
+            Parcours recherche = new Parcours(this.embeddedNeo4j);
             recherche.plusCourtChemin(c1, c2);
             Trajet res = recherche.getTrajet(c1, c2);
 

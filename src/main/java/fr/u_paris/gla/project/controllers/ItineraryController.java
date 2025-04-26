@@ -4,11 +4,9 @@ import fr.u_paris.gla.project.graph.Coordonnees;
 import fr.u_paris.gla.project.graph.EmbeddedNeo4j;
 import fr.u_paris.gla.project.graph.Parcours;
 import fr.u_paris.gla.project.graph.Trajet;
-import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.Setter;
 
-import org.neo4j.graphdb.GraphDatabaseService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
@@ -22,18 +20,11 @@ import org.springframework.web.bind.annotation.*;
 @Profile({"default"})
 public class ItineraryController {
 
-    private final EmbeddedNeo4j embeddedNeo4j;
     private Parcours recherche;
 
     @Autowired
     public ItineraryController(EmbeddedNeo4j embeddedNeo4j) {
-        this.embeddedNeo4j = embeddedNeo4j;
-    }
-
-    @PostConstruct
-    public void init() {
-        GraphDatabaseService gds = embeddedNeo4j.getGraphDb();
-        this.recherche = new Parcours(gds);
+        this.recherche = new Parcours(embeddedNeo4j);
     }
 
     /**

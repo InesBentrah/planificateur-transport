@@ -63,7 +63,7 @@ public final class EmbeddedNeo4j {
         }
     }
 
-    public void warmUp() {
+    private void warmUp() {
         try (Transaction tx = graphDb.beginTx()) {
             // On éxecute une requête simple pour "warm up" la BDD, et ainsi ne pas avoir de délai lors de la première requête sur la BDD
             System.out.println("Warming up database...");
@@ -91,7 +91,7 @@ public final class EmbeddedNeo4j {
      * Méthode exécutée automatiquement après l'injection des dépendances.
      */
     @PostConstruct
-    public void initialize() {
+    private void initialize() {
         try {
             // Extract CSV if needed
             appDataManager.extract(false);

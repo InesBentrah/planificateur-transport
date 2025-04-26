@@ -1,0 +1,97 @@
+@startuml controllers_services
+!theme plain
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 200
+skinparam ranksep 100
+
+title Relation des Controllers & Services - Hydrogene Project
+
+package "Controllers" #DDDDDD {
+  class HomeController {
+    + home() : String
+    + redirect() : String
+  }
+  class StopController {
+    + getStops(query : String, limit : int) : Set<StopRep>
+  }
+  class ItineraryController {
+    + calculateItinerary(startLat : double, startLon : double, endLat : double, endLon : double) : ResponseEntity<Trajet>
+    + calculateItineraryPost(request : ItineraryRequest) : ResponseEntity<Trajet>
+  }
+  class TileController {
+    + getTile(int z, int x, int y) : ResponseEntity<Resource>
+  }
+}
+
+package "Services & Data" #DDFFDD {
+  class EmbeddedNeo4j {
+    - managementService : GraphDatabaseService
+    - initialize() : void
+    + getGraphDb() : GraphDatabaseService
+    - databaseHasContent() : boolean
+    - warmUp() : void
+    - createDb() : void
+    - loadDataFromCSV(filePath : String, tx : Transaction) : void
+    - {static} createStopNode(coord : String, coords : String[], name : String, tx : Transaction) : Node
+    + shutdown() : void
+  }
+  class Parcours {
+    - distances : Map<Coordonnees, Double>
+    - previous : Map<Coordonnees, Coordonnees>
+    - lineMap : Map<Coordonnees, String>
+    - lineColorMap : Map<Coordonnees, String>
+    - queue : PriorityQueue<Coordonnees>
+    - stopMap : Map<Coordonnees, Stop>
+    + Parcours(embeddedNeo4j : EmbeddedNeo4j)
+    + plusCourtChemin(startStop : Coordonnees, endStop : Coordonnees) : void
+    + clearMaps() : void
+    + getTrajet(startStop : Coordonnees, endStop : Coordonnees) : Trajet
+  }
+  class StopServices {
+    + possibleStop(like : String, limit : int) : Set<Stop>
+    + findClosestNode(targetLat : double, targetLon : double) : StopRep
+    - IterativeDistDSF(start : Node, targetLat : double, targetLon : double) : Node
+    + getSimilarStop(radius : double, stop : StopRep) : Set<StopRep>
+  }
+  class AppDataManager {
+    - appDataDirectory : Path
+    - databaseDirectory : Path
+    - csvExtractPath : Path
+    - csvStopsPath : Path
+    - csvTracesPath : Path
+
+    + extract(overwrite : boolean) : boolean
+    - determineAppDataDirectory() : Path
+    + deleteAppData() : boolean
+    + getTileResource(int z, int x, int y) : ResponseEntity<Resource>
+  }
+  class AppProperties {
+    - appName
+    - databaseFolderName
+    - csvExtractFileName
+    - csvStopsFileName
+    - csvTracesFileName
+    - csvOfflineStopsFileName
+    - csvOfflineTracesFileName
+    - serverPort
+  }
+}
+StopServices --> EmbeddedNeo4j : - EmbeddedNeo4j
+Parcours --> EmbeddedNeo4j : - embeddedNeo4j
+StopController --> StopServices : - stopServices
+ItineraryController --> Parcours : - recherche
+TileController --> AppDataManager : - appDataManager
+EmbeddedNeo4j --> AppDataManager : - appDataManager
+AppDataManager --> AppProperties : - appProperties
+
+note right of HomeController
+  Permet de gérer les requêtes HTTP
+  pour la page d'accueil de l'application.
+end note
+
+note right of AppProperties
+  Possède des Getters sur toutes les propriétés
+end note
+@enduml

@@ -73,7 +73,7 @@ public class App {
                     EmbeddedNeo4j embeddedNeo4j = app.getBean(EmbeddedNeo4j.class);
 
                     // à partir de là, on peut utiliser le bean embeddedNeo4j pour faire ce qu'on veut
-                    Parcours recherche = new Parcours(embeddedNeo4j.getGraphDb());
+                    Parcours recherche = new Parcours(embeddedNeo4j);
                     recherche.parcours();
 
                     // Ferme le contexte pour fermer proprement l'application et libérer les ressources
