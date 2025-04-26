@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
 import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
@@ -36,7 +38,7 @@ public final class AppDataManager {
      * Une fonction PostConstruct s'execute toujours après les Value et Autowired
      */
     @PostConstruct
-    public void init() {
+    private void init() {
         appDataDirectory = determineAppDataDirectory();
 
         databaseDirectory = appDataDirectory.resolve(this.appProperties.getDatabaseFolderName());
@@ -177,5 +179,31 @@ public final class AppDataManager {
             System.out.println("Application data directory does not exist.");
         }
         return true;
+    }
+
+    /**
+     * Retourne la tuile demandée sous forme de Resource.
+     * @param z le niveau de zoom
+     * @param x la coordonnée x de la tuile
+     * @param y la coordonnée y de la tuile
+     * @return la tuile demandée sous forme de Resource
+     */
+    public Resource getTileResource(int z, int x, int y) throws IOException {
+        String tilePath = String.format("static/tiles/%d/%d/%d.png", z, x, y);
+        Resource resource = new ClassPathResource(tilePath);
+        
+        // Vérifier si la tuile existe
+        if (resource.exists()) {
+            return resource;
+        } else {
+            // Retourner une tuile vide ou par défaut si la tuile demandée n'existe pas
+            Resource emptyTile = new ClassPathResource("static/empty.png");
+            if (emptyTile.exists()) {
+                return emptyTile;
+            } else {
+                System.err.println("Empty tile not found: " + emptyTile.getFilename());
+                throw new IOException("Empty tile not found: " + emptyTile.getFilename());
+            }
+        }        
     }
 }
