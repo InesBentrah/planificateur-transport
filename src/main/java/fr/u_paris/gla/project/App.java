@@ -1,11 +1,13 @@
 package fr.u_paris.gla.project;
 
-import java.io.PrintStream;
-
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 
+import fr.u_paris.gla.project.graph.EmbeddedNeo4j;
+import fr.u_paris.gla.project.graph.Parcours_Dijkstra;
+import fr.u_paris.gla.project.graph.Parcours_A_Star;
 import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 
 
@@ -42,32 +44,66 @@ public class App {
                     System.out.println("  --spring\tDémarrer l'application Spring Boot");
                     System.out.println("  --c\tExtraction des données IDFM");
                 }
-                if ("--info".equals(string)) {
-                    ConfigurableApplicationContext context = SpringApplication.run(App.class, args);
-                    AppProperties props = context.getBean(AppProperties.class);
-                    printAppInfos(System.out, props);
-                }
                 if("--spring".equals(string)){
                     System.out.println("Spring Boot Application");
                     SpringApplication.run(App.class, args);
                 }
+                if("--parcours-djk".equals(string)){
+                    System.out.println("Parcours Application");
+                    SpringApplication app = new SpringApplication(App.class);
+                    // Désactive le démarrage du serveur web
+                    app.setWebApplicationType(WebApplicationType.NONE);
+                    app.setAdditionalProfiles("database");
+                    ConfigurableApplicationContext context = app.run(args);
+                    EmbeddedNeo4j embeddedNeo4j = context.getBean(EmbeddedNeo4j.class);
+                    Parcours_Dijkstra recherche = new Parcours_Dijkstra(embeddedNeo4j.getGraphDb());
+                    recherche.parcours();
+                    context.close();
+                }
+                if("--parcours-a-star".equals(string)){
+                    System.out.println("Parcours Application");
+                    SpringApplication app = new SpringApplication(App.class);
+                    // Désactive le démarrage du serveur web
+                    app.setWebApplicationType(WebApplicationType.NONE);
+                    app.setAdditionalProfiles("database");
+                    ConfigurableApplicationContext context = app.run(args);
+                    EmbeddedNeo4j embeddedNeo4j = context.getBean(EmbeddedNeo4j.class);
+                    Parcours_A_Star recherche = new Parcours_A_Star(embeddedNeo4j.getGraphDb());
+                    recherche.parcours();
+                    context.close();
+                }
+
                 if("--c".equals(string)){
                     IDFMNetworkExtractor.extract("output.csv","scheduleMaker.csv");
                 }
+                if("--db".equals(string)){
+                    System.out.println("Database Application");
+                    SpringApplication app = new SpringApplication(App.class);
+                    // Désactive le démarrage du serveur web
+                    app.setWebApplicationType(WebApplicationType.NONE);
+                    app.setAdditionalProfiles("database");
+                    app.run(args);
+                    // On ne coupe pas le contexte ici, car on veut garder la base de données ouverte
+                }
+                if("--delete-db".equals(string)){
+                    SpringApplication app = new SpringApplication(App.class);
+                    // Désactive le démarrage du serveur web
+                    app.setWebApplicationType(WebApplicationType.NONE);
+                    app.setAdditionalProfiles("delete-database");
+                    ConfigurableApplicationContext context = app.run(args);
+
+                    AppDataManager dataManager = context.getBean(AppDataManager.class);
+                    boolean deleted = dataManager.deleteDatabase();
+                    
+                    if (deleted) {
+                        System.out.println("Database directory successfully deleted.");
+                    } else {
+                        System.err.println("Failed to delete database directory.");
+                    }
+                    
+                    context.close();
+                }
             }
         }
-    }
-
-    /**
-     * Affiche les informations de l'application dans le flux de sortie spécifié.
-     * Cela inclut le nom de l'application, la version et les informations de l'équipe.
-     *
-     * @param out Le flux de sortie (PrintStream) vers lequel les informations seront écrites
-     * @param appProperties Les propriétés de l'application contenant les informations à afficher
-     */
-    public static void printAppInfos(PrintStream out, AppProperties appProperties) {
-        System.out.println("Application: " + appProperties.getName());
-        System.out.println("Version: " + appProperties.getVersion());
-        System.out.println("Team: " + appProperties.getTeam());
     }
 }

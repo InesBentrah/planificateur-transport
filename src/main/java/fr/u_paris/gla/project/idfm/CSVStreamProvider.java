@@ -161,6 +161,8 @@ public final class CSVStreamProvider {
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
                 this.line[NetworkFormat.LINE_ID] = trace.id;
                 this.line[NetworkFormat.LINE_TYPE] = trace.getType();
+                this.line[NetworkFormat.COLOR_INDEX] = trace.color;
+
                 this.lineSegments.clear();
             }
             // start or move to the next path

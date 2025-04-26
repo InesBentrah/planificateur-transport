@@ -18,14 +18,13 @@ import java.util.Locale;
 public final class NetworkFormat {
 
     /** Nombre de colonnes dans le format réseau */
-    public static final int NUMBER_COLUMNS = 10;
+    public static final int NUMBER_COLUMNS = 11;
     /** Précision des coordonnées GPS (nombre de décimales) */
     public static final int GPS_PRECISION  = 18;
-
-    public static final int LINE_ID = 8;
-
-    public static final int LINE_TYPE = 9;
-
+    /** Index de la ligne dans le format réseau */
+    public static final int LINE_ID = 9;
+    /** Type de ligne dans le format réseau */
+    public static final int LINE_TYPE = 10;
     /** Index du nom de la ligne dans le format réseau */
     public static final int LINE_INDEX     = 0;
     /** Index du numéro de variante du segment dans le format réseau */
@@ -38,6 +37,8 @@ public final class NetworkFormat {
     public static final int STOP_INDEX     = 4;
     /** Index du nom de l'arrêt de départ du segment dans le format réseau */
     public static final int START_INDEX    = 2;
+    /** Index de la couleur de la ligne */
+    public static final int COLOR_INDEX = 8;
 
     /** Formateur pour les durées au format HH:mm:ss */
     private static final DateTimeFormatter DURATION_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -62,7 +63,7 @@ public final class NetworkFormat {
      */
     public static Duration parseDuration(String duration) {
         LocalTime time = LocalTime.parse("00:" + duration, DURATION_FORMATTER);
-        return Duration.between(time, ZERO);
+        return Duration.between(ZERO, time).abs();
     }
 
     /**

@@ -53,6 +53,15 @@ public class Path implements Iterable<StopEntry> {
     }
 
     /**
+     * Ajoute un arrêt à la fin de ce chemin.
+     * 
+     * @param stop l'arrêt à ajouter
+     */
+    public void add(StopEntry stop) {
+        stops.add(stop);
+    }
+
+    /**
      * Remplace l'arrêt à la position spécifiée.
      * 
      * @param index l'index de l'arrêt à remplacer

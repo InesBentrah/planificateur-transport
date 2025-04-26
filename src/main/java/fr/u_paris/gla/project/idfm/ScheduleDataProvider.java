@@ -3,6 +3,7 @@ package fr.u_paris.gla.project.idfm;
 import lombok.Getter;
 import org.jgrapht.Graph;
 import org.jgrapht.graph.DefaultWeightedEdge;
+import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.List;
@@ -11,7 +12,6 @@ import java.util.stream.Stream;
 
 public class ScheduleDataProvider {
     private static ScheduleDataProvider singleton = null;
-
     private List<String[]> segments;
     private Map<String, List<LineStartStop>> startStops;
     private Map<String, Map<String, StopScheduleInfo>> scheduleMap;

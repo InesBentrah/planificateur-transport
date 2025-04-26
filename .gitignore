@@ -11,7 +11,14 @@ target/
 
 # IntelliJ
 *.iml
-
-hydrogen_frondend/node_modules/
-*.csv
 .idea/
+
+# Node.js
+hydrogen_frondend/node_modules/
+
+# Hydrogen project
+/*.csv
+src/test/resources/*
+!src/test/resources/templates
+src/docs/*
+

@@ -12,6 +12,9 @@ public final class TraceEntry {
     /** Nom de la ligne de transport */
     public final String lname;
     public final String id ;
+    /** Couleur de la ligne */
+    public String color;
+
     /** Liste des chemins possibles */
     private final List<Path> paths = new ArrayList<>();
     private final String type;
@@ -44,9 +47,18 @@ public final class TraceEntry {
     /**
      * Ajoute un nouveau chemin à la ligne.
      *
-     * @param stops La liste des arrêts constituant le chemin
+     * @param path La liste des arrêts constituant le chemin
      */
-    public void addPath(List<StopEntry> stops) {
-        paths.add(new Path(stops));
+    public void addPath(Path path) {
+        paths.add(path);
+    }
+
+    /**
+     * Ajoute la couleur de la ligne.
+     *
+     * @param color La couleur de la ligne en hexadécimal
+     */
+    public void setColor(String color) {
+        this.color = color;
     }
 }
