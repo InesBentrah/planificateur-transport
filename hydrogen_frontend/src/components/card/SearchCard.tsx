@@ -16,6 +16,24 @@ interface SearchCardProps {
   loading?: boolean;
 }
 
+// Définir un type pour les résultats de l'API adresse (inchangé, on a besoin de cette structure pour le mapping)
+interface AddressFeature {
+  properties: {
+    label: string;
+    score: number;
+    // Ajoutez d'autres propriétés si nécessaire
+  };
+  geometry: {
+    type: string;
+    coordinates: [number, number]; // [longitude, latitude]
+  };
+}
+
+interface AddressApiResponse {
+  features: AddressFeature[];
+}
+
+
 const SearchCard: React.FC<SearchCardProps> = ({
   position,
   destination,
@@ -30,19 +48,54 @@ const SearchCard: React.FC<SearchCardProps> = ({
     onDestinationChange(temp);
   };
 
-  const fetchStops = async (query: string) => {
+  const fetchStops = async (query: string): Promise<StopRep[]> => {
+    if (!query || query.trim() === '') {
+        return [];
+    }
+
     try {
-      const response = await fetch(
-        `/api/stops?query=${encodeURIComponent(query)}`,
-      );
+      const stopsPromise = fetch(`/api/stops?query=${encodeURIComponent(query)}`)
+        .then(response => {
+          if (!response.ok) {
+            console.error('Failed to fetch stops from backend:', response.statusText);
+            return [];
+          }
+          return response.json() as Promise<StopRep[]>;
+        })
+        .catch(error => {
+            console.error('Error fetching stops from backend:', error);
+            return [];
+        });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
+      // Appel direct à l'API adresse
+      const addressesPromise = fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=10`)
+        .then(response => {
+          if (!response.ok) {
+            return { features: [] } as AddressApiResponse;
+          }
+          return response.json() as Promise<AddressApiResponse>;
+        })
+        .catch(() => ({ features: [] } as AddressApiResponse));
 
-      return await response.json();
+      // Attendre que les deux appels API se terminent
+      const [stops, addressesData] = await Promise.all([stopsPromise, addressesPromise]);
+
+      const stopResults: StopRep[] = stops;
+
+      // Mapper les résultats des adresses au format StopRep
+      const addressResults: StopRep[] = addressesData.features.map(feature => ({
+          lname: feature.properties.label,
+          latitude: feature.geometry.coordinates[1],
+          longitude: feature.geometry.coordinates[0],
+      }));
+
+      // Fusionner les deux listes de résultats
+      const combinedResults: StopRep[] = [...stopResults, ...addressResults];
+
+      return combinedResults;
+
     } catch (error) {
-      console.error('Failed to fetch stops:', error);
+      console.error('Failed to fetch search results:', error);
       throw error;
     }
   };

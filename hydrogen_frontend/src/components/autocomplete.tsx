@@ -169,6 +169,7 @@ export const AutoComplete = ({
                       className={cn(
                         'flex w-full items-center gap-2',
                         selected === option ? 'pl-8' : null,
+                        !option.connections && 'italic',
                       )}
                     >
                       {JSON.stringify(selected) === JSON.stringify(option) ? (
