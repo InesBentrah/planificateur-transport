@@ -68,13 +68,13 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
       <div className="absolute left-[6px] top-3 bottom-3 w-0.5 bg-gray-300"></div>
       
       {groupedArrets.map((group, groupIndex) => {
-        // const isLast = groupIndex === groupedArrets.length - 1;
+        const isLast = groupIndex === groupedArrets.length - 1;
         
         if (group.type === 'single') {
           // Single stop
           const arret = group.etapes[0];
           return (
-            <div key={`single-${groupIndex}`} className="flex items-start gap-2 py-2 relative z-10">
+            <div key={`single-${groupIndex}`} className={`flex ${isLast ? 'items-end' : 'items-start' } gap-2 py-2 relative z-10 `}>
               <div className="flex flex-col items-center">
                 <div 
                   className="w-3 h-3 rounded-full"
@@ -126,7 +126,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                   <div className="flex flex-col items-center">
                     <div 
                       className="w-3 h-3 rounded-full"
-                      style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : '#000'}}
+                      style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : '#0FF'}}
                     ></div>
                   </div>
                   <div className="flex flex-col">
@@ -196,7 +196,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
               </AccordionItem>
               
               {/* Last stop of the group */}
-              <div className="flex items-start gap-2 relative z-10">
+              <div className="flex items-end gap-2 relative z-10">
                 <div className="flex flex-col items-center">
                   <div 
                     className="w-3 h-3 rounded-full"
