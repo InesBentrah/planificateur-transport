@@ -60,7 +60,7 @@ public class ItineraryControllerDijkstra {
             this.recherche.plusCourtChemin(startCoord, endCoord, trajetTemps);
             
             // Récupération du trajet calculé
-            Trajet trajet = recherche.getTrajet(startCoord, endCoord, trajetTemps);
+            Trajet trajet = recherche.getTrajet(startCoord, endCoord);
             
             return ResponseEntity.ok(trajet);
             
@@ -86,7 +86,7 @@ public class ItineraryControllerDijkstra {
             this.recherche.plusCourtChemin(startCoord, endCoord, trajetTemps);
             
             // Récupération du trajet calculé
-            Trajet trajet = this.recherche.getTrajet(startCoord, endCoord, trajetTemps);
+            Trajet trajet = this.recherche.getTrajet(startCoord, endCoord);
             
             return ResponseEntity.ok(trajet);
             
