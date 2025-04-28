@@ -10,7 +10,7 @@ import fr.u_paris.gla.project.utils.GPS;
 
 public class Parcours_A_Star {
 
-    private GraphDatabaseService graphDb;
+    private final EmbeddedNeo4j embeddedNeo4j;
 
     private Map<Coordonnees, Double> distances = new HashMap<>();
     private Map<Coordonnees, Coordonnees> previous = new HashMap<>();
@@ -20,10 +20,10 @@ public class Parcours_A_Star {
 
     private PriorityQueue<Coordonnees> queue;
 
-    public Parcours_A_Star(GraphDatabaseService g) {
-        this.graphDb = g;
+    public Parcours_A_Star(EmbeddedNeo4j embeddedNeo4j) {
+        this.embeddedNeo4j = embeddedNeo4j;
 
-        try (Transaction tx = this.graphDb.beginTx()) {
+        try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
             while (stops.hasNext()) {
                 Node stop = stops.next();
@@ -42,7 +42,7 @@ public class Parcours_A_Star {
         queue = new PriorityQueue<>(Comparator.comparingDouble(n -> distances.get(n) + distance(n, endStop)));
         queue.add(startStop);
 
-        try (Transaction tx = this.graphDb.beginTx()) {
+        try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             while (!queue.isEmpty()) {
                 Coordonnees current = queue.poll();
 
@@ -130,7 +130,7 @@ public class Parcours_A_Star {
         Coordonnees c2 = new Coordonnees(49.04813753798484, 2.5063301963915667);
 
         try {
-            Parcours_A_Star recherche = new Parcours_A_Star(this.graphDb);
+            Parcours_A_Star recherche = new Parcours_A_Star(this.embeddedNeo4j);
             recherche.plusCourtChemin(c1, c2);
             Trajet res = recherche.getTrajet(c1, c2);
 

@@ -8,10 +8,10 @@ import java.util.List;
 import java.util.Map;
 
 public class UpcomingScheduledTimeStop {
-    public static void calculateUpcomingScheduledTimeStop(String lineId, String stopName, Date date){
-        Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs = ScheduleDataProvider.getInstance().getLineGraphs();
-        Map<String, List<String[]>> segmentsByLine = ScheduleDataProvider.getInstance().getSegmentsByLine();
-        Map<String, List<LineStartStop>> startStops = ScheduleDataProvider.getInstance().getStartStops();
+    public static void calculateUpcomingScheduledTimeStop(IDFMNetworkDataService provider,String lineId, String stopName, Date date){
+        Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs = provider.getLineGraphs();
+        Map<String, List<String[]>> segmentsByLine = provider.getSegmentsByLine();
+        Map<String, List<LineStartStop>> startStops = provider.getStartStops();
         // for each of the linestartstops start the g
         Graph<String, DefaultWeightedEdge> lineGraph = lineGraphs.get(lineId);
 

@@ -2,8 +2,9 @@ package fr.u_paris.gla.project.idfm;
 import lombok.Getter;
 
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
+
+import fr.u_paris.gla.project.io.ScheduleFormat;
 
 
 public class StopsScheduleGen {
@@ -18,8 +19,7 @@ public class StopsScheduleGen {
     private final Map<String, Map<String, StopScheduleInfo>> scheduleMap = new HashMap<>();
 
 
-    public StopsScheduleGen() {
-        ScheduleDataProvider provider = ScheduleDataProvider.getInstance();
+    public StopsScheduleGen(IDFMNetworkDataService provider) {
         this.startStops = provider.getStartStops();
     }
 
@@ -41,8 +41,6 @@ public class StopsScheduleGen {
         put("funicular", LocalTime.of(20, 0));
     }};
 
-    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
-
     public List<String[]> createStopScheduleLines() {
         List<String[]> lines = new ArrayList<>();
 
@@ -56,12 +54,12 @@ public class StopsScheduleGen {
 
                 LocalTime startHour = START_HOURS.getOrDefault(type, LocalTime.of(6, 0));
                 LocalTime endHour = END_HOURS.getOrDefault(type, LocalTime.of(23, 0));
-                String endHourFormatted = endHour.format(TIME_FORMATTER);
+                String endHourFormatted = endHour.format(ScheduleFormat.getTimeFormatter());
 
                 LocalTime currentStart = startHour;
 
                 for (List<Integer> bifurcation : bifurcations) {
-                    String currentStartFormatted = currentStart.format(TIME_FORMATTER);
+                    String currentStartFormatted = currentStart.format(ScheduleFormat.getTimeFormatter());
 
                     lines.add(new String[]{
                             startStop.getLineName(),

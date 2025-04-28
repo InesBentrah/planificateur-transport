@@ -15,12 +15,9 @@ public class CSVGenByLineStartStop {
     }
 
     // Method to create CSV lines for a given LineID and StopName
-    public void createLinesForStartStops() {
-        // Get the instance of ScheduleDataProvider
-        ScheduleDataProvider scheduleDataProvider = ScheduleDataProvider.getInstance();
-
+    public void createLinesForStartStops(IDFMNetworkDataService provider) {
         // Retrieve the map of schedules for the given line
-        Map<String, Map<String, StopScheduleInfo>> scheduleMap = scheduleDataProvider.getScheduleMap();
+        Map<String, Map<String, StopScheduleInfo>> scheduleMap = provider.getScheduleMap();
 
         // Fetch the stop schedule info for the given line and stop name
         Map<String, StopScheduleInfo> stopScheduleInfoMap = scheduleMap.get(LineID);

@@ -1,6 +1,7 @@
 package fr.u_paris.gla.project.idfm;
 
 import java.io.IOException;
+import java.net.UnknownHostException;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,11 +35,6 @@ public class IDFMNetworkExtractor {
 
     /** Logger pour les informations sur le processus d'extraction */
     private static final Logger LOGGER = Logger.getLogger(IDFMNetworkExtractor.class.getName());
-
-    /** URL de l'API IDFM pour les traces des lignes */
-    public static final String TRACE_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/traces-des-lignes-de-transport-en-commun-idfm/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
-    /** URL de l'API IDFM pour les arrêts */
-    public static final String STOPS_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets-lignes/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
 
     /** Index de l'identifiant dans le CSV des traces */
     private static final int IDFM_TRACE_ID_INDEX = 0;
@@ -76,55 +72,56 @@ public class IDFMNetworkExtractor {
      * </ol>
      * 
      * @param outputFile Le chemin du fichier de sortie où écrire les données
+     * @param scheduleCSV Le chemin du fichier de sortie pour le générateur de planning
      * @param traceFileUrl L'URL de l'API IDFM pour les traces des lignes
      * @param stopsFileUrl L'URL de l'API IDFM pour les arrêts
      */
 
-    static void extract(String outputFile,String scheduleMakerCSV, String traceFileUrl, String stopsFileUrl) {
+    public static IDFMNetworkDataService extract(String outputFile, String scheduleCSV, String traceFileUrl, String stopsFileUrl) {
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
             CSVTools.readCSVFromURL(traceFileUrl,
                     (String[] line) -> addLine(line, traces));
-        } catch (IOException e) {
+        } catch (UnknownHostException e) {
+            LOGGER.log(Level.SEVERE, "La machine n'est pas connectée à Internet");
+            return null;
+        }
+         catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
+            return null;
         }
 
         List<StopEntry> stops = new ArrayList<>(traces.size() * GUESS_STOPS_BY_LINE);
         try {
             CSVTools.readCSVFromURL(stopsFileUrl,
                     (String[] line) -> addStop(line, traces, stops));
-        } catch (IOException e) {
+        } catch (UnknownHostException e) {
+            LOGGER.log(Level.SEVERE, "La machine n'est pas connectée à Internet");
+            return null;
+        }
+        catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error while reading the stops", e);
+            return null;
         }
 
         cleanTraces(traces);
 
         // Initialize the ScheduleDataProvider
-        ScheduleDataProvider.initialize(traces);
-        ScheduleDataProvider provider = ScheduleDataProvider.getInstance();
-        List<String[]> segments = provider.getSegments();
-        List<String[]> lines = provider.getLines();
+        IDFMNetworkDataService provider = new IDFMNetworkDataService(traces);
 
         try {
-            CSVTools.writeCSVToFile(outputFile, segments.stream());
+            CSVTools.writeCSVToFile(outputFile, provider.getSegments().stream());
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, e, () -> MessageFormat.format("Could not write in file {0}", outputFile));
+            return null;
         }
         try {
-            CSVTools.writeCSVToFile(scheduleMakerCSV, lines.stream());
+            CSVTools.writeCSVToFile(scheduleCSV, provider.getLines().stream());
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error writing start stops to CSV Schedule", e);
         }
-    }
 
-    /**
-     * Point d'entrée principal pour l'extraction des données IDFM.
-     * Cette méthode utilise les URLs par défaut pour les fichiers de traces et d'arrêts.
-     * 
-     * @param outputFile Le chemin du fichier de sortie où écrire les données
-     */
-    public static void extract(String outputFile, String scheduleMakerCSV) {
-        extract(outputFile,scheduleMakerCSV, TRACE_FILE_URL, STOPS_FILE_URL);
+        return provider;
     }
 
     /**

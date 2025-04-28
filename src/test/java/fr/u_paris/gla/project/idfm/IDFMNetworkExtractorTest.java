@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.io.TempDir;
 
+import fr.u_paris.gla.project.AppDataManager;
+
 /**
  * Tests unitaires pour la classe IDFMNetworkExtractor.
  * Vérifie l'extraction et le traitement des données du réseau IDFM.
@@ -33,6 +35,8 @@ class IDFMNetworkExtractorTest {
     private static File outputFileTemplate;
     /** Fichier de sortie pour les tests de l'API */
     private static File outputFileAPI;
+    /** Fichier de sortie pour le planificateur d'horaires */
+    private static File scheduleMakerFile;
 
     @BeforeAll
     static void setUp() {
@@ -42,6 +46,7 @@ class IDFMNetworkExtractorTest {
         // Initialiser les fichiers de sortie
         outputFileTemplate = new File(TEST_DIR, "test-output-template.csv");
         outputFileAPI = new File(TEST_DIR, "test-output-api.csv");
+        scheduleMakerFile = new File(TEST_DIR, "scheduleMaker.csv");
 
         // Supprimer les fichiers de sortie s'ils existent déjà
         if (outputFileTemplate.exists()) {
@@ -74,7 +79,7 @@ class IDFMNetworkExtractorTest {
         // When
         String tracesUrl = tracesFile.toURI().toURL().toString();
         String stopsUrl = stopsFile.toURI().toURL().toString();
-        IDFMNetworkExtractor.extract(outputFileTemplate.getAbsolutePath(),"scheduleMaker.csv", tracesUrl, stopsUrl);
+        IDFMNetworkExtractor.extract(outputFileTemplate.getAbsolutePath(), scheduleMakerFile.getAbsolutePath(), tracesUrl, stopsUrl);
 
         // Then
         assertTrue(outputFileTemplate.exists(), "Le fichier de sortie devrait être créé");
@@ -92,7 +97,7 @@ class IDFMNetworkExtractorTest {
             return;
         }
         // When
-        IDFMNetworkExtractor.extract(outputFileAPI.getAbsolutePath(),"scheduleMaker.csv");
+        IDFMNetworkExtractor.extract(outputFileAPI.getAbsolutePath(), scheduleMakerFile.getAbsolutePath(), AppDataManager.TRACE_FILE_URL, AppDataManager.STOPS_FILE_URL);
 
         // Then
         assertTrue(outputFileAPI.exists(), "Le fichier de sortie devrait être créé");
@@ -106,7 +111,7 @@ class IDFMNetworkExtractorTest {
             System.out.println("Vérification de l'accès aux APIs IDFM...");
             
             // Test l'URL des traces
-            java.net.URL traceUrl = new java.net.URL(IDFMNetworkExtractor.TRACE_FILE_URL);
+            java.net.URL traceUrl = new java.net.URL(AppDataManager.TRACE_FILE_URL);
             java.net.HttpURLConnection traceConnection = (java.net.HttpURLConnection) traceUrl.openConnection();
             traceConnection.setRequestMethod("HEAD");
             traceConnection.setConnectTimeout(INTERNET_TIMEOUT);
@@ -114,7 +119,7 @@ class IDFMNetworkExtractorTest {
             System.out.println("Code réponse API traces: " + traceResponseCode);
             
             // Test l'URL des arrêts
-            java.net.URL stopsUrl = new java.net.URL(IDFMNetworkExtractor.STOPS_FILE_URL);
+            java.net.URL stopsUrl = new java.net.URL(AppDataManager.STOPS_FILE_URL);
             java.net.HttpURLConnection stopsConnection = (java.net.HttpURLConnection) stopsUrl.openConnection();
             stopsConnection.setRequestMethod("HEAD");
             stopsConnection.setConnectTimeout(INTERNET_TIMEOUT);
