@@ -10,9 +10,7 @@ import fr.u_paris.gla.project.utils.GPS;
 
 public class Parcours_A_Star {
 
-    //TODO continuer de sommer la distance et la maj même si parcours en temps (pour le front) ici dans mon test elle retourne 0
-
-    private GraphDatabaseService graphDb;
+    private final EmbeddedNeo4j embeddedNeo4j;
 
     private Map<Coordonnees, Double> distances = new HashMap<>();
     private Map<Coordonnees, Integer> duree = new HashMap<>();
@@ -23,10 +21,10 @@ public class Parcours_A_Star {
 
     private PriorityQueue<Coordonnees> queue;
 
-    public Parcours_A_Star(GraphDatabaseService g) {
-        this.graphDb = g;
+    public Parcours_A_Star(EmbeddedNeo4j embeddedNeo4j) {
+        this.embeddedNeo4j = embeddedNeo4j;
 
-        try (Transaction tx = this.graphDb.beginTx()) {
+        try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
             while (stops.hasNext()) {
                 Node stop = stops.next();
@@ -52,7 +50,7 @@ public class Parcours_A_Star {
         queue = new PriorityQueue<>(heuristique);
         queue.add(startStop);
 
-        try (Transaction tx = this.graphDb.beginTx()) {
+        try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             while (!queue.isEmpty()) {
                 Coordonnees current = queue.poll();
 
@@ -166,7 +164,7 @@ public class Parcours_A_Star {
         Coordonnees c2 = new Coordonnees(48.77532646395088, 2.354991210566311);
 
         try {
-            Parcours_A_Star recherche = new Parcours_A_Star(this.graphDb);
+            Parcours_A_Star recherche = new Parcours_A_Star(this.embeddedNeo4j);
 
             boolean distance = false;
 

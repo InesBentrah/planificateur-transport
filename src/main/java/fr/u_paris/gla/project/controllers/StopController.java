@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Classe contrôleur pour gérer les requêtes API liées aux arrêts.

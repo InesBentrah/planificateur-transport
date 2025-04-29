@@ -1,0 +1,47 @@
+@startuml spring_framework_integration
+!theme plain
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 500
+skinparam ranksep 250
+skinparam messageAlignment center
+skinparam defaultTextAlignment center
+skinparam arrowColor #333333
+skinparam arrowThickness 1.5
+skinparam padding 10
+
+title Spring Framework Integration - Hydrogene Project
+
+package "Spring Framework" #EEEEFF {
+  class "Spring Application Context" as SpringContext {
+    + getBean()
+    + autowire()
+  }
+  
+  class "Dependency Injection" as DI
+  class "Profile Management" as ProfileMgmt
+}
+
+package "Application Components" #DDFFDD {
+  class "Controllers" as Controllers
+  class "Services" as Services
+  class "Data Managers" as DataManagers
+}
+
+class App {
+  + main(String[] args)
+  + @SpringBootApplication
+}
+
+App -[thickness=2]-> SpringContext : "bootstraps"
+SpringContext -[thickness=2]-> DI : "uses"
+SpringContext -[thickness=2]-> ProfileMgmt : "manages"
+
+DI -[thickness=2]-> Controllers : "injects dependencies"
+DI -[thickness=2]-> Services : "injects dependencies" 
+DI -[thickness=2]-> DataManagers : "injects dependencies"
+
+ProfileMgmt ..[thickness=2]> Controllers : "activates with profiles"
+ProfileMgmt ..[thickness=2]> Services : "activates with profiles"
+@enduml

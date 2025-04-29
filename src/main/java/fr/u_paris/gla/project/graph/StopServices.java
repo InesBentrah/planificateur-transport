@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 
 @Component
-@Profile({"default", "database", "web"})
+@Profile({"default", "database"})
 public class StopServices {
     
     private final EmbeddedNeo4j neo4j;
@@ -84,8 +84,42 @@ public class StopServices {
                 res = new StopRep((String) closest.getProperty("name"), (Double) closest.getProperty("lon"), (Double) closest.getProperty("lat"));
             }
         }
+        return res;
+    }
 
-
+    /**
+     * Donne l'arrêt le plus proche en se basant sur les coordonnées données
+     *
+     * @param targetLat latitude
+     * @param targetLon longitude
+     */
+    public StopRep findClosestNode2(double targetLat, double targetLon) {
+        StopRep res = null;
+        try (Transaction tx = neo4j.getGraphDb().beginTx()) {
+            Map<String, Object> params = Map.of(
+                "targetLat", targetLat,
+                "targetLon", targetLon
+            );
+            
+            // Utilise les fonctions spatiales de Neo4j pour trouver directement le nœud le plus proche
+            String query = "WITH point({latitude: $targetLat, longitude: $targetLon}) AS targetPoint " +
+                        "MATCH (s:Stop) " +
+                        "WITH s, point.distance(point({latitude: s.lat, longitude: s.lon}), targetPoint) AS distance " +
+                        "ORDER BY distance ASC " +
+                        "LIMIT 1 " +
+                        "RETURN s";
+                        
+            Result result = tx.execute(query, params);
+            
+            if (result.hasNext()) {
+                Node closest = (Node) result.next().get("s");
+                res = new StopRep(
+                    (String) closest.getProperty("name"), 
+                    (Double) closest.getProperty("lon"), 
+                    (Double) closest.getProperty("lat")
+                );
+            }
+        }
         return res;
     }
 
