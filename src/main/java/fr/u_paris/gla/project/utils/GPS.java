@@ -49,7 +49,11 @@ public final class GPS {
      * @param distance une distance en km
      * @return une durée en minute que prendrait la distance à pied
      */
-    public static double distanceInMinute(double distance){
-        return distance*ONE_KM_IN_MINUTE;
+    public static int distanceInMinute(double distance){
+        return (int) Math.round(distance*ONE_KM_IN_MINUTE);
+    }
+
+    public static void main(String[] args){
+        System.out.println(distanceInMinute(0.050));
     }
 }

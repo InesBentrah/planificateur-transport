@@ -4,9 +4,12 @@ import static java.lang.Integer.parseInt;
 import static org.neo4j.configuration.GraphDatabaseSettings.DEFAULT_DATABASE_NAME;
 
 import java.io.*;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import fr.u_paris.gla.project.utils.GPS;
 import org.neo4j.configuration.connectors.BoltConnector;
 import org.neo4j.configuration.helpers.SocketAddress;
 import org.neo4j.dbms.api.DatabaseManagementService;
@@ -25,13 +28,13 @@ import lombok.Getter;
  * Classe permettant d'intégrer une base de données Neo4j en mode embarqué.
  * Gère l'initialisation, la création et l'accès à la base de données du réseau de transport.
  * Permet également de charger des données à partir d'un fichier CSV et d'interroger le graphe.
- * 
+ *
  * @author Équipe Hydrogene
  */
 @Component
 @Profile({"default", "database"})
 public final class EmbeddedNeo4j {
-    
+
     /** Service de base de données Neo4j pour exécuter des requêtes */
     @Getter
     private GraphDatabaseService graphDb;
@@ -43,14 +46,15 @@ public final class EmbeddedNeo4j {
     private final AppDataManager appDataManager;
 
     /** Types de relations utilisés dans le graphe */
-    private enum RelTypes implements RelationshipType {
+    public enum RelTypes implements RelationshipType {
         /** Relation représentant une connexion entre deux arrêts consécutifs */
-        NEXT
+        NEXT,
+        WALK
     }
 
     /**
      * Vérifie si la base de données contient déjà des données (nœuds)
-     * 
+     *
      * @return true si la base de données contient des nœuds, false sinon
      */
     private boolean databaseHasContent() {
@@ -104,7 +108,7 @@ public final class EmbeddedNeo4j {
     /**
      * Instancie la base de données et la remplit avec les données du CSV si elle est vide.
      * Configure également le connecteur Bolt pour permettre les connexions externes.
-     * 
+     *
      * @throws IOException En cas d'erreur lors de la création ou de l'accès à la base de données
      */
     private void createDb() throws IOException {
@@ -112,8 +116,8 @@ public final class EmbeddedNeo4j {
 
         managementService = new DatabaseManagementServiceBuilder(appDataManager.getDatabaseDirectory())
                 .setConfig(BoltConnector.enabled, true)
-                .setConfig(BoltConnector.listen_address, new SocketAddress("0.0.0.0", 7687)) 
-                .setConfig(BoltConnector.advertised_address, new SocketAddress("localhost", 7687)) 
+                .setConfig(BoltConnector.listen_address, new SocketAddress("0.0.0.0", 7687))
+                .setConfig(BoltConnector.advertised_address, new SocketAddress("localhost", 7687))
                 .build();
 
         graphDb = managementService.database(DEFAULT_DATABASE_NAME);
@@ -123,22 +127,16 @@ public final class EmbeddedNeo4j {
         }
 
         System.out.println("Database service initialized. Checking if database has content...");
-        
+
         boolean hasContent = databaseHasContent();
         System.out.println("Database has content: " + hasContent);
 
         if(!hasContent) {
             System.out.println("Database is empty, populating it from CSV...");
-            try (Transaction tx = graphDb.beginTx()) {
-                System.out.println("Loading data from CSV...");
-                loadDataFromCSV(appDataManager.getCsvExtractPath().toString(), tx);
-                tx.commit();
-                System.out.println("Database population completed successfully");
-            } catch (Exception e) {
-                System.err.println("Error loading data from CSV: " + e.getMessage());
-                e.printStackTrace();
-                throw new RuntimeException("Failed to load data from CSV", e);
-            }
+            creategraphfromCSV();
+            addLocation();
+            addIndex();
+            createWalkRelationships();
         } else {
             System.out.println("Database already contains data, skipping population step");
         }
@@ -147,7 +145,7 @@ public final class EmbeddedNeo4j {
     /**
      * Initialise la base de données à partir d'un fichier CSV dans le format attendu.
      * Crée les nœuds d'arrêt et les relations entre eux selon les données du réseau.
-     * 
+     *
      * @param filePath Chemin vers le fichier CSV
      * @param tx Transaction qui manipule actuellement la base de données
      * @throws FileNotFoundException Si le fichier CSV n'est pas trouvé
@@ -189,10 +187,124 @@ public final class EmbeddedNeo4j {
 
     }
 
+
+    /**
+     * Création du graphe, première étape avec sa propre transaction
+     */
+    private void creategraphfromCSV(){
+        try (Transaction tx = graphDb.beginTx()) {
+            System.out.println("Loading data from CSV...");
+            loadDataFromCSV(appDataManager.getCsvExtractPath().toString(), tx);
+            tx.commit();
+            System.out.println("Database population completed successfully");
+        } catch (Exception e) {
+            System.err.println("Error loading data from CSV: " + e.getMessage());
+            e.printStackTrace();
+            throw new RuntimeException("Failed to load data from CSV", e);
+        }
+    }
+
+
+    /**
+     * Fonction qui ajoute la propriété location aux noeuds
+     */
+    private void addLocation(){
+        try (Transaction tx = graphDb.beginTx()) {
+            String query = " MATCH (s:Stop) WHERE s.lat IS NOT NULL AND s.lon IS NOT NULL SET s.location = point({latitude: s.lat, longitude: s.lon})";
+            tx.execute(query);
+            tx.commit();
+            System.out.println("finished adding location");
+        }
+    }
+
+
+    /**
+     * Fonction qui ajoute des indexs aux noeuds sur la propriété location
+     */
+    private void addIndex(){
+        try (Transaction tx = graphDb.beginTx()) {
+            String indexQuery = "CREATE INDEX FOR (s:Stop) ON (s.location)";
+            tx.execute(indexQuery);
+            tx.commit();
+        }
+
+        System.out.println("finished adding index");
+    }
+
+
+    /**
+     * Créer la relation "WALK" entre les noeuds à qui sont à moins de 500m les uns des autres
+     */
+    public void createWalkRelationships() {
+        double tileSize = 0.005; // environ 500 m
+        double maxDistance = 500; // en m
+
+        try (Transaction tx = graphDb.beginTx()) {
+            // récuperation de tous les stops
+            ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
+            Map<String, List<Node>> grid = new HashMap<>();
+
+            while (stops.hasNext()) {
+                Node stop = stops.next();
+                double lat = (double) stop.getProperty("lat");
+                double lon = (double) stop.getProperty("lon");
+
+                int latIndex = (int) (lat / tileSize);
+                int lonIndex = (int) (lon / tileSize);
+                String key = latIndex + "_" + lonIndex;
+
+                grid.computeIfAbsent(key, k -> new ArrayList<>()).add(stop);
+            }
+
+            //pour chaque noeuds et ses voisins, créer des relations WALK
+            for (Map.Entry<String, List<Node>> entry : grid.entrySet()) {
+                String[] parts = entry.getKey().split("_");
+                int latIndex = Integer.parseInt(parts[0]);
+                int lonIndex = Integer.parseInt(parts[1]);
+
+                for (int i = -1; i <= 1; i++) {
+                    for (int j = -1; j <= 1; j++) {
+                        String neighborKey = (latIndex + i) + "_" + (lonIndex + j);
+                        List<Node> neighbors = grid.get(neighborKey);
+                        if (neighbors == null) continue;
+
+                        for (Node stop1 : entry.getValue()) {
+                            for (Node stop2 : neighbors) {
+                                if (stop1.equals(stop2)) continue;
+
+                                String id1 = (double)stop1.getProperty("lat")+""+(double) stop1.getProperty("lon"); //index unique
+                                String id2 = (double)stop2.getProperty("lat")+""+(double) stop2.getProperty("lon");
+                                if (id1.compareTo(id2) >=0 ) continue; // éviter les doublons et relations inverses
+
+                                double dist = GPS.distance(
+                                        (double) stop1.getProperty("lat"), (double) stop1.getProperty("lon"),
+                                        (double) stop2.getProperty("lat"), (double) stop2.getProperty("lon")
+                                )*1000; //convertion en m
+
+                                if (dist < maxDistance) {
+                                    Relationship rel = stop1.createRelationshipTo(stop2, RelTypes.WALK);
+                                    rel.setProperty("distance", dist/1000); //reconversion en km
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            tx.commit();
+            System.out.println("finished adding walk relationships");
+        }
+    }
+
+
+
+
+
+
     /**
      * Permet la création d'un nœud d'arrêt avec ses propriétés.
      * Usage interne à la classe EmbeddedNeo4j.
-     * 
+     *
      * @param coord Coordonnées non parsées (non utilisé directement)
      * @param coords Tableau des coordonnées parsées [latitude, longitude]
      * @param name Nom de l'arrêt

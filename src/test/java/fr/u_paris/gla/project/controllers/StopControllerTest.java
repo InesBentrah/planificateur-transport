@@ -8,7 +8,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Set;
+import java.util.List;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -40,7 +40,7 @@ class StopControllerTest {
     /**
      * Ensemble d'arrêts (stops) utilisés comme données de test.
      */
-    private Set<StopRep> stops = Set.of(
+    private List<StopRep> stops = List.of(
         new StopRep("Gare de Lyon", 0, 0),
         new StopRep("Gare Saint-Lazare", 1, 1),
         new StopRep("Gare Montparnasse", 2, 2),

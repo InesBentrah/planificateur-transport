@@ -5,6 +5,7 @@ import java.util.*;
 import java.io.IOException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.u_paris.gla.project.utils.GPS;
 
 public class Parcours_Dijkstra {
 
@@ -12,6 +13,8 @@ public class Parcours_Dijkstra {
 
     /* Map contenant les distances minimales pour chaques arrêts */
     private Map<Coordonnees, Double> distances = new HashMap<>();
+    /* Map contenant les durées de trajet pour chaques arrêts */
+    private Map<Coordonnees, Integer> duree = new HashMap<>();
     /* Map contenant le précedent du chemin calculé */
     private Map<Coordonnees, Coordonnees> previous = new HashMap<>();
     /* Lignes empruntés dans le chemin calculé */
@@ -19,7 +22,7 @@ public class Parcours_Dijkstra {
     /* Couleurs des lignes */
     private Map<Coordonnees, String> lineColorMap = new HashMap<>();
     /* Plus efficace qu'une LinkedList */
-    private PriorityQueue<Coordonnees> queue = new PriorityQueue<>(Comparator.comparingDouble(distances::get));
+    private PriorityQueue<Coordonnees> queue;
     /* Map de tout les sommets-Stop du graphe */
     private Map<Coordonnees, Stop> stopMap = new HashMap<>();
 
@@ -36,17 +39,33 @@ public class Parcours_Dijkstra {
                 Coordonnees c = new Coordonnees((double) stop.getProperty("lat"), (double) stop.getProperty("lon"));
                 Stop s = new Stop(name, c);
                 this.distances.put(c, Double.MAX_VALUE);
+                this.duree.put(c, Integer.MAX_VALUE);
                 this.stopMap.put(c, s);
             }
         }
     }
 
-    public void plusCourtChemin(Coordonnees startStop, Coordonnees endStop){
+    public static int parseTime(String time) {
+        String[] parts = time.split(":");
+        int minutes = Integer.parseInt(parts[0]);
+        int seconds = Integer.parseInt(parts[1]);
+
+        /* Si les secondes > 0, on arrondit à l'entier supérieur */
+        if (seconds > 0) minutes += 1;
+
+        return minutes;
+    }
+
+    public void plusCourtChemin(Coordonnees startStop, Coordonnees endStop, boolean distance){
+        if(distance) queue = new PriorityQueue<>(Comparator.comparingDouble(distances::get));
+        else queue = new PriorityQueue<>(Comparator.comparingDouble(duree::get));
+
+        distances.put(startStop, 0.0);
+        duree.put(startStop, 0);
+        queue.add(startStop);
+
         try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             /* Mise en place du début de l'algorithme */
-            distances.put(startStop, 0.0);
-            queue.add(startStop);
-
             while (!queue.isEmpty()) {
                 Coordonnees current = queue.poll();
                 /* Test de si l'on est à la station d'arrivée */
@@ -58,39 +77,46 @@ public class Parcours_Dijkstra {
                 params.put("lon", current.getLongitude());
 
                 Result result = tx.execute(requete, params);
-                Node currentNode = null;
-                if (result.hasNext()) {
-                    currentNode =  (Node) result.next().get("s");
-                }
+                Node currentNode = result.hasNext() ? (Node) result.next().get("s") : null;
+
                 if(currentNode == null){
                     System.out.println("noeud non trouvé");
-                    System.out.println(current.getLatitude());
-                    System.out.println(current.getLongitude());
                     return;
                 }
 
-                //System.out.println(currentNode.getProperty("lat"));
-                //System.out.println(currentNode.getProperty("lon"));
+                /* Récupération des informations de liaison entre deux noeuds */
+                for (Relationship rel : currentNode.getRelationships()) {//recup tt les relations
+                    Node neighborNode = rel.getOtherNode(currentNode);
+                    Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
 
-                    /* Récupération des informations de liaison entre deux noeuds */
-                    for (Relationship rel : currentNode.getRelationships(RelationshipType.withName("NEXT"))) {
-                        Node neighborNode = rel.getOtherNode(currentNode);
-                        Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
-                        //ici c'est un objet -> une nouvelle reférence donc il ne le trouve pas dans la map / essayer avec un string composé des coordonnées du noeud
-                        double weight = (double) rel.getProperty("distance");
+                    double weight = (double) rel.getProperty("distance");
+                    double newDist = distances.get(current) + weight;
+
+                    int newTime = duree.get(current)
+                    + (rel.isType(EmbeddedNeo4j.RelTypes.NEXT) ?
+                        parseTime((String) rel.getProperty("time")) // si next
+                        : GPS.distanceInMinute(weight)); // si walk
+
+                    boolean better = (distance) ?
+                        newDist < distances.getOrDefault(neighbor, Double.MAX_VALUE) 
+                        : newTime < duree.getOrDefault(neighbor, Integer.MAX_VALUE);
+                    if(!better) continue;
+                     
+                    duree.put(neighbor, newTime);
+                    distances.put(neighbor, newDist);
+                    previous.put(neighbor, current);
+
+                    if(rel.isType(EmbeddedNeo4j.RelTypes.NEXT)) { //si next
                         String line = (String) rel.getProperty("line");
                         String color = (String) rel.getProperty("color");
-                        double newDist = distances.get(current) + weight;
-
-                        /* Modification pour avoir le trajet le plus optimal possible */
-                        if (newDist < distances.get(neighbor)) {
-                            distances.put(neighbor, newDist);
-                            previous.put(neighbor, current);
-                            lineMap.put(neighbor, line);
-                            lineColorMap.put(neighbor, color);
-                            queue.add(neighbor);
-                        }
+                        lineMap.put(neighbor, line);
+                        lineColorMap.put(neighbor, color);                    
+                    } else{//si walk -> possible de calculer le temps que ça prendrais avec gps.distanceinminute
+                        lineMap.put(neighbor, "walking");
+                        lineColorMap.put(neighbor, "C1D95C");
                     }
+                    queue.add(neighbor);
+                }
             }
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -101,31 +127,32 @@ public class Parcours_Dijkstra {
         previous.clear();
         lineMap.clear();
         queue.clear();
-        for(Coordonnees c : distances.keySet())
+        for(Coordonnees c : distances.keySet()){
             distances.replace(c, distances.get(c), Double.MAX_VALUE);
+            duree.replace(c, duree.get(c), Integer.MAX_VALUE);
+        }
     }
 
-    public Trajet getTrajet(Coordonnees startStop, Coordonnees endStop){
-        /* Création du résultat de retour */
+    public Trajet getTrajet(Coordonnees startStop, Coordonnees endStop) {
         Trajet res = new Trajet();
         Coordonnees tmp = endStop;
-        /* Boucle de remplissage de l'objet retour */
+
         while (previous.containsKey(tmp)) {
             Stop stop = stopMap.get(tmp);
             Coordonnees prevStop = previous.get(tmp);
             String line = lineMap.get(tmp);
             String color = lineColorMap.get(tmp);
-            double dist = distances.get(tmp) - distances.get(prevStop);
-            if (stop != null) {
-                res.addTransport(stop, line, dist, color);
-            }
+
+            if (stop != null)
+                res.addTransport(stop, line, distances.get(tmp) - distances.get(prevStop), duree.get(tmp) - duree.get(prevStop), color);
             tmp = prevStop;
         }
 
         Stop start = stopMap.get(startStop);
         if (start != null) {
-            res.addTransport(start, lineMap.get(startStop), 0, lineColorMap.get(startStop));
+            res.addTransport(start, lineMap.get(startStop), 0, 0, lineColorMap.get(startStop));
         }
+
         clearMaps();
         return res;
     }
@@ -136,7 +163,8 @@ public class Parcours_Dijkstra {
 
         try{ 
             Parcours_Dijkstra recherche = new Parcours_Dijkstra(this.embeddedNeo4j);
-            recherche.plusCourtChemin(c1, c2);
+            boolean trajetTemps = false;
+            recherche.plusCourtChemin(c1, c2, trajetTemps);
             Trajet res = recherche.getTrajet(c1, c2);
 
             // Sérialisation en JSON
@@ -144,9 +172,10 @@ public class Parcours_Dijkstra {
             String json = objectMapper.writeValueAsString(res);
             
             // Affichage du trajet en format JSON
-            System.out.println("Trajet Sérialisé : \n"+json);
+            System.out.println("Trajet Sérialisé (Dijkstra) : \n"+json);
 
             System.out.println("Distance totale: " + res.getDistance() + " km");
+            System.out.println("Temps total: " + res.getDuree() + " minutes");
             System.out.println("Nombres d'arrêts passés : " + res.length());
         }catch(IOException e){
             throw new RuntimeException(e);

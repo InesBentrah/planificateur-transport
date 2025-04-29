@@ -24,8 +24,9 @@ public class StopServices {
      * @param like string sur lequel sera basé la recherche
      * @param limit nombre max d'arrêt qui vont être retourné
      */
-    public Set<StopRep> possibleStop(String like, int limit){
-        if(like == null || like.isEmpty()) return new HashSet<>();
+    public List<StopRep> possibleStop(String like, int limit){
+        if(like == null || like.isEmpty()) return new ArrayList<>();
+
         ArrayList<StopRep> possibleStopRep = new ArrayList<>();
 
         try(Transaction tx = neo4j.getGraphDb().beginTx()){
@@ -55,10 +56,7 @@ public class StopServices {
             }
         }
 
-        //le tri
-        Set<StopRep> uniqueStopReps = new HashSet<>(possibleStopRep);
-
-        return uniqueStopReps;
+        return StopRep.removeDuplicata(possibleStopRep);
     }
 
 
