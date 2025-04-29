@@ -1,9 +1,10 @@
 package fr.u_paris.gla.project;
 
 import java.io.IOException;
-import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
@@ -56,6 +57,66 @@ public final class AppDataManager {
     }
 
     /**
+     * Met à jour les fichiers de traces et de stops :
+     * - Tente de télécharger les deux fichiers depuis l'API et les place dans les chemins cibles (remplace toujours).
+     * - Si le téléchargement échoue, vérifie si chaque fichier existe déjà, sinon copie la version offline.
+     */
+    private void updateTracesAndStopsFiles() {
+        boolean tracesOk = false;
+        boolean stopsOk = false;
+
+        // Essayer de télécharger les fichiers depuis l'API
+        try {
+            try (var in = new URL(TRACE_FILE_URL).openStream()) {
+                Files.copy(in, csvTracesPath, StandardCopyOption.REPLACE_EXISTING);
+                tracesOk = true;
+                System.out.println("Traces file downloaded and updated: " + csvTracesPath.toAbsolutePath());
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to download traces file: " + e.getMessage());
+        }
+
+        try {
+            try (var in = new URL(STOPS_FILE_URL).openStream()) {
+                Files.copy(in, csvStopsPath, StandardCopyOption.REPLACE_EXISTING);
+                stopsOk = true;
+                System.out.println("Stops file downloaded and updated: " + csvStopsPath.toAbsolutePath());
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to download stops file: " + e.getMessage());
+        }
+
+        // Si le téléchargement a échoué pour l'un ou l'autre, vérifier et copier la version offline si besoin
+        if (!tracesOk) {
+            if (!Files.exists(csvTracesPath)) {
+                try {
+                    Path offlineTracesPath = Path.of(getClass().getResource("/static/" + this.appProperties.getCsvOfflineTracesFileName()).toURI());
+                    Files.copy(offlineTracesPath, csvTracesPath, StandardCopyOption.REPLACE_EXISTING);
+                    System.out.println("Offline traces file copied to: " + csvTracesPath.toAbsolutePath());
+                } catch (Exception ex) {
+                    System.err.println("Failed to copy offline traces file: " + ex.getMessage());
+                }
+            } else {
+                System.out.println("Traces file already exists, no offline copy needed.");
+            }
+        }
+
+        if (!stopsOk) {
+            if (!Files.exists(csvStopsPath)) {
+                try {
+                    Path offlineStopsPath = Path.of(getClass().getResource("/static/" + this.appProperties.getCsvOfflineStopsFileName()).toURI());
+                    Files.copy(offlineStopsPath, csvStopsPath, StandardCopyOption.REPLACE_EXISTING);
+                    System.out.println("Offline stops file copied to: " + csvStopsPath.toAbsolutePath());
+                } catch (Exception ex) {
+                    System.err.println("Failed to copy offline stops file: " + ex.getMessage());
+                }
+            } else {
+                System.out.println("Stops file already exists, no offline copy needed.");
+            }
+        }
+    }
+
+    /**
      * Fonction qui va permettre d'extraire via IDFMNetworkExtractor dans le fichier CSV situé dans {@link #csvExtractPath}
      * <ul>
      * <li> Etape 1 : Vérifier si le fichier CSV existe déjà, si oui, on ne fait rien </li>
@@ -66,41 +127,22 @@ public final class AppDataManager {
      * @return true si l'extraction a réussi, false sinon
      */
     public IDFMNetworkDataService extract() {
-        IDFMNetworkDataService idfmNetworkDataService = IDFMNetworkExtractor.extract(csvExtractPath.toString(), csvSchedulePath.toString(), AppDataManager.TRACE_FILE_URL, AppDataManager.STOPS_FILE_URL);
-        // On va essayer d'extraire le fichier CSV
-        if(idfmNetworkDataService != null) {
+        // Mettre à jour les fichiers de traces et de stops
+        updateTracesAndStopsFiles();
+
+        // On tente d'extraire avec les fichiers (qu'ils soient nouveaux ou déjà présents)
+        IDFMNetworkDataService idfmNetworkDataService = IDFMNetworkExtractor.extract(
+            csvExtractPath.toString(),
+            csvSchedulePath.toString(),
+            csvTracesPath.toUri().toString(),
+            csvStopsPath.toUri().toString()
+        );
+        if (idfmNetworkDataService != null) {
             System.out.println("CSV extract file created: " + csvExtractPath.toAbsolutePath());
             return idfmNetworkDataService;
-        } 
-        else {
-            // Si l'extraction échoue (sûrement à cause du fait que la machine n'est pas connectée à Internet),
-            // on va se servir des versions offline des stops et traces
-            System.out.println("Failed to extract CSV. Using offline versions.");
-            try {
-                // Copier les fichiers CSV qui sont dans le JAR (qui sont dans le dossier static) vers le répertoire de l'application
-                Path offlineStopsPath = Path.of(getClass().getResource("/static/" + this.appProperties.getCsvOfflineStopsFileName()).toURI());
-                Path offlineTracesPath = Path.of(getClass().getResource("/static/" + this.appProperties.getCsvOfflineTracesFileName()).toURI());
-                Files.copy(offlineStopsPath, csvStopsPath);
-                Files.copy(offlineTracesPath, csvTracesPath);
-                System.out.println("Offline CSV files copied to: " + appDataDirectory.toAbsolutePath());
-                System.out.println("CSV stops file: " + csvStopsPath.toAbsolutePath());
-                System.out.println("CSV traces file: " + csvTracesPath.toAbsolutePath());
-
-                System.out.println("Begining the extraction of the offline CSV files...");
-                idfmNetworkDataService = IDFMNetworkExtractor.extract(csvExtractPath.toString(), csvSchedulePath.toUri().toURL().toString(), csvTracesPath.toUri().toURL().toString(), csvStopsPath.toUri().toURL().toString());
-                if(idfmNetworkDataService != null) {
-                    System.out.println("CSV extract file created: " + csvExtractPath.toAbsolutePath());
-                    return idfmNetworkDataService;
-                } else {
-                    System.err.println("Failed to extract offline CSV files.");
-                    return null;
-                }
-                
-            } catch (URISyntaxException | IOException e) {
-                System.err.println("Failed to copy offline CSV files: " + e.getMessage());
-                return null;
-            }
         }
+        System.err.println("Failed to extract offline CSV files.");
+        return null;
     }
     
     /**
