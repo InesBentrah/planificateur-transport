@@ -1,4 +1,4 @@
-package fr.u_paris.gla.project;
+package fr.u_paris.gla.project.controllers;
 
 import java.util.HashMap;
 import java.util.Map;

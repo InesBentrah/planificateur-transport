@@ -63,6 +63,7 @@ public final class CSVTools {
         }
     }
 
+
     /**
      * Écrit un flux de données dans un fichier CSV.
      * Utilise l'encodage UTF-8 et le séparateur défini par {@link #SEPARATOR}.

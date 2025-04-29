@@ -9,7 +9,7 @@ import fr.u_paris.gla.project.utils.GPS;
 
 public class Parcours_Dijkstra {
 
-    private GraphDatabaseService graphDb;
+    private final EmbeddedNeo4j embeddedNeo4j;
 
     /* Map contenant les distances minimales pour chaques arrêts */
     private Map<Coordonnees, Double> distances = new HashMap<>();
@@ -26,10 +26,11 @@ public class Parcours_Dijkstra {
     /* Map de tout les sommets-Stop du graphe */
     private Map<Coordonnees, Stop> stopMap = new HashMap<>();
 
-    public Parcours_Dijkstra(GraphDatabaseService g){
-        this.graphDb = g;
 
-        try(Transaction tx = this.graphDb.beginTx()){
+    public Parcours_Dijkstra(EmbeddedNeo4j embeddedNeo4j){
+        this.embeddedNeo4j = embeddedNeo4j;
+
+        try(Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()){
             ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
             /* Remplissage de stopMap avec touts les sommets existants et de distances avec la valeur maximum */
             while (stops.hasNext()) {
@@ -63,7 +64,7 @@ public class Parcours_Dijkstra {
         duree.put(startStop, 0);
         queue.add(startStop);
 
-        try (Transaction tx = this.graphDb.beginTx()) {
+        try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             /* Mise en place du début de l'algorithme */
             while (!queue.isEmpty()) {
                 Coordonnees current = queue.poll();
@@ -161,7 +162,7 @@ public class Parcours_Dijkstra {
         Coordonnees c2 = new Coordonnees(49.04813753798484, 2.5063301963915667);
 
         try{ 
-            Parcours_Dijkstra recherche = new Parcours_Dijkstra(this.graphDb);
+            Parcours_Dijkstra recherche = new Parcours_Dijkstra(this.embeddedNeo4j);
             boolean trajetTemps = false;
             recherche.plusCourtChemin(c1, c2, trajetTemps);
             Trajet res = recherche.getTrajet(c1, c2);

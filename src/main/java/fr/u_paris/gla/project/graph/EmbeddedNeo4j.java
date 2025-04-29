@@ -4,7 +4,6 @@ import static java.lang.Integer.parseInt;
 import static org.neo4j.configuration.GraphDatabaseSettings.DEFAULT_DATABASE_NAME;
 
 import java.io.*;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,7 +20,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import fr.u_paris.gla.project.AppDataManager;
-import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.Getter;
@@ -45,8 +43,7 @@ public final class EmbeddedNeo4j {
     private DatabaseManagementService managementService;
 
     /** Gestionnaire de données de l'application, fournit les chemins des fichiers */
-    @Autowired
-    private AppDataManager appDataManager;
+    private final AppDataManager appDataManager;
 
     /** Types de relations utilisés dans le graphe */
     public enum RelTypes implements RelationshipType {
@@ -70,27 +67,40 @@ public final class EmbeddedNeo4j {
         }
     }
 
+    public void warmUp() {
+        try (Transaction tx = graphDb.beginTx()) {
+            // On éxecute une requête simple pour "warm up" la BDD, et ainsi ne pas avoir de délai lors de la première requête sur la BDD
+            System.out.println("Warming up database...");
+            tx.execute("MATCH (s:Stop) RETURN s LIMIT 1");
+            System.out.println("Database warmed up");
+        } catch (Exception e) {
+            System.err.println("Warm-up query failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Constructeur de la classe EmbeddedNeo4j.
+     * Initialise le gestionnaire de données de l'application.
+     * 
+     * @param appDataManager Gestionnaire de données de l'application
+     */
+    @Autowired
+    public EmbeddedNeo4j(AppDataManager appDataManager) {
+        this.appDataManager = appDataManager;
+    }
+
     /**
      * Initialise la base de données.
      * Extrait d'abord le fichier CSV si nécessaire, puis crée et remplit la base de données.
      * Méthode exécutée automatiquement après l'injection des dépendances.
      */
     @PostConstruct
-    public void initialize() {
-        try {
-            // Extract CSV if needed
-            if(Files.notExists(appDataManager.getCsvPath().toAbsolutePath())) {
-                System.out.println("Extracting CSV...");
-                IDFMNetworkExtractor.extract(appDataManager.getCsvPath().toAbsolutePath().toString());
-                System.out.println("CSV extracted");
-            }
-            else{
-                System.out.println("CSV already exists, skipping extraction.");
-            }
-
+    private void initialize() {
+        try {            
             // Initialize database
             createDb();
-        } catch (IOException e) {
+            warmUp();
+        } catch (Exception e) {
             throw new RuntimeException("Failed to initialize Neo4j database", e);
         }
     }
@@ -186,7 +196,7 @@ public final class EmbeddedNeo4j {
     private void creategraphfromCSV(){
         try (Transaction tx = graphDb.beginTx()) {
             System.out.println("Loading data from CSV...");
-            loadDataFromCSV(appDataManager.getCsvPath().toString(), tx);
+            loadDataFromCSV(appDataManager.getCsvExtractPath().toString(), tx);
             tx.commit();
             System.out.println("Database population completed successfully");
         } catch (Exception e) {
