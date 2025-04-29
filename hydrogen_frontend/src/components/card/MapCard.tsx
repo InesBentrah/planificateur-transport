@@ -7,6 +7,7 @@ import {
   useMap,
   ZoomControl,
   Polyline,
+  useMapEvents
 } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LatLngExpression, Icon, LatLngBoundsExpression } from 'leaflet';
@@ -17,6 +18,9 @@ import RoutingMachine from '@/lib/RoutingMachine';
 import { MapLocation } from '@/types/MapLocation';
 import { Etape } from '@/types/Etape';
 import { useSidebar } from '@/components/ui/sidebar';
+import { keyframes } from 'framer-motion';
+import { StopRep } from '@/types/StopRep';
+
 
 const franceBounds: LatLngBoundsExpression = [
   [42.86724335803936, -5.115694769961799],  // Coin sud-ouest (lat, lng)
@@ -33,6 +37,10 @@ interface MapProps {
   zoom: number;
   showRoute?: boolean;
   arrets: Etape[];
+  position: StopRep | null;
+  destination: StopRep | null;
+  handlePositionChange: (value: StopRep | null) => void;
+  handleDestinationChange: (value: StopRep | null) => void;
 }
 
 // This component will update map settings when online status changes
@@ -96,7 +104,11 @@ const MapCard: React.FC<MapProps> = ({
   center,
   zoom,
   showRoute = false,
-  arrets
+  arrets,
+  position,
+  destination,
+  handlePositionChange,
+  handleDestinationChange,
 }) => {
   const [defaultIcon, setDefaultIcon] = useState<Icon | null>(null);
   const [useOnlineTiles, setUseOnlineTiles] = useState<boolean>(false);
@@ -143,6 +155,54 @@ const MapCard: React.FC<MapProps> = ({
       clearInterval(intervalId);
     };
   }, [useOnlineTiles]);
+
+
+  const MapEvents = () => {
+    const [markers, setMarkers] = useState<LatLngExpression[]>([]);
+
+    useMapEvents({
+      click(e) {
+        if (markers.length < 2) {
+          const newMarker = [e.latlng.lat, e.latlng.lng] as LatLngExpression;
+          setMarkers((prevMarkers) => [...prevMarkers, newMarker]);
+          
+          handlePositionChange({
+            lname: "Position",
+            latitude: e.latlng.lat,
+            longitude: e.latlng.lng,
+            connections: [],
+          })
+        }
+      },
+    });
+
+    return (
+      <>
+        {markers.map((marker, index) => (
+          <Marker
+            key={index}
+            position={marker}
+            icon={defaultIcon || undefined}
+          >
+            <Popup>
+              <div>
+                <h3>{index == 0 ? "Départ" : 'Destination'}</h3>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation(); // Prevent map click event from being triggered
+                    setMarkers((prevMarkers) => prevMarkers.filter((_, i) => i !== index));
+                  }}
+                  className="bg-red-500 text-white px-2 py-1 rounded mt-2"
+                >
+                  Supprimer
+                </button>
+              </div>
+            </Popup>
+          </Marker>
+        ))} 
+      </>
+    );
+  };
 
   return (
     <div className="map-container w-full h-screen">
@@ -200,6 +260,7 @@ const MapCard: React.FC<MapProps> = ({
             );
           })
         }
+        <MapEvents />
       </MapContainer>
     </div>
   );
