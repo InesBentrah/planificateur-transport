@@ -11,7 +11,7 @@ import org.jgrapht.graph.*;
 
 
 
-public final class CSVScheduleProvider {
+public final class CSVBifurcationsProvider {
     private final Map<String, TraceEntry> traces;
     private final List<String[]> segments;
     @Getter
@@ -26,7 +26,7 @@ public final class CSVScheduleProvider {
 
 
 
-    public CSVScheduleProvider( Map<String, TraceEntry> traces , List<String[]> segments) {
+    public CSVBifurcationsProvider(Map<String, TraceEntry> traces , List<String[]> segments) {
         this.startsendsByLine = new HashMap<>();
         this.stopsLatitudeLongitude = new HashMap<>();
         this.traces = traces;

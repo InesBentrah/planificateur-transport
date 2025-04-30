@@ -116,7 +116,7 @@ public class IDFMNetworkExtractor {
             return null;
         }
         try {
-            CSVTools.writeCSVToFile(scheduleCSV, provider.getLines().stream());
+            CSVTools.writeCSVToFile(scheduleCSV, provider.getLinesSchedules().stream());
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error writing start stops to CSV Schedule", e);
         }

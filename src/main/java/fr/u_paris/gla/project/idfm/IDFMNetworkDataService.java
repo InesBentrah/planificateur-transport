@@ -18,7 +18,7 @@ public class IDFMNetworkDataService {
     private final Map<String, Set<StopLatitudeLongitude>> stopsLatitudeLongitude;
     private final Map<String, List<String[]>> segmentsByLine;
     private final Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs;
-    private final List<String[]> lines;
+    private final List<String[]> linesSchedules;
 
     public IDFMNetworkDataService(Map<String, TraceEntry> traces) {
         this.traces = traces;
@@ -27,7 +27,7 @@ public class IDFMNetworkDataService {
                 t -> provider.hasNext(), t -> provider.next());
         List<String[]> initialSegments = stream.toList();
 
-        CSVScheduleProvider scheduleProvider = new CSVScheduleProvider(traces, initialSegments);
+        CSVBifurcationsProvider scheduleProvider = new CSVBifurcationsProvider(traces, initialSegments);
         scheduleProvider.getbifurcation();
         this.startStops = scheduleProvider.getStartStops();
         this.segments = scheduleProvider.updateStream();
@@ -35,8 +35,8 @@ public class IDFMNetworkDataService {
         this.lineGraphs = scheduleProvider.getLineGraphs();
         this.stopsLatitudeLongitude = scheduleProvider.getStopsLatitudeLongitude();
 
-        StopsScheduleGen schedule = new StopsScheduleGen(this);
-        this.lines = schedule.createStopScheduleLines();
+        StopsScheduleGenerator schedule = new StopsScheduleGenerator(this);
+        this.linesSchedules = schedule.createStopScheduleLines();
         this.scheduleMap = schedule.getScheduleMap();
     }
     /**
