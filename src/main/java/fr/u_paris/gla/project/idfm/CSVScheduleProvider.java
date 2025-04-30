@@ -20,17 +20,21 @@ public final class CSVScheduleProvider {
     private final Map<String, List<String[]>> segmentsByLine;
     @Getter
     private final Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs;
+    @Getter
+    private final Map<String ,Set<StopLatitudeLongitude>> stopsLatitudeLongitude;
     private final Map<String, List<Pair<String,String>>> startsendsByLine;
 
 
 
     public CSVScheduleProvider( Map<String, TraceEntry> traces , List<String[]> segments) {
         this.startsendsByLine = new HashMap<>();
+        this.stopsLatitudeLongitude = new HashMap<>();
         this.traces = traces;
         this.segments = segments;
         this.segmentsByLine = createSegmentsByLine();
         this.lineGraphs = createLineGraphs();
         this.startStops = new HashMap<>();
+
         generateStartStops();
 
     }
@@ -51,7 +55,7 @@ public final class CSVScheduleProvider {
         Map<String, Graph<String, DefaultWeightedEdge>> graphs = new HashMap<>();
 
         segmentsByLine.forEach((lineId, lineSegments) -> {
-
+            stopsLatitudeLongitude.put(lineId, new HashSet<>());
             // Create weighted graph
             Graph<String, DefaultWeightedEdge> lineGraph =
                     new DefaultDirectedWeightedGraph<>(DefaultWeightedEdge.class);
@@ -61,7 +65,14 @@ public final class CSVScheduleProvider {
 
 
                         String startStop = segment[NetworkFormat.START_INDEX];
+                        String startStopLatLong = segment[NetworkFormat.START_INDEX+1];
+                        StopLatitudeLongitude start = new StopLatitudeLongitude(startStop, startStopLatLong);
+
                         String endStop = segment[NetworkFormat.STOP_INDEX];
+                        String endStopLatLong = segment[NetworkFormat.STOP_INDEX+1];
+                        StopLatitudeLongitude end = new StopLatitudeLongitude(endStop, endStopLatLong);
+                        stopsLatitudeLongitude.get(lineId).add(start);
+                        stopsLatitudeLongitude.get(lineId).add(end);
 
                         // Add vertices
                         lineGraph.addVertex(startStop);
