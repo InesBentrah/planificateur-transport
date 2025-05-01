@@ -88,50 +88,47 @@ class IDFMNetworkExtractorTest {
     }
 
     /**
+     * Télécharge un fichier depuis une URL et le sauvegarde localement.
+     * @return true si le téléchargement a réussi, false sinon.
+     */
+    private boolean downloadFile(String url, File dest) {
+        try (java.io.InputStream in = new java.net.URL(url).openStream()) {
+            Files.copy(in, dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (IOException e) {
+            System.err.println("Erreur lors du téléchargement de " + url + " : " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Vérifie que la méthode extract crée bien le fichier de sortie.
      */
     @Test
     void testExtract_CreatesOutputFile_API() throws IOException {
-        if(!isInternetAvailable()) {
-            System.out.println("Internet is not available, skipping test");
+        // Télécharger les deux fichiers CSV via l'API
+        File tracesFile = new File(tempDir, "traces_api.csv");
+        File stopsFile = new File(tempDir, "stops_api.csv");
+        boolean tracesOk = downloadFile(AppDataManager.TRACE_FILE_URL, tracesFile);
+        boolean stopsOk = downloadFile(AppDataManager.STOPS_FILE_URL, stopsFile);
+    
+        if (!tracesOk || !stopsOk) {
+            System.out.println("Impossible de télécharger les fichiers API, test ignoré.");
             return;
         }
+    
         // When
-        IDFMNetworkExtractor.extract(outputFileAPI.getAbsolutePath(), scheduleMakerFile.getAbsolutePath(), AppDataManager.TRACE_FILE_URL, AppDataManager.STOPS_FILE_URL);
-
+        IDFMNetworkExtractor.extract(
+            outputFileAPI.getAbsolutePath(),
+            scheduleMakerFile.getAbsolutePath(),
+            tracesFile.toURI().toURL().toString(),
+            stopsFile.toURI().toURL().toString()
+        );
+    
         // Then
         assertTrue(outputFileAPI.exists(), "Le fichier de sortie devrait être créé");
         List<String> lines = Files.readAllLines(outputFileAPI.toPath());
         assertFalse(lines.isEmpty(), "Le fichier de sortie ne devrait pas être vide");
-    }
-
-    private boolean isInternetAvailable() {
-        try {
-            // Test les deux URLs de l'API
-            System.out.println("Vérification de l'accès aux APIs IDFM...");
-            
-            // Test l'URL des traces
-            java.net.URL traceUrl = new java.net.URL(AppDataManager.TRACE_FILE_URL);
-            java.net.HttpURLConnection traceConnection = (java.net.HttpURLConnection) traceUrl.openConnection();
-            traceConnection.setRequestMethod("HEAD");
-            traceConnection.setConnectTimeout(INTERNET_TIMEOUT);
-            int traceResponseCode = traceConnection.getResponseCode();
-            System.out.println("Code réponse API traces: " + traceResponseCode);
-            
-            // Test l'URL des arrêts
-            java.net.URL stopsUrl = new java.net.URL(AppDataManager.STOPS_FILE_URL);
-            java.net.HttpURLConnection stopsConnection = (java.net.HttpURLConnection) stopsUrl.openConnection();
-            stopsConnection.setRequestMethod("HEAD");
-            stopsConnection.setConnectTimeout(INTERNET_TIMEOUT);
-            int stopsResponseCode = stopsConnection.getResponseCode();
-            System.out.println("Code réponse API arrêts: " + stopsResponseCode);
-            
-            return (traceResponseCode == 200 && stopsResponseCode == 200);
-            
-        } catch (IOException e) {
-            System.err.println("Erreur lors du test des APIs: " + e.getMessage());
-            return false;
-        }
     }
 
     /**
