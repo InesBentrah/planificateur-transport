@@ -62,7 +62,7 @@ public final class NetworkFormat {
      * @return La durée convertie en objet Duration
      */
     public static Duration parseDuration(String duration) {
-        LocalTime time = LocalTime.parse("00:" + duration, DURATION_FORMATTER);
+        LocalTime time = LocalTime.parse(duration, DURATION_FORMATTER);
         return Duration.between(ZERO, time).abs();
     }
 
