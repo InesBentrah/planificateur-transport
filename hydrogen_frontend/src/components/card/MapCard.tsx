@@ -20,6 +20,9 @@ import { Etape } from '@/types/Etape';
 import { useSidebar } from '@/components/ui/sidebar';
 import { keyframes } from 'framer-motion';
 import { StopRep } from '@/types/StopRep';
+import { log } from 'console';
+import MapEvents from '../MapEvents';
+import { useDefaultIcon } from '@/hooks/useDefaultIcon';
 
 
 const franceBounds: LatLngBoundsExpression = [
@@ -46,6 +49,10 @@ interface MapProps {
 // This component will update map settings when online status changes
 interface MapSettingsUpdaterProps {
   useOnlineTiles: boolean;
+}
+
+interface CenterMapProps {
+  arrets: Etape[];
 }
 
 const MapResizeHandler: React.FC = () => {
@@ -110,19 +117,9 @@ const MapCard: React.FC<MapProps> = ({
   handlePositionChange,
   handleDestinationChange,
 }) => {
-  const [defaultIcon, setDefaultIcon] = useState<Icon | null>(null);
+  const defaultIcon = useDefaultIcon();
   const [useOnlineTiles, setUseOnlineTiles] = useState<boolean>(false);
-
-  useEffect(() => {
-    const DefaultIcon = new Icon({
-      iconUrl: icon,
-      shadowUrl: iconShadow,
-      iconSize: [25, 41],
-      iconAnchor: [12, 41],
-    });
-
-    setDefaultIcon(DefaultIcon);
-  }, []);
+  const [markers, setMarkers] = useState<LatLngExpression[]>([]);
 
   useEffect(() => {
     // Check if online tiles are available
@@ -156,52 +153,19 @@ const MapCard: React.FC<MapProps> = ({
     };
   }, [useOnlineTiles]);
 
-
-  const MapEvents = () => {
-    const [markers, setMarkers] = useState<LatLngExpression[]>([]);
-
-    useMapEvents({
-      click(e) {
-        if (markers.length < 2) {
-          const newMarker = [e.latlng.lat, e.latlng.lng] as LatLngExpression;
-          setMarkers((prevMarkers) => [...prevMarkers, newMarker]);
-          
-          handlePositionChange({
-            lname: "Position",
-            latitude: e.latlng.lat,
-            longitude: e.latlng.lng,
-            connections: [],
-          })
-        }
-      },
-    });
-
-    return (
-      <>
-        {markers.map((marker, index) => (
-          <Marker
-            key={index}
-            position={marker}
-            icon={defaultIcon || undefined}
-          >
-            <Popup>
-              <div>
-                <h3>{index == 0 ? "Départ" : 'Destination'}</h3>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation(); // Prevent map click event from being triggered
-                    setMarkers((prevMarkers) => prevMarkers.filter((_, i) => i !== index));
-                  }}
-                  className="bg-red-500 text-white px-2 py-1 rounded mt-2"
-                >
-                  Supprimer
-                </button>
-              </div>
-            </Popup>
-          </Marker>
-        ))} 
-      </>
-    );
+  const CenterMap: React.FC<CenterMapProps> = ({ arrets }) => {
+    const map = useMap();
+    let center = Math.floor(arrets.length / 2)
+    useEffect(() => {
+      if (!arrets || arrets.length === 0) return;
+      const latlng: LatLngExpression = [
+        arrets[center].stop.coordonnees.latitude,
+        arrets[center].stop.coordonnees.longitude
+      ];
+      map.flyTo(latlng, 12); 
+    }, [arrets, map]);
+  
+    return null;
   };
 
   return (
@@ -228,6 +192,8 @@ const MapCard: React.FC<MapProps> = ({
           }
         />
 
+        {arrets.length > 0 &&  <CenterMap arrets={arrets} /> }
+        
         {showRoute && 
           arrets.slice(0, -1).map((_, index) => {
             const stop1 = arrets[index];
@@ -260,7 +226,12 @@ const MapCard: React.FC<MapProps> = ({
             );
           })
         }
-        <MapEvents />
+        <MapEvents 
+          markers={markers}
+          setMarkers={setMarkers}
+          handlePositionChange={handlePositionChange}
+          handleDestinationChange={handleDestinationChange}
+        />
       </MapContainer>
     </div>
   );
