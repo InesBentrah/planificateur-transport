@@ -21,9 +21,6 @@ import fr.u_paris.gla.project.AppDataManager;
  */
 class IDFMNetworkExtractorTest {
 
-    /** Délai d'attente pour la vérification de la connexion internet */
-    private static final int INTERNET_TIMEOUT = 5000;
-
     /** Dossier de test pour les fichiers de données */
     private static final String TEST_DIR = "src/test/resources/idfm";
 
