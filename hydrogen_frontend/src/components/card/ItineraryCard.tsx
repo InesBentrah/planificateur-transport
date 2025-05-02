@@ -75,7 +75,7 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
             <div className="flex flex-wrap gap-2">
               {lignesUtilisees.map((ligne, index) => (
                 <React.Fragment key={index}>
-                  {ligne.ligne !== "walking" && (
+                  {ligne.ligne !== "Marche à pied" && (
                     <div 
                       className="flex items-center gap-1 text-primary rounded-full px-3 py-1"
                       style={{

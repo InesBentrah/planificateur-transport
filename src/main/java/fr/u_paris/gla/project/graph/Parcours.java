@@ -103,7 +103,7 @@ public abstract class Parcours {
                         lineMap.put(neighbor, line);
                         lineColorMap.put(neighbor, color);                    
                     } else{//si walk -> possible de calculer le temps que ça prendrais avec gps.distanceinminute
-                        lineMap.put(neighbor, "walking");
+                        lineMap.put(neighbor, "Marche à pied");
                         lineColorMap.put(neighbor, "C1D95C");
                     }
                     queue.add(neighbor);
