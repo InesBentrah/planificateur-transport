@@ -100,8 +100,7 @@ public class StopServices {
                 "targetLat", targetLat,
                 "targetLon", targetLon
             );
-            
-            // Utilise les fonctions spatiales de Neo4j pour trouver directement le nœud le plus proche
+
             String query = "WITH point({latitude: $targetLat, longitude: $targetLon}) AS targetPoint " +
                         "MATCH (s:Stop) " +
                         "WITH s, point.distance(point({latitude: s.lat, longitude: s.lon}), targetPoint) AS distance " +
