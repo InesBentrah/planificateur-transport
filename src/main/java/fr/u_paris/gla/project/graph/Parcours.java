@@ -125,13 +125,13 @@ public abstract class Parcours {
             String color = lineColorMap.get(tmp);
 
             if (stop != null)
-                res.addTransport(stop, line, distances.get(tmp) - distances.get(prevStop), duree.get(tmp) - duree.get(prevStop), color);
+                res.addTransportFirst(stop, line, distances.get(tmp) - distances.get(prevStop), duree.get(tmp) - duree.get(prevStop), color);
             tmp = prevStop;
         }
 
         Stop start = stopMap.get(startStop);
         if (start != null) {
-            res.addTransport(start, lineMap.get(startStop), 0, 0, lineColorMap.get(startStop));
+            res.addTransportFirst(start, lineMap.get(startStop), 0, 0, lineColorMap.get(startStop));
         }
 
         clearMaps();
