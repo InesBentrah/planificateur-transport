@@ -1,12 +1,13 @@
 package fr.u_paris.gla.project.graph;
 
 import fr.u_paris.gla.project.idfm.StopEntry;
+import fr.u_paris.gla.project.utils.GPS;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.Objects;
+import java.util.*;
 
 public class StopRep extends StopEntry {
+
+    private static final double MAX_DISTANCE      = 300;
     private HashSet<String> connections;
     /**
      * Create the stop
@@ -27,13 +28,22 @@ public class StopRep extends StopEntry {
         connections.add(line);
     }
 
+    public void addConnection (StopRep stop){
+
+       for (String connect : stop.connections ){
+           this.addConnection(connect);
+       }
+    }
+
     /**
      * compare les deux arrêts et regarde si ils sont les mêmes juste l'équivalent dans l'autre sens (donc seul différence les coordonnées)
      * @param other le stop que l'on souhaite comparer
      */
-    public boolean isSameStop (StopRep other){//debug
+    public boolean isSameStop (StopRep other){
 
         if(!(other.lname.equals(this.lname))){ return false; }
+
+        if(GPS.distance(this.latitude,this.longitude,other.latitude,other.longitude)*1000 <= MAX_DISTANCE) {return true;}
 
         if(other.connections.size() != this.connections.size()){ return false; }
 
@@ -44,11 +54,6 @@ public class StopRep extends StopEntry {
                 }
 
         return true;
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(lname, connections);
     }
 
     @Override
@@ -76,6 +81,37 @@ public class StopRep extends StopEntry {
 
     public Set<String> getConnections() {
         return connections;
+    }
+
+
+    /**
+     * Fusionne les duplicas d'une liste de StopRep
+     * @param stops liste de stop
+     */
+    public static List<StopRep> removeDuplicata(List<StopRep> stops){
+        List<StopRep> res = new ArrayList<>(stops.size());
+
+        for (int i = 0; i < stops.size(); i++) {
+            StopRep s1 = stops.get(i);
+            System.out.println(stops.size());
+
+            for (int j = stops.size() - 1; j > i; j--) {
+                StopRep s2 = stops.get(j);
+
+                if (s1.isSameStop(s2)) {
+                    // Fusionne s2 dans s1 si nécessaire
+                    s1.addConnection(s2);
+                    // Supprime le doublon
+                    stops.remove(j);
+                }
+            }
+
+            res.add(s1);
+        }
+
+
+        return res;
+
     }
 
 }

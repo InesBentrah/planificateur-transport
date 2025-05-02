@@ -13,14 +13,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.io.TempDir;
 
+import fr.u_paris.gla.project.AppDataManager;
+
 /**
  * Tests unitaires pour la classe IDFMNetworkExtractor.
  * Vérifie l'extraction et le traitement des données du réseau IDFM.
  */
 class IDFMNetworkExtractorTest {
-
-    /** Délai d'attente pour la vérification de la connexion internet */
-    private static final int INTERNET_TIMEOUT = 5000;
 
     /** Dossier de test pour les fichiers de données */
     private static final String TEST_DIR = "src/test/resources/idfm";
@@ -33,6 +32,8 @@ class IDFMNetworkExtractorTest {
     private static File outputFileTemplate;
     /** Fichier de sortie pour les tests de l'API */
     private static File outputFileAPI;
+    /** Fichier de sortie pour le planificateur d'horaires */
+    private static File scheduleMakerFile;
 
     @BeforeAll
     static void setUp() {
@@ -42,6 +43,7 @@ class IDFMNetworkExtractorTest {
         // Initialiser les fichiers de sortie
         outputFileTemplate = new File(TEST_DIR, "test-output-template.csv");
         outputFileAPI = new File(TEST_DIR, "test-output-api.csv");
+        scheduleMakerFile = new File(TEST_DIR, "scheduleMaker.csv");
 
         // Supprimer les fichiers de sortie s'ils existent déjà
         if (outputFileTemplate.exists()) {
@@ -74,7 +76,7 @@ class IDFMNetworkExtractorTest {
         // When
         String tracesUrl = tracesFile.toURI().toURL().toString();
         String stopsUrl = stopsFile.toURI().toURL().toString();
-        IDFMNetworkExtractor.extract(outputFileTemplate.getAbsolutePath(), tracesUrl, stopsUrl);
+        IDFMNetworkExtractor.extract(outputFileTemplate.getAbsolutePath(), scheduleMakerFile.getAbsolutePath(), tracesUrl, stopsUrl);
 
         // Then
         assertTrue(outputFileTemplate.exists(), "Le fichier de sortie devrait être créé");
@@ -83,50 +85,47 @@ class IDFMNetworkExtractorTest {
     }
 
     /**
+     * Télécharge un fichier depuis une URL et le sauvegarde localement.
+     * @return true si le téléchargement a réussi, false sinon.
+     */
+    private boolean downloadFile(String url, File dest) {
+        try (java.io.InputStream in = new java.net.URL(url).openStream()) {
+            Files.copy(in, dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (IOException e) {
+            System.err.println("Erreur lors du téléchargement de " + url + " : " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Vérifie que la méthode extract crée bien le fichier de sortie.
      */
     @Test
     void testExtract_CreatesOutputFile_API() throws IOException {
-        if(!isInternetAvailable()) {
-            System.out.println("Internet is not available, skipping test");
+        // Télécharger les deux fichiers CSV via l'API
+        File tracesFile = new File(tempDir, "traces_api.csv");
+        File stopsFile = new File(tempDir, "stops_api.csv");
+        boolean tracesOk = downloadFile(AppDataManager.TRACE_FILE_URL, tracesFile);
+        boolean stopsOk = downloadFile(AppDataManager.STOPS_FILE_URL, stopsFile);
+    
+        if (!tracesOk || !stopsOk) {
+            System.out.println("Impossible de télécharger les fichiers API, test ignoré.");
             return;
         }
+    
         // When
-        IDFMNetworkExtractor.extract(outputFileAPI.getAbsolutePath());
-
+        IDFMNetworkExtractor.extract(
+            outputFileAPI.getAbsolutePath(),
+            scheduleMakerFile.getAbsolutePath(),
+            tracesFile.toURI().toURL().toString(),
+            stopsFile.toURI().toURL().toString()
+        );
+    
         // Then
         assertTrue(outputFileAPI.exists(), "Le fichier de sortie devrait être créé");
         List<String> lines = Files.readAllLines(outputFileAPI.toPath());
         assertFalse(lines.isEmpty(), "Le fichier de sortie ne devrait pas être vide");
-    }
-
-    private boolean isInternetAvailable() {
-        try {
-            // Test les deux URLs de l'API
-            System.out.println("Vérification de l'accès aux APIs IDFM...");
-            
-            // Test l'URL des traces
-            java.net.URL traceUrl = new java.net.URL(IDFMNetworkExtractor.TRACE_FILE_URL);
-            java.net.HttpURLConnection traceConnection = (java.net.HttpURLConnection) traceUrl.openConnection();
-            traceConnection.setRequestMethod("HEAD");
-            traceConnection.setConnectTimeout(INTERNET_TIMEOUT);
-            int traceResponseCode = traceConnection.getResponseCode();
-            System.out.println("Code réponse API traces: " + traceResponseCode);
-            
-            // Test l'URL des arrêts
-            java.net.URL stopsUrl = new java.net.URL(IDFMNetworkExtractor.STOPS_FILE_URL);
-            java.net.HttpURLConnection stopsConnection = (java.net.HttpURLConnection) stopsUrl.openConnection();
-            stopsConnection.setRequestMethod("HEAD");
-            stopsConnection.setConnectTimeout(INTERNET_TIMEOUT);
-            int stopsResponseCode = stopsConnection.getResponseCode();
-            System.out.println("Code réponse API arrêts: " + stopsResponseCode);
-            
-            return (traceResponseCode == 200 && stopsResponseCode == 200);
-            
-        } catch (IOException e) {
-            System.err.println("Erreur lors du test des APIs: " + e.getMessage());
-            return false;
-        }
     }
 
     /**
@@ -186,7 +185,7 @@ class IDFMNetworkExtractorTest {
     void testCleanTraces_WithUnidentifiedStops() {
         // Given
         Map<String, TraceEntry> traces = new HashMap<>();
-        TraceEntry trace = new TraceEntry("Line1");
+        TraceEntry trace = new TraceEntry("Line1", "type", "1");
         Path stops = new Path(
             List.of(
             new UnidentifiedStopEntry(2.3522, 48.8566),
@@ -209,7 +208,7 @@ class IDFMNetworkExtractorTest {
     void testCleanTraces_WithIdentifiedStops() {
         // Given
         Map<String, TraceEntry> traces = new HashMap<>();
-        TraceEntry trace = new TraceEntry("Line1");
+        TraceEntry trace = new TraceEntry("Line1", "type", "1");
         Path stops = new Path(
             List.of(
             new StopEntry("Stop1", 2.3522, 48.8566),

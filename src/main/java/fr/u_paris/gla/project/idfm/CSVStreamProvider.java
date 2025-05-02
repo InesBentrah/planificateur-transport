@@ -25,7 +25,7 @@ public final class CSVStreamProvider {
     private static final NumberFormat GPS_FORMATTER = NetworkFormat.getGPSFormatter();
     /** Formateur pour les minutes et secondes */
     private static final NumberFormat MINUTES_SECOND_FORMATTER = NumberFormat.getInstance(Locale.ENGLISH);
-    
+
     static {
         MINUTES_SECOND_FORMATTER.setMinimumIntegerDigits(2);
     }
@@ -34,10 +34,10 @@ public final class CSVStreamProvider {
     private static final int SECONDS_IN_MINUTES = 60;
     /** Nombre de secondes dans une heure */
     private static final long SECONDS_IN_HOURS = 3_600;
-    
+
     // Valeurs provisoires
     /** Vitesse maximale en km/h */
-    private static final double MAX_SPEED = 5;
+    private static final double MAX_SPEED = 50;
     /** Distance pour atteindre la vitesse maximale en km */
     private static final double TWO_ACCELERATION_DISTANCE = 0.2;
 
@@ -55,6 +55,8 @@ public final class CSVStreamProvider {
     /** Carte des segments par arrêt de départ */
     Map<StopEntry, Set<StopEntry>>    lineSegments        = new HashMap<>();
 
+    private Set<String> processedStops = new HashSet<>();
+
     /** Arrêt de départ du segment courant */
     private StopEntry start = null;
     /** Arrêt d'arrivée du segment courant */
@@ -67,7 +69,7 @@ public final class CSVStreamProvider {
 
     /**
      * Crée un nouveau fournisseur de flux CSV.
-     * 
+     *
      * @param traces L'itérateur sur les traces GPS à traiter
      */
     public CSVStreamProvider(Iterator<TraceEntry> traces) {
@@ -76,7 +78,7 @@ public final class CSVStreamProvider {
 
     /**
      * Vérifie si un prochain élément est disponible dans le flux.
-     * Cette méthode utilise un mécanisme de mise en cache pour éviter 
+     * Cette méthode utilise un mécanisme de mise en cache pour éviter
      * les calculs redondants.
      *
      * @return true si un prochain élément est disponible, false sinon
@@ -111,17 +113,33 @@ public final class CSVStreamProvider {
      * Passe au prochain segment non encore traité.
      * Met à jour les arrêts de départ et d'arrivée.
      */
+
     private void skipToNextNewSegment() {
         do {
             this.start = this.currentSegmentStart.next();
             this.lineSegments.putIfAbsent(this.start, new HashSet<>());
             this.end = this.currentSegmentEnd.next();
+
+            // Always track stops for graph construction
+            processedStops.add(this.start.lname);
+            processedStops.add(this.end.lname);
         } while (this.lineSegments.get(this.start).contains(this.end)
                 && this.currentSegmentEnd.hasNext());
-        if (!this.lineSegments.get(this.start).contains(this.end)) {
+
+        // Only process new segments OR if it's the last segment of the last path
+        boolean isLastSegment = !this.currentSegmentEnd.hasNext()
+                && !this.currentPath.hasNext()
+                && !this.currentTrace.hasNext();
+
+        if (!this.lineSegments.get(this.start).contains(this.end) || isLastSegment) {
             this.lineSegments.get(this.start).add(this.end);
             this.onNext = true;
             this.hasNext = true;
+        } else {
+            this.onNext = false;
+            this.hasNext = this.currentSegmentEnd.hasNext()
+                    || this.currentPath.hasNext()
+                    || this.currentTrace.hasNext();
         }
     }
 
@@ -138,14 +156,19 @@ public final class CSVStreamProvider {
                     this.onNext = true;
                     return;
                 }
-                TraceEntry trace = this.currentTrace.next();
+                TraceEntry trace = this.currentTrace.next(); // start
                 this.currentPath = trace.getPaths().iterator();
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
+                this.line[NetworkFormat.LINE_ID] = trace.id;
+                this.line[NetworkFormat.LINE_TYPE] = trace.getType();
                 this.line[NetworkFormat.COLOR_INDEX] = trace.color;
+
                 this.lineSegments.clear();
             }
+            // start or move to the next path
             Path path = this.currentPath.next();
             this.currentSegmentEnd = path.iterator();
+            // condition to insure currentSegmentEnd is not empty
             if (this.currentSegmentEnd.hasNext()) {
                 this.currentSegmentEnd.next();
                 this.currentSegmentStart = path.iterator();
@@ -176,6 +199,10 @@ public final class CSVStreamProvider {
         this.line[NetworkFormat.VARIANT_INDEX] = Integer
                 .toString(this.lineSegments.get(this.start).size() - 1);
 
+//        if(this.lineSegments.get(this.start).iterator().hasNext() && this.line[NetworkFormat.LINE_INDEX].equals("7") && this.line[NetworkFormat.START_INDEX].equals("Jussieu")) {
+//            System.out.println(lineSegments.get(this.start).iterator().next() );
+//        }
+
         return Arrays.copyOf(this.line, this.line.length);
     }
 
@@ -205,18 +232,53 @@ public final class CSVStreamProvider {
                 MINUTES_SECOND_FORMATTER.format(time / SECONDS_IN_MINUTES), MINUTES_SECOND_FORMATTER.format(time % SECONDS_IN_MINUTES));
     }
 
+    //ancienne version du prof
+  //  private static double distanceToTime(double distance) {
+  //      return Math.max(0, distance - TWO_ACCELERATION_DISTANCE) / MAX_SPEED
+  //              + Math.pow(Math.min(distance, TWO_ACCELERATION_DISTANCE) / MAX_SPEED, 2);//0.2 , 5
+ //   }
+
+
     /**
      * Calcule le temps nécessaire pour parcourir une distance donnée.
      * <p>
      * Utilise un modèle avec accélération et décélération linéaires
      * et vitesse constante entre les deux.
      *
-     * @param distance la distance à parcourir en kilomètres
+     * @param distanceKm la distance à parcourir en kilomètres
      * @return la durée du trajet en heures
      */
-    private static double distanceToTime(double distance) {
-        return Math.max(0, distance - TWO_ACCELERATION_DISTANCE) / MAX_SPEED
-                + Math.pow(Math.min(distance, TWO_ACCELERATION_DISTANCE) / MAX_SPEED, 2);
+    private static double distanceToTime(double distanceKm) {
+        final double accel = 1.5;  // m/s²
+        final double decel = 2.0;  // m/s²
+        final double maxSpeedKmh = 50;
+        final double maxSpeedMps = maxSpeedKmh * 1000.0 / 3600.0;
+        final double distanceM = distanceKm * 1000.0;
+
+        double t1 = maxSpeedMps / accel;
+        double d1 = 0.5 * accel * t1 * t1;
+
+        double t2 = maxSpeedMps / decel;
+        double d2 = 0.5 * decel * t2 * t2;
+
+        if (distanceM <= d1 + d2) {
+            double tAcc = Math.sqrt((2 * distanceM * decel) / (accel * (accel + decel)));
+            double tDec = (accel / decel) * tAcc;
+            return (tAcc + tDec) / 3600.0;
+        } else {
+            double cruiseDist = distanceM - d1 - d2;
+            double cruiseTime = cruiseDist / maxSpeedMps;
+            return (t1 + cruiseTime + t2) / 3600.0;
+        }
+    }
+
+
+
+    public static void main (String[] arg){
+
+        System.out.println(distanceToTime(2.972)*SECONDS_IN_HOURS/60);
+        System.out.println(distanceToTime(0.256)*SECONDS_IN_HOURS);
+
     }
 
 }

@@ -7,7 +7,7 @@
 
 	<groupId>fr.u-paris.gla.hydrogene</groupId>
 	<artifactId>Hydrogene</artifactId>
-	<version>2.0.0</version>
+	<version>3.0.0</version>
 
 	<name>HydrogeneGPS</name>
 
@@ -23,12 +23,6 @@
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter</artifactId>
 			<version>5.9.1</version>
-		</dependency>
-		<!-- H2 Database -->
-		<dependency>
-			<groupId>com.h2database</groupId>
-			<artifactId>h2</artifactId>
-			<version>1.4.200</version>
 		</dependency>
 		<!-- Spring Boot Starter Web -->
 		<dependency>
@@ -52,6 +46,11 @@
 			<groupId>org.json</groupId>
 			<artifactId>json</artifactId>
 			<version>20230618</version>
+		</dependency>
+		<dependency>
+			<groupId>org.jgrapht</groupId>
+			<artifactId>jgrapht-core</artifactId>
+			<version>1.5.2</version>
 		</dependency>
 
 		<!-- neo4j dependency -->
@@ -98,6 +97,43 @@
 					</execution>
 				</executions>
 			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-checkstyle-plugin</artifactId>
+				<version>3.3.0</version> <!-- latest as of now -->
+				<dependencies>
+					<dependency>
+						<groupId>com.puppycrawl.tools</groupId>
+						<artifactId>checkstyle</artifactId>
+						<version>10.12.1</version> <!-- or latest -->
+					</dependency>
+				</dependencies>
+				<configuration>
+					<configLocation>google_checks.xml</configLocation>
+					<encoding>UTF-8</encoding>
+					<consoleOutput>true</consoleOutput>
+					<failsOnError>true</failsOnError>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<version>3.10.1</version>
+				<configuration>
+					<release>17</release>
+					<annotationProcessorPaths>
+						<path>
+							<groupId>org.projectlombok</groupId>
+							<artifactId>lombok</artifactId>
+							<version>1.18.30</version>
+						</path>
+					</annotationProcessorPaths>
+					<compilerArgs>
+							<arg>-parameters</arg>
+					</compilerArgs>
+				</configuration>
+			</plugin>
+
 
 			<!-- Ce plugin permet de copier les ressources du frontend dans le dossier static du backend -->
 			<plugin>
@@ -125,15 +161,6 @@
 						</configuration>
 					</execution>
 				</executions>
-			</plugin>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-compiler-plugin</artifactId>
-				<configuration>
-						<compilerArgs>
-								<arg>-parameters</arg>
-						</compilerArgs>
-				</configuration>
 			</plugin>
 			<!-- Configuration du plugin pour la Javadoc -->
 			<plugin>

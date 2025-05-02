@@ -1,5 +1,7 @@
 package fr.u_paris.gla.project.utils;
 
+import fr.u_paris.gla.project.graph.Coordonnees;
+
 /**
  * Classe utilitaire pour les calculs liés aux coordonnées GPS.
  * Permet notamment de calculer la distance à vol d'oiseau entre deux points.
@@ -43,13 +45,22 @@ public final class GPS {
         return EARTH_RADIUS * c;
     }
 
+    /* Fonction calculant la distance entre 2 objets Coordonnees à l'aide de la fonction distane de la classe GPS */
+    public static double distance(Coordonnees a, Coordonnees b) {
+        return distance(a.getLatitude(), a.getLongitude(), b.getLatitude(), b.getLongitude());
+    }
+
     /**
      * Calcule le temps que prendrait une distance donnée en km à faire à pied (en partant de la moyenne 1km = 15 min)
      *
      * @param distance une distance en km
      * @return une durée en minute que prendrait la distance à pied
      */
-    public static double distanceInMinute(double distance){
-        return distance*ONE_KM_IN_MINUTE;
+    public static int distanceInMinute(double distance){
+        return (int) Math.round(distance*ONE_KM_IN_MINUTE);
+    }
+
+    public static void main(String[] args){
+        System.out.println(distanceInMinute(0.050));
     }
 }

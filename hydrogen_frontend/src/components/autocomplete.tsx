@@ -16,6 +16,7 @@ import { Skeleton } from './ui/skeleton';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { StopRep } from '@/types/StopRep';
+import parseCoordinates from '@/utils/parseCoordinates';
 
 type AutoCompleteProps = {
   fetchOptions: (query: string) => Promise<StopRep[]>;
@@ -71,6 +72,20 @@ export const AutoComplete = ({
         if (optionToSelect) {
           setSelected(optionToSelect);
           onValueChange?.(optionToSelect);
+        } else {
+          // Vérifier si c'est une saisie de coordonnées
+          const coords = parseCoordinates(inputValue);
+          if (coords) {
+            const stop: StopRep = {
+              lname: `(${coords.latitude}, ${coords.longitude})`,
+              latitude: coords.latitude,
+              longitude: coords.longitude,
+            };
+            setSelected(stop);
+            onValueChange?.(stop);
+            setOpen(false);
+          }
+          // Sinon, ne rien faire ou afficher une erreur
         }
       }
       if (event.key === 'Escape') inputRef.current.blur();
@@ -128,8 +143,10 @@ export const AutoComplete = ({
     }
   }, [value]);
 
+  const coords = parseCoordinates(inputValue);
+
   return (
-    <div ref={containerRef} className='relative w-full'>
+    <div ref={containerRef} className="relative w-full">
       <CommandPrimitive onKeyDown={handleKeyDown} shouldFilter={false}>
         <div>
           <CommandInput
@@ -169,6 +186,7 @@ export const AutoComplete = ({
                       className={cn(
                         'flex w-full items-center gap-2',
                         selected === option ? 'pl-8' : null,
+                        !option.connections && 'italic',
                       )}
                     >
                       {JSON.stringify(selected) === JSON.stringify(option) ? (
@@ -184,6 +202,25 @@ export const AutoComplete = ({
                   ))}
                 </CommandGroup>
               ) : null}
+              {coords && (
+                <CommandGroup>
+                  <CommandItem
+                    onMouseDown={() => {
+                      const stop: StopRep = {
+                        lname: `Coordonnées (${coords.latitude}, ${coords.longitude})`,
+                        latitude: coords.latitude,
+                        longitude: coords.longitude,
+                      };
+                      setSelected(stop);
+                      onValueChange?.(stop);
+                      setOpen(false);
+                    }}
+                  >
+                    Utiliser ces coordonnées : {coords.latitude},{' '}
+                    {coords.longitude}
+                  </CommandItem>
+                </CommandGroup>
+              )}
               {!loading && options.length === 0 && inputValue.length > 0 ? (
                 <CommandPrimitive.Empty className="select-none rounded-sm px-2 py-3 text-center text-sm">
                   {emptyMessage}
@@ -191,7 +228,8 @@ export const AutoComplete = ({
               ) : null}
               {!loading && inputValue.length == 0 && (
                 <CommandPrimitive.Empty className="select-none rounded-sm px-2 py-3 text-center text-sm">
-                  Tapez un nom d&apos;arrêt pour le sélectioner
+                  Tapez un nom d&apos;arrêt pour le sélectioner ou rentrer des
+                  coordonnées.
                 </CommandPrimitive.Empty>
               )}
             </CommandList>

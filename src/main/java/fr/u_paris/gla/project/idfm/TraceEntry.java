@@ -11,21 +11,29 @@ import java.util.List;
 public final class TraceEntry {
     /** Nom de la ligne de transport */
     public final String lname;
-
+    public final String id ;
     /** Couleur de la ligne */
     public String color;
 
     /** Liste des chemins possibles */
     private final List<Path> paths = new ArrayList<>();
+    private final String type;
 
     /**
      * Crée une nouvelle ligne de transport.
      * 
      * @param lname Le nom de la ligne
      */
-    public TraceEntry(String lname) {
+    public TraceEntry(String lname, String type, String id) {
         this.lname = lname;
+        this.type = type;
+        this.id = id;
     }
+
+    public String getType() {
+        return type;
+    }
+
 
     /**
      * Retourne la liste des chemins.
