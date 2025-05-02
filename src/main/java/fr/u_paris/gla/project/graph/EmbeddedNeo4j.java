@@ -171,6 +171,8 @@ public final class EmbeddedNeo4j {
                 String time = parsed[6];
                 double distance = Double.parseDouble(parsed[7]);
                 String color = parsed[8];
+                String lineid = parsed[9];
+                String linetype = parsed[10];
 
                 Node startNode = stops.computeIfAbsent(startid, coord -> createStopNode(coord,startCoord,startStop, tx));
                 Node endNode = stops.computeIfAbsent(endid, coord -> createStopNode(coord, endCoord,endStop,tx));
@@ -181,6 +183,9 @@ public final class EmbeddedNeo4j {
                 rel.setProperty("time", time);
                 rel.setProperty("distance", distance);
                 rel.setProperty("color", color);
+                rel.setProperty("lineid",lineid);
+                rel.setProperty("linetype",linetype);
+
             }
 
         } catch (IOException e) {
