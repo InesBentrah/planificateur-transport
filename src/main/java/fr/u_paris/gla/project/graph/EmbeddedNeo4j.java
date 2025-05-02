@@ -161,18 +161,16 @@ public final class EmbeddedNeo4j {
                 int direction = parseInt(parsed[1]);
                 String startStop = parsed[2];
                 String  startCoordUnparsed = parsed[3];
-                String startid = startCoordUnparsed + startStop; //id pour differencier les arrêts composé des coordonnées et du nom
                 String[] startCoord = parsed[3].split(",");
                 String endStop = parsed[4];
                 String  endCoordUnparsed = parsed[5];
-                String endid = endCoordUnparsed + endStop; //id pour differencier les arrêts composé des coordonnées et du nom
                 String[] endCoord = parsed[5].split(",");
                 String time = parsed[6];
                 double distance = Double.parseDouble(parsed[7]);
                 String color = parsed[8];
 
-                Node startNode = stops.computeIfAbsent(startid, coord -> createStopNode(coord,startCoord,startStop, tx));
-                Node endNode = stops.computeIfAbsent(endid, coord -> createStopNode(coord, endCoord,endStop,tx));
+                Node startNode = stops.computeIfAbsent(startCoordUnparsed, coord -> createStopNode(coord,startCoord,startStop, tx));
+                Node endNode = stops.computeIfAbsent(endCoordUnparsed, coord -> createStopNode(coord, endCoord,endStop,tx));
 
                 Relationship rel = startNode.createRelationshipTo(endNode, RelTypes.NEXT);
                 rel.setProperty("line", lineName);
