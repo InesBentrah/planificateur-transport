@@ -6,7 +6,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Bus, ChevronRight, Circle } from 'lucide-react';
+import { Bus, ChevronRight, Circle, Footprints } from 'lucide-react';
 
 interface ItineraryAccordionProps {
   arrets: Etape[];
@@ -62,6 +62,14 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
     return <div className="text-gray-500">Aucun arrêt à afficher</div>;
   }
 
+  // Helper function to render the appropriate icon based on line type
+  const renderLineIcon = (ligne: string | null, size: number = 12) => {
+    if (ligne === "walking") {
+      return <Footprints size={size} />;
+    }
+    return <Bus size={size} />;
+  };
+
   return (
     <div className="flex flex-col relative">
       {/* Vertical dashed line that runs through the entire itinerary */}
@@ -86,7 +94,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                 {arret.ligne && (
                   <span className="text-xs text-gray-500">
                     <div className="flex items-center gap-1">
-                      <Bus size={12} />
+                      {renderLineIcon(arret.ligne, 12)}
                       <span>{arret.ligne}</span>
                     </div>
                   </span>
@@ -115,7 +123,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                   <div className="flex flex-col">
                     <span className="font-medium">{firstStop.stop.nomArret}</span>
                     <div className="flex items-center gap-1 text-xs text-gray-500">
-                      <Bus size={12} />
+                      {renderLineIcon(group.ligne, 12)}
                       <span>{group.ligne}</span>
                     </div>
                   </div>
@@ -160,7 +168,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                         </span>
                         <div className="flex items-center gap-2">
                           <div className="flex items-center gap-1 bg-primary/10 text-primary rounded-full px-3 py-1">
-                            <Bus size={14} />
+                            {renderLineIcon(group.ligne, 14)}
                             <span className="text-sm">{group.ligne}</span>
                           </div>
                           <span className="text-sm text-gray-500">
