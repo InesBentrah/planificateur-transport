@@ -80,7 +80,17 @@ function Layout() {
         <SidebarTrigger size="lg" className="absolute top-4 left-4 z-50" variant="outline" />
         <AnimatePresence mode="wait" initial={false}>
           <Routes location={location} key={location.pathname}>
-            <Route path="/" element={<Home arrets={arrets} />} />
+            <Route 
+              path="/" 
+              element={
+                <Home 
+                  arrets={arrets}  
+                  position={position}
+                  destination={destination}
+                  setPosition={handlePositionChange}
+                  setDestination={handleDestinationChange}
+                />} 
+            />
             <Route path="/info" element={<Info />} />
           </Routes>
         </AnimatePresence>
