@@ -22,6 +22,7 @@ public final class CSVBifurcationsProvider {
     private final Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs;
     @Getter
     private final Map<String ,Set<StopLatitudeLongitude>> stopsLatitudeLongitude;
+
     private final Map<String, List<Pair<String,String>>> startsendsByLine;
 
 
@@ -215,6 +216,7 @@ public final class CSVBifurcationsProvider {
                 if(!this.startsendsByLine.get(traceEntry.id).contains(current_case)){
                     this.startsendsByLine.get(traceEntry.id).add(current_case);
                 }
+
             }
             // Collect unique start stops
             Set<StopEntry> startStops = fullPaths.stream()

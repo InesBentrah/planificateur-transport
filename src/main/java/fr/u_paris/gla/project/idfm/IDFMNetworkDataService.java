@@ -2,6 +2,7 @@ package fr.u_paris.gla.project.idfm;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.Getter;
 import org.jgrapht.Graph;
 import org.jgrapht.graph.DefaultWeightedEdge;
@@ -27,6 +28,7 @@ public class IDFMNetworkDataService {
                 t -> provider.hasNext(), t -> provider.next());
         List<String[]> initialSegments = stream.toList();
 
+
         CSVBifurcationsProvider scheduleProvider = new CSVBifurcationsProvider(traces, initialSegments);
         scheduleProvider.getbifurcation();
         this.startStops = scheduleProvider.getStartStops();
@@ -34,6 +36,7 @@ public class IDFMNetworkDataService {
         this.segmentsByLine = scheduleProvider.getSegmentsByLine();
         this.lineGraphs = scheduleProvider.getLineGraphs();
         this.stopsLatitudeLongitude = scheduleProvider.getStopsLatitudeLongitude();
+
 
         StopsScheduleGenerator schedule = new StopsScheduleGenerator(this);
         this.linesSchedules = schedule.createStopScheduleLines();
@@ -46,8 +49,8 @@ public class IDFMNetworkDataService {
      * @return A set of undirected links
      */
 
-    public Set<String> getUndirectedLinks(String lineId) {
-        Set<String> allLinks = new HashSet<>();
+    public Set<List<String>> getUndirectedLinks(String lineId) {
+        Set<List<String>> allLinks = new HashSet<>();
 
         if (lineId == null || !lineGraphs.containsKey(lineId)) {
             return allLinks;
@@ -65,33 +68,38 @@ public class IDFMNetworkDataService {
                 continue;
             }
 
-            // Create normalized link representation
-            String link = source.compareTo(target) < 0
-                    ? source + "-" + target
-                    : target + "-" + source;
+            List<String> link = source.compareTo(target) < 0
+                    ? Arrays.asList(source, target)
+                    : Arrays.asList(target, source);
+
             allLinks.add(link);
         }
 
         return allLinks;
     }
     /**
-     * Returns the details of a line in JSON format.
+     * Returns a JSON object containing details of a specific line.
      *
      * @param lineId The ID of the line
-     * @return A JSON string containing the details of the line
+     * @return A JSON object with line details
      */
 
-    public String getDetailsJson(String lineId) {
+
+    public ObjectNode getDetailsJson(String lineId) {
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.enable(SerializationFeature.INDENT_OUTPUT);
+
+        ObjectNode emptyObject = mapper.createObjectNode();
+
         if (lineId == null || !traces.containsKey(lineId)) {
-            return "{}";
+            return emptyObject;
         }
 
         TraceEntry trace = traces.get(lineId);
         if (trace == null || trace.color == null || trace.lname == null || trace.getType() == null) {
-            return "{}";
+            return emptyObject;
         }
 
-        // Build stops map
         Map<String, Object> stopsMap = new LinkedHashMap<>();
         Set<StopLatitudeLongitude> stopList = stopsLatitudeLongitude.get(lineId);
         if (stopList != null) {
@@ -105,6 +113,7 @@ public class IDFMNetworkDataService {
                 }
             }
         }
+
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("name", trace.lname);
         result.put("color", trace.color);
@@ -112,13 +121,38 @@ public class IDFMNetworkDataService {
         result.put("stops", stopsMap);
         result.put("graph", new ArrayList<>(getUndirectedLinks(lineId)));
 
-        try {
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.enable(SerializationFeature.INDENT_OUTPUT); // pretty print
-            return mapper.writeValueAsString(result);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return "{}";
+        // Convert Map → ObjectNode directly
+        return mapper.valueToTree(result);
+    }
+    /**
+     * Returns a JSON object containing lines grouped by their type.
+     *
+     * @return A JSON object with lines grouped by type
+     */
+    public ObjectNode getLinesGroupedByType() {
+        ObjectMapper mapper = new ObjectMapper();
+
+        // This map will hold: type → (lineId → {name, color})
+        Map<String, Map<String, Map<String, String>>> grouped = new HashMap<>();
+
+        for (Map.Entry<String, TraceEntry> entry : traces.entrySet()) {
+            String lineId = entry.getKey();
+            TraceEntry trace = entry.getValue();
+            if (trace != null) {
+                String type = trace.getType();
+                String name = trace.lname;
+                String color = trace.color;
+
+                Map<String, String> lineInfo = new HashMap<>();
+                lineInfo.put("name", name);
+                lineInfo.put("color", color);
+
+                grouped.computeIfAbsent(type, k -> new HashMap<>());
+                grouped.get(type).put(lineId, lineInfo);
+            }
         }
+
+        // Convert to ObjectNode JSON
+        return mapper.valueToTree(grouped);
     }
 }

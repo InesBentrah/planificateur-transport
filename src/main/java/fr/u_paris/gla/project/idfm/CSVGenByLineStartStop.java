@@ -1,6 +1,9 @@
 package fr.u_paris.gla.project.idfm;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Collections;
 import java.util.Map;
 import java.util.List;
 
@@ -55,6 +58,53 @@ public class CSVGenByLineStartStop {
             // Increment the time by the interval
             currentTimeInMinutes += interval;
         }
+    }
+    public List<String> getClosestSchedules(IDFMNetworkDataService provider, String referenceTime) {
+
+        Map<String, Map<String, StopScheduleInfo>> scheduleMap = provider.getScheduleMap();
+
+
+        Map<String, StopScheduleInfo> stopScheduleInfoMap = scheduleMap.get(LineID);
+        StopScheduleInfo stopScheduleInfo = stopScheduleInfoMap != null ? stopScheduleInfoMap.get(StopName) : null;
+
+        if (stopScheduleInfo == null) {
+            System.out.println("No schedule found for LineID: " + LineID + " and StopName: " + StopName);
+            return Collections.emptyList();
+        }
+
+        List<Integer> bifurcation = stopScheduleInfo.getBifurcation();
+        int interval = stopScheduleInfo.getInterval();
+        String startHour = stopScheduleInfo.getStartHour();
+        String endHour = stopScheduleInfo.getEndHour();
+
+
+        int startTimeInMinutes = convertToMinutes(startHour);
+        int endTimeInMinutes = convertToMinutes(endHour);
+        int referenceTimeInMinutes = convertToMinutes(referenceTime);
+
+        // Generate all possible schedule times and calculate their distance to reference time
+        List<ScheduleEntry> allSchedules = new ArrayList<>();
+        int currentTimeInMinutes = startTimeInMinutes;
+
+        while (currentTimeInMinutes <= endTimeInMinutes) {
+            int timeDifference = Math.abs(currentTimeInMinutes - referenceTimeInMinutes);
+            String timeString = convertToTimeFormat(currentTimeInMinutes);
+            allSchedules.add(new ScheduleEntry(timeString, timeDifference));
+            currentTimeInMinutes += interval;
+        }
+
+
+        allSchedules.sort(Comparator.comparingInt(entry -> entry.timeDifference));
+
+
+        List<String> closestSchedules = new ArrayList<>();
+        int count = Math.min(5, allSchedules.size());
+        for (int i = 0; i < count; i++) {
+            String time = allSchedules.get(i).time;
+            String csvLine = LineID + "," + bifurcation + "," + StopName + "," + time + ",";
+            closestSchedules.add(csvLine);
+        }
+        return closestSchedules;
     }
 
     // Helper method to convert time from "HH:mm" to minutes
