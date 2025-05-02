@@ -8,8 +8,13 @@ import java.util.*;
 
 public abstract class Parcours {
 
+    private final String walking_color = "C1D95C";
+    private final String walking = "walking";
+
     /* Base de données Neo4j embarquée */
     protected final EmbeddedNeo4j embeddedNeo4j;
+    /* classe utilitaire pour des algo sur le graphe*/
+    protected final StopServices stopServices;
     /* Map contenant les distances minimales pour chaques arrêts */
     protected Map<Coordonnees, Double> distances = new HashMap<>();
     /* Map contenant les durées de trajet pour chaques arrêts */
@@ -25,8 +30,15 @@ public abstract class Parcours {
     /* Map de tout les sommets-Stop du graphe */
     protected Map<Coordonnees, Stop> stopMap = new HashMap<>();
 
-    public Parcours(EmbeddedNeo4j embeddedNeo4j) {
+    private Coordonnees start;
+    private  Coordonnees end;
+
+    public Parcours(EmbeddedNeo4j embeddedNeo4j, StopServices stopservices) {
         this.embeddedNeo4j = embeddedNeo4j;
+        this.stopServices = stopservices;
+        start = null;
+        end = null;
+
         try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
             while (stops.hasNext()) {
@@ -50,7 +62,27 @@ public abstract class Parcours {
 
     public abstract Comparator<Coordonnees> getComparator(Coordonnees endStop, boolean distance);
 
-    public void plusCourtChemin(Coordonnees startStop, Coordonnees endStop, boolean distance) {
+    /**
+     * Fonction qui gère le cas ou la coordonnées ne correspond pas à un arrêt
+     * @param  start Coordonnées de départ
+     * @param  end Coordonnées d'arrivée
+     * @param distance Algo en mode distance ou temps
+     */
+    public void plusCourtChemin(Coordonnees start, Coordonnees end, boolean distance){
+        Coordonnees startstop = start;
+        Coordonnees endstop = end;
+        if(stopMap.get(start) == null){
+           startstop =  stopServices.findClosestNode(start.getLatitude(), start.getLongitude());
+           this.start = start;
+        }
+        if(stopMap.get(end) == null){
+            endstop =  stopServices.findClosestNode(end.getLatitude(), end.getLongitude());
+            this.end = end;
+        }
+        plusCourtCheminAlgo(startstop,endstop,distance);
+    }
+
+    private void plusCourtCheminAlgo(Coordonnees startStop, Coordonnees endStop, boolean distance) {
         duree.put(startStop, 0);
         distances.put(startStop, 0.0);
         queue = new PriorityQueue<>(getComparator(endStop, distance));
@@ -103,8 +135,8 @@ public abstract class Parcours {
                         lineMap.put(neighbor, line);
                         lineColorMap.put(neighbor, color);                    
                     } else{//si walk -> possible de calculer le temps que ça prendrais avec gps.distanceinminute
-                        lineMap.put(neighbor, "walking");
-                        lineColorMap.put(neighbor, "C1D95C");
+                        lineMap.put(neighbor, walking);
+                        lineColorMap.put(neighbor, walking_color);
                     }
                     queue.add(neighbor);
                 }
@@ -117,6 +149,11 @@ public abstract class Parcours {
     public Trajet getTrajet(Coordonnees startStop, Coordonnees endStop) {
         Trajet res = new Trajet();
         Coordonnees tmp = endStop;
+
+        if(this.end != null){//cas ou coordonnée ne correspond pas à un arrêt
+            double distance = GPS.distance(this.end.getLatitude(),this.end.getLongitude(),endStop.getLatitude(),endStop.getLongitude());
+            res.addTransport(null,walking,distance,GPS.distanceInMinute(distance),walking_color);//il faudrait que ce soit l'adresse ici ou la coordonnée
+        }
 
         while (previous.containsKey(tmp)) {
             Stop stop = stopMap.get(tmp);
@@ -134,11 +171,18 @@ public abstract class Parcours {
             res.addTransport(start, lineMap.get(startStop), 0, 0, lineColorMap.get(startStop));
         }
 
+        if(this.start != null){//cas ou coordonnée ne correspond pas à un arrêt
+            double distance = GPS.distance(this.start.getLatitude(),this.start.getLongitude(),startStop.getLatitude(),startStop.getLongitude());
+            res.addTransport(null,walking,distance,GPS.distanceInMinute(distance),walking_color);//il faudrait que ce soit l'adresse ici ou la coordonnée
+        }
+
         clearMaps();
         return res;
     }
 
     public void clearMaps() {
+        this.end = null;
+        this.start = null;
         previous.clear();
         lineMap.clear();
         lineColorMap.clear();

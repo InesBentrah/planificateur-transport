@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class Parcours_Dijkstra extends Parcours {
 
-    public Parcours_Dijkstra(EmbeddedNeo4j embeddedNeo4j) { super(embeddedNeo4j); }
+    public Parcours_Dijkstra(EmbeddedNeo4j embeddedNeo4j,StopServices stopServices) { super(embeddedNeo4j,stopServices); }
 
     @Override
     public Comparator<Coordonnees> getComparator(Coordonnees endStop, boolean distance) {
@@ -20,7 +20,7 @@ public class Parcours_Dijkstra extends Parcours {
         Coordonnees c2 = new Coordonnees(49.04813753798484, 2.5063301963915667);
 
         try{ 
-            Parcours_Dijkstra recherche = new Parcours_Dijkstra(this.embeddedNeo4j);
+            Parcours_Dijkstra recherche = new Parcours_Dijkstra(this.embeddedNeo4j,this.stopServices);
             boolean trajetTemps = false;
             recherche.plusCourtChemin(c1, c2, trajetTemps);
             Trajet res = recherche.getTrajet(c1, c2);

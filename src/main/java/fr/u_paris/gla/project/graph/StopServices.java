@@ -60,32 +60,6 @@ public class StopServices {
     }
 
 
-    /**
-     * Donne l'arrêt le plus proche en se basant sur les coordonnées données
-     *
-     * @param targetLat latitude
-     * @param targetLon longitude
-     */
-    public StopRep findClosestNode(double targetLat, double targetLon) {
-        StopRep res = null;
-        try (Transaction tx = neo4j.getGraphDb().beginTx()) {
-            Node startNode = null;
-
-            Result result = tx.execute("MATCH (n:Stop) RETURN n LIMIT 1");
-            if (result.hasNext()) {
-                startNode = (Node) result.next().get("n");
-            }
-
-            if (startNode == null) return null;
-
-
-            Node closest =  IterativeDistDSF(startNode, targetLat, targetLon);
-            if(closest != null){
-                res = new StopRep((String) closest.getProperty("name"), (Double) closest.getProperty("lon"), (Double) closest.getProperty("lat"));
-            }
-        }
-        return res;
-    }
 
     /**
      * Donne l'arrêt le plus proche en se basant sur les coordonnées données
@@ -93,8 +67,8 @@ public class StopServices {
      * @param targetLat latitude
      * @param targetLon longitude
      */
-    public StopRep findClosestNode2(double targetLat, double targetLon) {
-        StopRep res = null;
+    public Coordonnees findClosestNode(double targetLat, double targetLon) {
+        Coordonnees res = null;
         try (Transaction tx = neo4j.getGraphDb().beginTx()) {
             Map<String, Object> params = Map.of(
                 "targetLat", targetLat,
@@ -112,65 +86,13 @@ public class StopServices {
             
             if (result.hasNext()) {
                 Node closest = (Node) result.next().get("s");
-                res = new StopRep(
-                    (String) closest.getProperty("name"), 
-                    (Double) closest.getProperty("lon"), 
-                    (Double) closest.getProperty("lat")
+                res = new Coordonnees(
+                    (Double) closest.getProperty("lat"),
+                    (Double) closest.getProperty("lon")
                 );
             }
         }
         return res;
-    }
-
-    /**
-     * Fonction qui parcours le graphe en profondeur et retourne le noeud avec les coordonnées les plus proches du target
-     *
-     * @param targetLat latitude
-     * @param targetLon longitude
-     * @param start le noeud de départ
-     */
-    private Node IterativeDistDSF(Node start, double targetLat, double targetLon) {
-        Stack<Node> stack = new Stack<>();
-        Set<Node> visited = new HashSet<>(); //pour vérifier que le noeud n'a pas déjà été visité et du coup éviter les boucles
-        stack.push(start);
-
-        Node closest = start;
-        double minDist = distance(targetLat, targetLon, (double) start.getProperty("lat"), (double) start.getProperty("lon"));
-
-        while (!stack.isEmpty()) {
-            //on récupère le dernier noeud empilé dans la pile
-            Node current = stack.pop();
-            if (visited.contains(current)) continue;
-            visited.add(current);
-
-            double currentDist = distance(targetLat, targetLon, (double) current.getProperty("lat"), (double) current.getProperty("lon"));
-            if (currentDist < minDist) {
-                closest = current;
-                minDist = currentDist;
-            }
-            //on calcul la distance et on maj min dist et closest si nécéssaire
-
-            for (Relationship rel : current.getRelationships(RelationshipType.withName("NEXT"))) { //parcours des relations du noeuds
-                Node nextNode = rel.getOtherNode(current); //donne le noeud de l'autre côté de la relation ((current) [NEXT]-> (nextNode)
-                if (!visited.contains(nextNode)) {
-                    stack.push(nextNode); //rajoute le noeud à la pile
-                }
-            }
-        }
-
-        return closest;
-    }
-
-    /**
-     * calcul de la distance entre deux coordonnées
-     *
-     * @param lat1 latitude premier arrêt
-     * @param lon1 longitude premier arrêt
-     * @param lat2 latitude second arrêt
-     * @param lon2 longitude second arrêt
-     */
-    private double distance(double lat1, double lon1, double lat2, double lon2) {
-        return Math.sqrt(Math.pow(lat1 - lat2, 2) + Math.pow(lon1 - lon2, 2));
     }
 
 

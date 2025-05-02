@@ -1,9 +1,6 @@
 package fr.u_paris.gla.project.controllers;
 
-import fr.u_paris.gla.project.graph.Coordonnees;
-import fr.u_paris.gla.project.graph.EmbeddedNeo4j;
-import fr.u_paris.gla.project.graph.Parcours_Dijkstra;
-import fr.u_paris.gla.project.graph.Trajet;
+import fr.u_paris.gla.project.graph.*;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -23,8 +20,8 @@ public class ItineraryControllerDijkstra {
     private Parcours_Dijkstra recherche;
 
     @Autowired
-    public ItineraryControllerDijkstra(EmbeddedNeo4j embeddedNeo4j) {
-        this.recherche = new Parcours_Dijkstra(embeddedNeo4j);
+    public ItineraryControllerDijkstra(EmbeddedNeo4j embeddedNeo4j, StopServices stopServices) {
+        this.recherche = new Parcours_Dijkstra(embeddedNeo4j, stopServices);
     }
 
 
