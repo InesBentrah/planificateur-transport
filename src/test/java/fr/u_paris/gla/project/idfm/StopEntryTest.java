@@ -28,7 +28,7 @@ public class StopEntryTest {
     @Test
     public void testToStringFormat() {
         StopEntry stop = new StopEntry("Gare du Nord", 2.355, 48.880);
-        String expected = "Gare du Nord [2,355, 48,88]";
+        String expected = "Gare du Nord [2.355, 48.88]";
         assertEquals(expected, stop.toString());
     }
 
