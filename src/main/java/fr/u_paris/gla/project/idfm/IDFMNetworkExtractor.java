@@ -3,13 +3,8 @@ package fr.u_paris.gla.project.idfm;
 import java.io.IOException;
 import java.net.UnknownHostException;
 import java.text.MessageFormat;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.Map.Entry;
-import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -19,6 +14,7 @@ import org.json.JSONObject;
 
 import fr.u_paris.gla.project.utils.CSVTools;
 import fr.u_paris.gla.project.utils.GPS;
+import org.neo4j.kernel.impl.api.index.UpdateCountingIndexUpdater;
 
 /**
  * Extracteur de données du réseau de transport IDFM (Île-de-France Mobilités).
@@ -108,7 +104,6 @@ public class IDFMNetworkExtractor {
 
         // Initialize the ScheduleDataProvider
         IDFMNetworkDataService provider = new IDFMNetworkDataService(traces);
-
         try {
             CSVTools.writeCSVToFile(outputFile, provider.getSegments().stream());
         } catch (IOException e) {

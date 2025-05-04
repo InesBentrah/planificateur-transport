@@ -16,7 +16,7 @@ public class StopsScheduleGenerator {
     private static final int BUS_NIGHT_TIME = 20;
     private final Map<String, List<LineStartStop>> startStops;
     @Getter
-    private final Map<String, Map<String, StopScheduleInfo>> scheduleMap = new HashMap<>();
+    private final Map<String, Map<String, List<StopScheduleInfo>>> scheduleMap = new HashMap<>();
 
 
     public StopsScheduleGenerator(IDFMNetworkDataService provider) {
@@ -57,6 +57,7 @@ public class StopsScheduleGenerator {
                 String endHourFormatted = endHour.format(ScheduleFormat.getTimeFormatter());
 
                 LocalTime currentStart = startHour;
+                List<StopScheduleInfo> scheduleInfos = new ArrayList<>();
 
                 for (List<Integer> bifurcation : bifurcations) {
                     String currentStartFormatted = currentStart.format(ScheduleFormat.getTimeFormatter());
@@ -69,17 +70,19 @@ public class StopsScheduleGenerator {
                             currentStartFormatted,
                             endHourFormatted
                     });
-                    scheduleMap
-                            .computeIfAbsent(startStop.getLineId(), k -> new HashMap<>())
-                            .put(startStop.getStartStopName(), new StopScheduleInfo(
-                                    bifurcation,
-                                    adjustedTime*bifurcations.size(),
-                                    currentStartFormatted,
-                                    endHourFormatted
-                            ));
+                    scheduleInfos.add(new StopScheduleInfo(
+                            bifurcation,
+                            adjustedTime*bifurcations.size(),
+                            currentStartFormatted,
+                            endHourFormatted
+                    ));
+
 
                     currentStart = currentStart.plusMinutes(adjustedTime);
                 }
+                scheduleMap
+                        .computeIfAbsent(startStop.getLineId(), k -> new HashMap<>())
+                        .put(startStop.getStartStopName(), scheduleInfos);
             }
         }
 

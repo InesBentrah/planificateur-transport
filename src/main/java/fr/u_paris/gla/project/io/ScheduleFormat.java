@@ -61,4 +61,24 @@ public final class ScheduleFormat {
          */
         return DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.LENIENT);
     }
+
+    public static  int convertToMinutes(String time) {
+        String[] timeParts = time.split(":");
+        int hours = Integer.parseInt(timeParts[0]);
+        int minutes = Integer.parseInt(timeParts[1]);
+        return hours * 60 + minutes;
+    }
+
+    // Helper method to convert time from minutes to "mm:ss" format
+    public static  String convertToTimeFormat(int timeInMinutes) {
+        int hours = timeInMinutes / 60;
+        int minutes = timeInMinutes % 60;
+        return String.format("%02d:%02d", hours, minutes);
+    }
+    public static int convertToSeconds(String time) {
+        String[] timeParts = time.split(":");
+        int minutes = Integer.parseInt(timeParts[0]);
+        int seconds = Integer.parseInt(timeParts[1]);
+        return minutes * 60 + seconds;
+    }
 }

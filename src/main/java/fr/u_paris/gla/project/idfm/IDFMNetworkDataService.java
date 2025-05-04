@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.Getter;
 import org.jgrapht.Graph;
+import org.jgrapht.alg.util.Pair;
 import org.jgrapht.graph.DefaultWeightedEdge;
 
 import java.util.*;
@@ -15,11 +16,12 @@ public class IDFMNetworkDataService {
     private final Map<String, TraceEntry> traces;
     private final List<String[]> segments;
     private final Map<String, List<LineStartStop>> startStops;
-    private final Map<String, Map<String, StopScheduleInfo>> scheduleMap;
+    private final Map<String, Map<String, List<StopScheduleInfo>>> scheduleMap;
     private final Map<String, Set<StopLatitudeLongitude>> stopsLatitudeLongitude;
     private final Map<String, List<String[]>> segmentsByLine;
-    private final Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs;
+    private final Map<String, Graph<String, CustomWeightedEdge>> lineGraphs;
     private final List<String[]> linesSchedules;
+    private final Map<String, List<Pair<List<Integer> ,Path>>> bifurcations;
 
     public IDFMNetworkDataService(Map<String, TraceEntry> traces) {
         this.traces = traces;
@@ -29,13 +31,14 @@ public class IDFMNetworkDataService {
         List<String[]> initialSegments = stream.toList();
 
 
-        CSVBifurcationsProvider scheduleProvider = new CSVBifurcationsProvider(traces, initialSegments);
-        scheduleProvider.getbifurcation();
-        this.startStops = scheduleProvider.getStartStops();
-        this.segments = scheduleProvider.updateStream();
-        this.segmentsByLine = scheduleProvider.getSegmentsByLine();
-        this.lineGraphs = scheduleProvider.getLineGraphs();
-        this.stopsLatitudeLongitude = scheduleProvider.getStopsLatitudeLongitude();
+        CSVBifurcationsProvider bifurcationsProvider = new CSVBifurcationsProvider(traces, initialSegments);
+        bifurcationsProvider.getbifurcation();
+        this.startStops = bifurcationsProvider.getStartStops();
+        this.segments = bifurcationsProvider.updateStream();
+        this.segmentsByLine = bifurcationsProvider.getSegmentsByLine();
+        this.lineGraphs = bifurcationsProvider.getLineGraphs();
+        this.stopsLatitudeLongitude = bifurcationsProvider.getStopsLatitudeLongitude();
+        this.bifurcations = bifurcationsProvider.getBifurcations();
 
 
         StopsScheduleGenerator schedule = new StopsScheduleGenerator(this);
@@ -56,12 +59,12 @@ public class IDFMNetworkDataService {
             return allLinks;
         }
 
-        Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(lineId);
+        Graph<String, CustomWeightedEdge> graph = lineGraphs.get(lineId);
         if (graph == null) {
             return allLinks;
         }
 
-        for (DefaultWeightedEdge edge : graph.edgeSet()) {
+        for (CustomWeightedEdge edge : graph.edgeSet()) {
             String source = graph.getEdgeSource(edge);
             String target = graph.getEdgeTarget(edge);
             if (source == null || target == null) {
