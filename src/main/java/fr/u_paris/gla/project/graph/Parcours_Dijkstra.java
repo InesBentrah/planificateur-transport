@@ -16,15 +16,16 @@ public class Parcours_Dijkstra extends Parcours {
     }
 
     public void parcours() {
-        Coordonnees c1 = new Coordonnees(48.81041964711176, 2.2061025387025635); //48.829925765928905 2.376487371168301 //48.830006377536904 2.3764237443204546
-        //48.81041964711176, 2.2061025387025635 thomas
-        Coordonnees c2 = new Coordonnees(48.892229801568206, 2.238418596250407);
+        Coordonnees c1 = new Coordonnees(48.830006377536904, 2.3764237443204546); //48.829925765928905 2.376487371168301 //48.830006377536904 2.3764237443204546
+
+        Coordonnees c2 = new Coordonnees(48.77532646395088, 2.354991210566311);//48.77532646395088 2.354991210566311 //48.775326684341785 2.355032032091648
 
         try{ 
             Parcours_Dijkstra recherche = new Parcours_Dijkstra(this.embeddedNeo4j,this.stopServices);
             boolean trajetTemps = false;
             recherche.plusCourtChemin(c1, c2, trajetTemps);
             Trajet res = recherche.getTrajet();
+            //res.correctsRoute();
 
             // Sérialisation en JSON
             ObjectMapper objectMapper = new ObjectMapper();

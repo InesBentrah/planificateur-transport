@@ -33,6 +33,7 @@ public class Parcours_A_Star extends Parcours {
 
             recherche.plusCourtChemin(c1, c2, distance);
             Trajet res = recherche.getTrajet();
+            res.correctsRoute();
 
             ObjectMapper objectMapper = new ObjectMapper();
             String json = objectMapper.writeValueAsString(res);
