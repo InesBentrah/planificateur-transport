@@ -34,9 +34,15 @@ public final class ScheduleFormat {
      * @throws IllegalArgumentException si le format de la chaîne est invalide
      */
     public static List<Integer> getTripSequence(String representation) {
-        String cleaned = representation.trim()
-            .replace("[", "")
-            .replace("]", "");
+        String trimed = representation.trim();
+
+        // Vérifier si la chaîne commence par '[' et se termine par ']'
+        if (!trimed.startsWith("[") || !trimed.endsWith("]")) {
+            throw new IllegalArgumentException("La chaîne doit commencer par '[' et se terminer par ']'");
+        }
+
+        // Supprimer les crochets
+        String cleaned = trimed.substring(1, trimed.length() - 1).trim();
             
         // Si la chaîne est vide, retourner une liste vide
         if (cleaned.isEmpty()) {

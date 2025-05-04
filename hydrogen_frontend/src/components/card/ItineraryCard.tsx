@@ -74,16 +74,19 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
             <h3 className="text-sm font-medium">Lignes utilisées</h3>
             <div className="flex flex-wrap gap-2">
               {lignesUtilisees.map((ligne, index) => (
-                <div 
-                  key={index} 
-                  className="flex items-center gap-1 text-primary rounded-full px-3 py-1"
-                  style={{
-                    backgroundColor: `#${ligne.color}`
-                  }}
-                >
-                  <Bus size={14} />
-                  <span className="text-sm">{ligne.ligne}</span>
-                </div>
+                <React.Fragment key={index}>
+                  {ligne.ligne !== "Marche à pied" && (
+                    <div 
+                      className="flex items-center gap-1 text-primary rounded-full px-3 py-1"
+                      style={{
+                        backgroundColor: `#${ligne.color}`
+                      }}
+                    >
+                        <Bus size={14} />
+                        <span className="text-sm">{ligne.ligne}</span>
+                    </div>
+                  )}
+                </React.Fragment>
               ))}
             </div>
           </div>
