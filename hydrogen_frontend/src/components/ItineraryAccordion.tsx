@@ -82,7 +82,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                 ></div>
               </div>
               <div className="flex flex-col">
-                <span className="font-medium">{arret.stop.nomArret}</span>
+                <span className="font-medium">{arret?.stop?.nomArret}</span>
                 {arret.ligne && (
                   <span className="text-xs text-gray-500">
                     <div className="flex items-center gap-1">
@@ -185,7 +185,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                               <div className="w-2 h-2 rounded-full bg-primary"></div>
                             )}
                             <span className={index === 0 || index === group.etapes.length - 1 ? "font-medium" : ""}>
-                              {arret.stop.nomArret}
+                              {arret?.stop?.nomArret}
                             </span>
                           </div>
                         ))}
