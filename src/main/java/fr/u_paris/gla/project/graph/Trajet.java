@@ -3,7 +3,6 @@ package fr.u_paris.gla.project.graph;
 import java.util.*;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import org.jgrapht.alg.util.Pair;
 
 @JsonSerialize(using = TrajetSerializer.class)
 public class Trajet{
@@ -28,12 +27,13 @@ public class Trajet{
     /*
      *  Ajout d'un Stop et sa ligne à emprunter dans la liste du trajet
      */
-    protected void addTransport(Stop s, String ligne, double d, int t, String color) {
+    protected void addTransport(Stop s, String ligne, double d, int t, String color/*, String time*/) {
         LinkedHashMap<Stop, Map<String, String>> nouvelle = new LinkedHashMap<>();
         Map<String, String> info = new HashMap<>();
-       
+
         info.put("ligne", ligne);
         info.put("color", color);
+        //info.put("time",time);
         nouvelle.put(s, info);
         nouvelle.putAll(this.deroulement);
 
@@ -52,7 +52,7 @@ public class Trajet{
             Stop stop0 = entries.get(0).getKey();
             Stop stop1 = entries.get(1).getKey();
 
-            if (stop0.getNomArret().equals(stop1.getNomArret())) {
+            if (stop0 != null && stop1 != null && stop0.getNomArret().equals(stop1.getNomArret())) {
                 deroulement.remove(stop1);
             }
         }
@@ -61,7 +61,7 @@ public class Trajet{
             Stop stoplast = entries.get(entries.size()-1).getKey();
             Stop stopbeforelast = entries.get(entries.size()-2).getKey();
 
-            if (stoplast.getNomArret().equals(stopbeforelast.getNomArret())) {
+            if (stoplast != null && stopbeforelast != null && stoplast.getNomArret().equals(stopbeforelast.getNomArret())) {
                 deroulement.remove(stoplast);
             }
         }
