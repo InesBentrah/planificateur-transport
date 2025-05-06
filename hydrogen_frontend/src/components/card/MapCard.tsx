@@ -11,18 +11,12 @@ import {
 } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LatLngExpression, Icon, LatLngBoundsExpression } from 'leaflet';
-import icon from 'leaflet/dist/images/marker-icon.png';
-import iconShadow from 'leaflet/dist/images/marker-shadow.png';
-import RoutingMachine from '@/lib/RoutingMachine';
-
-import { MapLocation } from '@/types/MapLocation';
 import { Etape } from '@/types/Etape';
 import { useSidebar } from '@/components/ui/sidebar';
-import { keyframes } from 'framer-motion';
 import { StopRep } from '@/types/StopRep';
-import { log } from 'console';
 import MapEvents from '../MapEvents';
-import { useDefaultIcon } from '@/hooks/useDefaultIcon';
+import { useIcon } from '@/hooks/useIcon';
+import { iconCircle } from '../../../public/index'
 
 
 const franceBounds: LatLngBoundsExpression = [
@@ -117,7 +111,11 @@ const MapCard: React.FC<MapProps> = ({
   handlePositionChange,
   handleDestinationChange,
 }) => {
-  const defaultIcon = useDefaultIcon();
+  const defaultIcon = useIcon({
+    iconUrl: iconCircle,
+    iconSize: [10, 10],
+    iconAnchor: [5, 5],
+  });
   const [useOnlineTiles, setUseOnlineTiles] = useState<boolean>(false);
   const [markers, setMarkers] = useState<LatLngExpression[]>([]);
 
