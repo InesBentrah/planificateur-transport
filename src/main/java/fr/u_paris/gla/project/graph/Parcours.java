@@ -10,7 +10,7 @@ import java.util.*;
 public abstract class Parcours {
 
     private final String walking_color = "C1D95C";
-    private final String walking = "walking";
+    private final String walking = "Marche à pied";
 
     private final int temps_de_changement = 2;
 
