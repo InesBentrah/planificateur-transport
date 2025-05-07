@@ -7,19 +7,19 @@ import java.util.*;
 import fr.u_paris.gla.project.io.ScheduleFormat;
 
 
-public class StopsScheduleGen {
+public class StopsScheduleGenerator {
 
-    private static final int SUBWAY_TIME = 6;
-    private static final int TRAM_TIME = 8;
+    private static final int SUBWAY_TIME = 5;
+    private static final int TRAM_TIME = 7;
     private static final int BUS_TIME = 12;
     private static final int RAIL_TIME = 10;
     private static final int BUS_NIGHT_TIME = 20;
     private final Map<String, List<LineStartStop>> startStops;
     @Getter
-    private final Map<String, Map<String, StopScheduleInfo>> scheduleMap = new HashMap<>();
+    private final Map<String, Map<String, List<StopScheduleInfo>>> scheduleMap = new HashMap<>();
 
 
-    public StopsScheduleGen(IDFMNetworkDataService provider) {
+    public StopsScheduleGenerator(IDFMNetworkDataService provider) {
         this.startStops = provider.getStartStops();
     }
 
@@ -57,6 +57,7 @@ public class StopsScheduleGen {
                 String endHourFormatted = endHour.format(ScheduleFormat.getTimeFormatter());
 
                 LocalTime currentStart = startHour;
+                List<StopScheduleInfo> scheduleInfos = new ArrayList<>();
 
                 for (List<Integer> bifurcation : bifurcations) {
                     String currentStartFormatted = currentStart.format(ScheduleFormat.getTimeFormatter());
@@ -65,21 +66,23 @@ public class StopsScheduleGen {
                             startStop.getLineName(),
                             bifurcation.toString(),
                             startStop.getStartStopName(),
-                            String.valueOf(adjustedTime),
+                            String.valueOf(adjustedTime*bifurcations.size()),
                             currentStartFormatted,
                             endHourFormatted
                     });
-                    scheduleMap
-                            .computeIfAbsent(startStop.getLineId(), k -> new HashMap<>())
-                            .put(startStop.getStartStopName(), new StopScheduleInfo(
-                                    bifurcation,
-                                    adjustedTime,
-                                    currentStartFormatted,
-                                    endHourFormatted
-                            ));
+                    scheduleInfos.add(new StopScheduleInfo(
+                            bifurcation,
+                            adjustedTime*bifurcations.size(),
+                            currentStartFormatted,
+                            endHourFormatted
+                    ));
+
 
                     currentStart = currentStart.plusMinutes(adjustedTime);
                 }
+                scheduleMap
+                        .computeIfAbsent(startStop.getLineId(), k -> new HashMap<>())
+                        .put(startStop.getStartStopName(), scheduleInfos);
             }
         }
 
@@ -97,7 +100,7 @@ public class StopsScheduleGen {
             default -> throw new IllegalArgumentException("Unknown transport type: " + type);
         };
 
-        double adjusted = baseTime / Math.sqrt(bifurcationsCount);
-        return Math.max((int) Math.floor(adjusted), 2);
+        double adjusted = (double) baseTime / bifurcationsCount;
+        return Math.max((int) Math.floor(adjusted), 1);
     }
 }

@@ -4,7 +4,7 @@ import { LatLngExpression, Icon} from "leaflet";
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 import { StopRep } from "@/types/StopRep";
-import { useDefaultIcon } from "@/hooks/useDefaultIcon";
+import { useIcon } from "@/hooks/useIcon";
 
 interface MapEventsProps {
     markers: LatLngExpression[];
@@ -19,7 +19,12 @@ const MapEvents: React.FC<MapEventsProps> = ({
         handlePositionChange, 
         handleDestinationChange 
     }) => {
-    const defaultIcon = useDefaultIcon();
+    const defaultIcon = useIcon({
+        iconUrl: icon,
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        shadowUrl: iconShadow,
+    });
     
     useMapEvents({
         click(e) {
