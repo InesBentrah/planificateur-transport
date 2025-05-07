@@ -20,7 +20,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import fr.u_paris.gla.project.AppDataManager;
-import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.Getter;
@@ -136,7 +135,6 @@ public final class EmbeddedNeo4j {
         if(!hasContent) {
             System.out.println("Database is empty, populating it from CSV...");
             creategraphfromCSV();
-            addLocation();
             addIndex();
             createWalkRelationships();
         } else {
@@ -215,25 +213,23 @@ public final class EmbeddedNeo4j {
 
 
     /**
-     * Fonction qui ajoute la propriété location aux noeuds
-     */
-    private void addLocation(){
-        try (Transaction tx = graphDb.beginTx()) {
-            String query = " MATCH (s:Stop) WHERE s.lat IS NOT NULL AND s.lon IS NOT NULL SET s.location = point({latitude: s.lat, longitude: s.lon})";
-            tx.execute(query);
-            tx.commit();
-            System.out.println("finished adding location");
-        }
-    }
-
-
-    /**
      * Fonction qui ajoute des indexs aux noeuds sur la propriété location
      */
     private void addIndex(){
         try (Transaction tx = graphDb.beginTx()) {
-            String indexQuery = "CREATE INDEX FOR (s:Stop) ON (s.location)";
-            tx.execute(indexQuery);
+            // Index pour les arrêts
+            tx.execute("CREATE INDEX FOR (s:Stop) ON (s.lat, s.lon)");
+            tx.execute("CREATE INDEX FOR (s:Stop) ON (s.name)");
+
+            // Index pour les relations NEXT
+            tx.execute("CREATE INDEX FOR ()-[r:NEXT]-() ON (r.line)");
+            tx.execute("CREATE INDEX FOR ()-[r:NEXT]-() ON (r.distance)");
+            tx.execute("CREATE INDEX FOR ()-[r:NEXT]-() ON (r.duree)");
+
+            // Index pour les relations WALK
+            tx.execute("CREATE INDEX FOR ()-[r:WALK]-() ON (r.distance)");
+            tx.execute("CREATE INDEX FOR ()-[r:WALK]-() ON (r.duree)");
+
             tx.commit();
         }
 

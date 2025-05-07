@@ -38,7 +38,7 @@ const useTrajet = (
       };
   
       // URL de l'API
-      const url = '/api/itineraries/djk';
+      const url = '/api/itineraries';
   
       // Requête POST
       const response = await fetch(url, {
