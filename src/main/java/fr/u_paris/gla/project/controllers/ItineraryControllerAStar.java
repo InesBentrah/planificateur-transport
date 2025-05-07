@@ -1,9 +1,6 @@
 package fr.u_paris.gla.project.controllers;
 
-import fr.u_paris.gla.project.graph.Coordonnees;
-import fr.u_paris.gla.project.graph.EmbeddedNeo4j;
-import fr.u_paris.gla.project.graph.Parcours_A_Star;
-import fr.u_paris.gla.project.graph.Trajet;
+import fr.u_paris.gla.project.graph.*;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -23,8 +20,8 @@ public class ItineraryControllerAStar {
     private Parcours_A_Star recherche;
 
     @Autowired
-    public ItineraryControllerAStar(EmbeddedNeo4j embeddedNeo4j) {
-        this.recherche = new Parcours_A_Star(embeddedNeo4j);
+    public ItineraryControllerAStar(EmbeddedNeo4j embeddedNeo4j, StopServices stopServices) {
+        this.recherche = new Parcours_A_Star(embeddedNeo4j, stopServices);
     }
 
     /**
@@ -54,7 +51,7 @@ public class ItineraryControllerAStar {
             this.recherche.plusCourtChemin(startCoord, endCoord, distance);
             
             // Récupération du trajet calculé
-            Trajet trajet = recherche.getTrajet(startCoord, endCoord);
+            Trajet trajet = recherche.getTrajet();
             
             return ResponseEntity.ok(trajet);
             
@@ -80,7 +77,7 @@ public class ItineraryControllerAStar {
             this.recherche.plusCourtChemin(startCoord, endCoord, distance);
             
             // Récupération du trajet calculé
-            Trajet trajet = this.recherche.getTrajet(startCoord, endCoord);
+            Trajet trajet = this.recherche.getTrajet();
             
             return ResponseEntity.ok(trajet);
             

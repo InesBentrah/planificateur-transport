@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StopRep } from '@/types/StopRep';
 import { Etape } from '@/types/Etape';
 import { LineColor } from '@/types/LineColor';
+import { convertToEtape } from '@/utils/convertToEtape';
 
 interface DeroulementResponse {
   deroulement: Etape[];
@@ -10,7 +11,10 @@ interface DeroulementResponse {
 }
 
 // Hook personnalisé
-const useTrajet = () => {
+const useTrajet = (
+  position: StopRep | null,
+  destination: StopRep | null
+) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -34,7 +38,7 @@ const useTrajet = () => {
       };
   
       // URL de l'API
-      const url = '/api/itineraries/astar';
+      const url = '/api/itineraries/djk';
   
       // Requête POST
       const response = await fetch(url, {
@@ -52,7 +56,14 @@ const useTrajet = () => {
   
       // Récupération des données JSON
       const jsonData: DeroulementResponse = await response.json();
-  
+      if (jsonData.deroulement.length > 0) {
+        if (jsonData.deroulement[0].stop === null) {
+          jsonData.deroulement[0] = convertToEtape(position, 'Départ', 'C1D95C');
+        }
+        if (jsonData.deroulement[jsonData.deroulement.length - 1].stop === null) {
+          jsonData.deroulement[jsonData.deroulement.length - 1] = convertToEtape(destination, 'Arrivée', 'C1D95C');
+        }
+      }
       setArrets(jsonData.deroulement);
   
       // Calcul de la distance
@@ -96,7 +107,9 @@ const useTrajet = () => {
     dureeEstimee,
     lignesUtilisees,
     fetchItineraire,
-    resetItineraire
+    resetItineraire,
+    position,
+    destination,
   };
 };
 

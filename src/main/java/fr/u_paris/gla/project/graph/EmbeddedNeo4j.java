@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import fr.u_paris.gla.project.AppDataManager;
+import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.Getter;
@@ -43,6 +44,7 @@ public final class EmbeddedNeo4j {
     private DatabaseManagementService managementService;
 
     /** Gestionnaire de données de l'application, fournit les chemins des fichiers */
+    @Getter
     private final AppDataManager appDataManager;
 
     /** Types de relations utilisés dans le graphe */
@@ -161,16 +163,20 @@ public final class EmbeddedNeo4j {
                 int direction = parseInt(parsed[1]);
                 String startStop = parsed[2];
                 String  startCoordUnparsed = parsed[3];
+                String startid = startCoordUnparsed + startStop; //id pour differencier les arrêts composé des coordonnées et du nom
                 String[] startCoord = parsed[3].split(",");
                 String endStop = parsed[4];
                 String  endCoordUnparsed = parsed[5];
+                String endid = endCoordUnparsed + endStop; //id pour differencier les arrêts composé des coordonnées et du nom
                 String[] endCoord = parsed[5].split(",");
                 String time = parsed[6];
                 double distance = Double.parseDouble(parsed[7]);
                 String color = parsed[8];
+                String lineid = parsed[9];
+                String linetype = parsed[10];
 
-                Node startNode = stops.computeIfAbsent(startCoordUnparsed, coord -> createStopNode(coord,startCoord,startStop, tx));
-                Node endNode = stops.computeIfAbsent(endCoordUnparsed, coord -> createStopNode(coord, endCoord,endStop,tx));
+                Node startNode = stops.computeIfAbsent(startid, coord -> createStopNode(coord,startCoord,startStop, tx));
+                Node endNode = stops.computeIfAbsent(endid, coord -> createStopNode(coord, endCoord,endStop,tx));
 
                 Relationship rel = startNode.createRelationshipTo(endNode, RelTypes.NEXT);
                 rel.setProperty("line", lineName);
@@ -178,6 +184,9 @@ public final class EmbeddedNeo4j {
                 rel.setProperty("time", time);
                 rel.setProperty("distance", distance);
                 rel.setProperty("color", color);
+                rel.setProperty("lineid",lineid);
+                rel.setProperty("linetype",linetype);
+
             }
 
         } catch (IOException e) {

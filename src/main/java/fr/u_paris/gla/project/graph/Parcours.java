@@ -1,5 +1,6 @@
 package fr.u_paris.gla.project.graph;
 
+import fr.u_paris.gla.project.idfm.IDFMNetworkDataService;
 import org.neo4j.graphdb.*;
 
 import fr.u_paris.gla.project.utils.GPS;
@@ -8,12 +9,25 @@ import java.util.*;
 
 public abstract class Parcours {
 
+    private final String walking_color = "C1D95C";
+    private final String walking = "Marche à pied";
+
+    private final int temps_de_changement = 2;
+
+    private final int time_between_station = 1;
+
     /* Base de données Neo4j embarquée */
     protected final EmbeddedNeo4j embeddedNeo4j;
+    private IDFMNetworkDataService provider;
+
+    /* classe utilitaire pour des algo sur le graphe*/
+    protected final StopServices stopServices;
     /* Map contenant les distances minimales pour chaques arrêts */
     protected Map<Coordonnees, Double> distances = new HashMap<>();
     /* Map contenant les durées de trajet pour chaques arrêts */
     protected Map<Coordonnees, Integer> duree = new HashMap<>();
+    /* horaire */
+    protected Map<Coordonnees, String> timeMap = new HashMap<>();
     /* Map contenant le précedent du chemin calculé */
     protected Map<Coordonnees, Coordonnees> previous = new HashMap<>();
     /* Lignes empruntés dans le chemin calculé */
@@ -25,8 +39,21 @@ public abstract class Parcours {
     /* Map de tout les sommets-Stop du graphe */
     protected Map<Coordonnees, Stop> stopMap = new HashMap<>();
 
-    public Parcours(EmbeddedNeo4j embeddedNeo4j) {
+    private Coordonnees start;
+    private  Coordonnees end;
+
+    private Coordonnees startStop;
+    private  Coordonnees endStop;
+
+    public Parcours(EmbeddedNeo4j embeddedNeo4j, StopServices stopservices) {
         this.embeddedNeo4j = embeddedNeo4j;
+        this.stopServices = stopservices;
+        provider = embeddedNeo4j.getAppDataManager().getIdfmNetworkDataService();
+        start = null;
+        end = null;
+        startStop = null;
+        endStop = null;
+
         try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             ResourceIterator<Node> stops = tx.findNodes(Label.label("Stop"));
             while (stops.hasNext()) {
@@ -50,11 +77,33 @@ public abstract class Parcours {
 
     public abstract Comparator<Coordonnees> getComparator(Coordonnees endStop, boolean distance);
 
-    public void plusCourtChemin(Coordonnees startStop, Coordonnees endStop, boolean distance) {
+    /**
+     * Fonction qui gère le cas ou la coordonnées ne correspond pas à un arrêt
+     * @param  start Coordonnées de départ
+     * @param  end Coordonnées d'arrivée
+     * @param distance Algo en mode distance ou temps
+     */
+    public void plusCourtChemin(Coordonnees start, Coordonnees end, boolean distance/*, String time*/){
+         this.startStop = start;
+         this.endStop = end;
+        if(stopMap.get(start) == null){
+            this.startStop =  stopServices.findClosestNode(start.getLatitude(), start.getLongitude());
+           this.start = start;
+        }
+        if(stopMap.get(end) == null){
+            this.endStop =  stopServices.findClosestNode(end.getLatitude(), end.getLongitude());
+            this.end = end;
+        }
+        plusCourtCheminAlgo(this.startStop,this.endStop,distance/*,time*/);
+    }
+
+    private void plusCourtCheminAlgo(Coordonnees startStop, Coordonnees endStop, boolean distance/*, String time*/) {
         duree.put(startStop, 0);
         distances.put(startStop, 0.0);
         queue = new PriorityQueue<>(getComparator(endStop, distance));
         queue.add(startStop);
+
+        String lastLine = "";
 
         try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             while (!queue.isEmpty()) {
@@ -76,35 +125,39 @@ public abstract class Parcours {
                 }
 
                 for (Relationship rel : currentNode.getRelationships()) {//recup tt les relations
+                    String line = "";
                     Node neighborNode = rel.getOtherNode(currentNode);
                     Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
 
                     double weight = (double) rel.getProperty("distance");
                     double newDist = distances.get(current) + weight;
 
-                    int newTime = duree.get(current)
+                    line = (rel.isType(EmbeddedNeo4j.RelTypes.NEXT) ) ? (String) rel.getProperty("line") : walking;
+
+                    int changement = (lastLine.compareTo(line) == 0)?0:temps_de_changement; //si on fait un changement -> 2min pour faire un changement
+
+                    int newTime = changement + time_between_station + duree.get(current)
                     + (rel.isType(EmbeddedNeo4j.RelTypes.NEXT) ?
                         parseTime((String) rel.getProperty("time")) // si next
                         : GPS.distanceInMinute(weight)); // si walk
 
 
                     boolean better = (distance) ?
-                        newDist < distances.getOrDefault(neighbor, Double.MAX_VALUE) 
+                        newDist < distances.getOrDefault(neighbor, Double.MAX_VALUE)
                         : newTime < duree.getOrDefault(neighbor, Integer.MAX_VALUE);
                     if(!better) continue;
-                     
+
                     duree.put(neighbor, newTime);
                     distances.put(neighbor, newDist);
                     previous.put(neighbor, current);
 
                     if(rel.isType(EmbeddedNeo4j.RelTypes.NEXT)) { //si next
-                        String line = (String) rel.getProperty("line");
                         String color = (String) rel.getProperty("color");
                         lineMap.put(neighbor, line);
-                        lineColorMap.put(neighbor, color);                    
+                        lineColorMap.put(neighbor, color);
                     } else{//si walk -> possible de calculer le temps que ça prendrais avec gps.distanceinminute
-                        lineMap.put(neighbor, "Marche à pied");
-                        lineColorMap.put(neighbor, "C1D95C");
+                        lineMap.put(neighbor, line);
+                        lineColorMap.put(neighbor, walking_color);
                     }
                     queue.add(neighbor);
                 }
@@ -114,9 +167,14 @@ public abstract class Parcours {
         }
     }
 
-    public Trajet getTrajet(Coordonnees startStop, Coordonnees endStop) {
+    public Trajet getTrajet() {
         Trajet res = new Trajet();
-        Coordonnees tmp = endStop;
+        Coordonnees tmp = this.endStop;
+
+        if(this.end != null){//cas ou coordonnée ne correspond pas à un arrêt
+            double distance = GPS.distance(this.end.getLatitude(),this.end.getLongitude(),this.endStop.getLatitude(),this.endStop.getLongitude());
+            res.addTransport(null,walking,distance,GPS.distanceInMinute(distance),walking_color);//il faudrait que ce soit l'adresse ici ou la coordonnée
+        }
 
         while (previous.containsKey(tmp)) {
             Stop stop = stopMap.get(tmp);
@@ -129,16 +187,27 @@ public abstract class Parcours {
             tmp = prevStop;
         }
 
-        Stop start = stopMap.get(startStop);
+        Stop start = stopMap.get(this.startStop);
         if (start != null) {
-            res.addTransport(start, lineMap.get(startStop), 0, 0, lineColorMap.get(startStop));
+            res.addTransport(start, lineMap.get(this.startStop), 0, 0, lineColorMap.get(this.startStop));
+        }
+
+        if(this.start != null){//cas ou coordonnée ne correspond pas à un arrêt
+            double distance = GPS.distance(this.start.getLatitude(),this.start.getLongitude(),this.startStop.getLatitude(),this.startStop.getLongitude());
+            res.addTransport(null,walking,distance,GPS.distanceInMinute(distance),walking_color);//il faudrait que ce soit l'adresse ici ou la coordonnée
         }
 
         clearMaps();
+
+        res.correctsRoute();
         return res;
     }
 
     public void clearMaps() {
+        this.end = null;
+        this.start = null;
+        this.startStop = null;
+        this.endStop = null;
         previous.clear();
         lineMap.clear();
         lineColorMap.clear();

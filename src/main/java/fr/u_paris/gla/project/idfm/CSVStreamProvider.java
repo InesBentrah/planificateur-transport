@@ -35,12 +35,6 @@ public final class CSVStreamProvider {
     /** Nombre de secondes dans une heure */
     private static final long SECONDS_IN_HOURS = 3_600;
 
-    // Valeurs provisoires
-    /** Vitesse maximale en km/h */
-    private static final double MAX_SPEED = 50;
-    /** Distance pour atteindre la vitesse maximale en km */
-    private static final double TWO_ACCELERATION_DISTANCE = 0.2;
-
     /** Ligne courante en cours de traitement */
     private String[] line = new String[NetworkFormat.NUMBER_COLUMNS];
 
@@ -195,13 +189,9 @@ public final class CSVStreamProvider {
         this.line[NetworkFormat.DISTANCE_INDEX] = NumberFormat.getInstance(Locale.ENGLISH)
                 .format(distance);
         this.line[NetworkFormat.DURATION_INDEX] = formatTime(
-                (long) Math.ceil(distanceToTime(distance) * SECONDS_IN_HOURS));
+                (long) Math.ceil(distanceToTime(distance,this.line[NetworkFormat.LINE_TYPE]) * SECONDS_IN_HOURS)); //ici ajouter le type de la ligne et modifier en consequence le calcul
         this.line[NetworkFormat.VARIANT_INDEX] = Integer
                 .toString(this.lineSegments.get(this.start).size() - 1);
-
-//        if(this.lineSegments.get(this.start).iterator().hasNext() && this.line[NetworkFormat.LINE_INDEX].equals("7") && this.line[NetworkFormat.START_INDEX].equals("Jussieu")) {
-//            System.out.println(lineSegments.get(this.start).iterator().next() );
-//        }
 
         return Arrays.copyOf(this.line, this.line.length);
     }
@@ -248,10 +238,17 @@ public final class CSVStreamProvider {
      * @param distanceKm la distance à parcourir en kilomètres
      * @return la durée du trajet en heures
      */
-    private static double distanceToTime(double distanceKm) {
-        final double accel = 1.5;  // m/s²
-        final double decel = 2.0;  // m/s²
-        final double maxSpeedKmh = 50;
+    private static double distanceToTime(double distanceKm, String linetype) {
+        double accel = 0;  // m/s²
+        double decel = 0;  // m/s²
+        double maxSpeedKmh = 0;
+
+        switch (linetype){
+            case "Subway": maxSpeedKmh = 100; accel = 1.3; decel = 1.8; break;
+            case "Bus": maxSpeedKmh = 50; accel = 0.8; decel = 1.2; break;
+            case "Tram": maxSpeedKmh = 60; accel = 1; decel = 1.3; break;
+            case "Rail": maxSpeedKmh = 110; accel = 1.2; decel = 1.5; break;
+        }
         final double maxSpeedMps = maxSpeedKmh * 1000.0 / 3600.0;
         final double distanceM = distanceKm * 1000.0;
 
@@ -270,15 +267,6 @@ public final class CSVStreamProvider {
             double cruiseTime = cruiseDist / maxSpeedMps;
             return (t1 + cruiseTime + t2) / 3600.0;
         }
-    }
-
-
-
-    public static void main (String[] arg){
-
-        System.out.println(distanceToTime(2.972)*SECONDS_IN_HOURS/60);
-        System.out.println(distanceToTime(0.256)*SECONDS_IN_HOURS);
-
     }
 
 }

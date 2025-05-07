@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class Parcours_Dijkstra extends Parcours {
 
-    public Parcours_Dijkstra(EmbeddedNeo4j embeddedNeo4j) { super(embeddedNeo4j); }
+    public Parcours_Dijkstra(EmbeddedNeo4j embeddedNeo4j,StopServices stopServices) { super(embeddedNeo4j,stopServices); }
 
     @Override
     public Comparator<Coordonnees> getComparator(Coordonnees endStop, boolean distance) {
@@ -16,14 +16,16 @@ public class Parcours_Dijkstra extends Parcours {
     }
 
     public void parcours() {
-        Coordonnees c1 = new Coordonnees(49.033283246923645, 2.634610246629475);
-        Coordonnees c2 = new Coordonnees(49.04813753798484, 2.5063301963915667);
+        Coordonnees c1 = new Coordonnees(48.830006377536904, 2.3764237443204546); //48.829925765928905 2.376487371168301 //48.830006377536904 2.3764237443204546
+
+        Coordonnees c2 = new Coordonnees(48.77532646395088, 2.354991210566311);//48.77532646395088 2.354991210566311 //48.775326684341785 2.355032032091648
 
         try{ 
-            Parcours_Dijkstra recherche = new Parcours_Dijkstra(this.embeddedNeo4j);
+            Parcours_Dijkstra recherche = new Parcours_Dijkstra(this.embeddedNeo4j,this.stopServices);
             boolean trajetTemps = false;
             recherche.plusCourtChemin(c1, c2, trajetTemps);
-            Trajet res = recherche.getTrajet(c1, c2);
+            Trajet res = recherche.getTrajet();
+            //res.correctsRoute();
 
             // Sérialisation en JSON
             ObjectMapper objectMapper = new ObjectMapper();
