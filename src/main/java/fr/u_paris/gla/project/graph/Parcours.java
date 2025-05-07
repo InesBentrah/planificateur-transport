@@ -198,6 +198,8 @@ public abstract class Parcours {
         }
 
         clearMaps();
+
+        res.correctsRoute();
         return res;
     }
 
