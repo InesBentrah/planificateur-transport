@@ -64,6 +64,9 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
 
   // Helper function to render the appropriate icon based on line type
   const renderLineIcon = (ligne: string | null, size: number = 12) => {
+    if (ligne === "Départ" || ligne === "Arrivée") {
+      return null
+    }
     if (ligne === "Marche à pied") {
       return <Footprints size={size} />;
     }

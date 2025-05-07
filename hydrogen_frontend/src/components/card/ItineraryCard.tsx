@@ -75,7 +75,8 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
             <div className="flex flex-wrap gap-2">
               {lignesUtilisees.map((ligne, index) => (
                 <React.Fragment key={index}>
-                  {ligne.ligne !== "Marche à pied" && (
+                  {(ligne.ligne !== "Marche à pied" && ligne.ligne !== "Départ" && ligne.ligne !== "Arrivée")
+                    && (
                     <div 
                       className="flex items-center gap-1 text-primary rounded-full px-3 py-1"
                       style={{
@@ -93,7 +94,7 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
         )}
 
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">Arrêts</h3>
+          <h3 className="text-sm font-medium">Trajet</h3>
           <ItineraryAccordion arrets={arrets} />
         </div>
       </CardContent>

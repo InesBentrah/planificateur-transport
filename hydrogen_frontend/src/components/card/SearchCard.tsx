@@ -16,16 +16,14 @@ interface SearchCardProps {
   loading?: boolean;
 }
 
-// Définir un type pour les résultats de l'API adresse (inchangé, on a besoin de cette structure pour le mapping)
 interface AddressFeature {
   properties: {
     label: string;
     score: number;
-    // Ajoutez d'autres propriétés si nécessaire
   };
   geometry: {
     type: string;
-    coordinates: [number, number]; // [longitude, latitude]
+    coordinates: [number, number];
   };
 }
 
@@ -33,6 +31,10 @@ interface AddressApiResponse {
   features: AddressFeature[];
 }
 
+const idfBounds: [[number, number], [number, number]] = [
+  [48.46, 1.76], // Coin sud-ouest (lat, lng)
+  [49.153, 3.16], // Coin nord-est (lat, lng)
+];
 
 const SearchCard: React.FC<SearchCardProps> = ({
   position,
@@ -83,11 +85,26 @@ const SearchCard: React.FC<SearchCardProps> = ({
       const stopResults: StopRep[] = stops;
 
       // Mapper les résultats des adresses au format StopRep
-      const addressResults: StopRep[] = addressesData.features.map(feature => ({
+      const allAddressResults: StopRep[] = addressesData.features.map(
+        (feature) => ({
           lname: feature.properties.label,
-          latitude: feature.geometry.coordinates[1],
-          longitude: feature.geometry.coordinates[0],
-      }));
+          latitude: feature.geometry.coordinates[1], // latitude est le deuxième élément
+          longitude: feature.geometry.coordinates[0], // longitude est le premier élément
+        }),
+      );
+
+      // Filtrer les adresses pour ne garder que celles en Île-de-France
+      const addressResults: StopRep[] = allAddressResults.filter((address) => {
+        const lat = address.latitude;
+        const lng = address.longitude;
+        // Vérifier si les coordonnées sont dans les limites de l'IDF
+        return (
+          lat >= idfBounds[0][0] &&
+          lat <= idfBounds[1][0] &&
+          lng >= idfBounds[0][1] &&
+          lng <= idfBounds[1][1]
+        );
+      });
 
       // Fusionner les deux listes de résultats
       const combinedResults: StopRep[] = [...stopResults, ...addressResults];
