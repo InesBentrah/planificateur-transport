@@ -21,6 +21,7 @@ import {
 
 import SearchCard from '@/components/card/SearchCard';
 import IntineraryCard from './card/ItineraryCard';
+import LineCard from './card/LineCard'; // Assurez-vous que le chemin est correct
 import { ChevronUp } from 'lucide-react';
 import { StopRep } from '@/types/StopRep';
 import { Etape } from '@/types/Etape';
@@ -39,6 +40,8 @@ type Props = Readonly<{
   distanceTotale: number;
   dureeEstimee: number;
   lignesUtilisees: LineColor[];
+  // Ajoutez ici les props nécessaires pour LineCard si besoin
+  // Par exemple: lineCardData?: any;
 }>;
 
 export function AppSidebar({
@@ -60,30 +63,43 @@ export function AppSidebar({
   return (
     <Sidebar>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Chercher un itinéraire</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SearchCard
-              position={position}
-              destination={destination}
-              onPositionChange={handlePositionChange}
-              onDestinationChange={handleDestinationChange}
-              onSearchItinerary={onSearchItinerary}
-              loading={loading}
-            />
-          </SidebarGroupContent>
-          <SidebarGroupLabel>Itinéraire</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <IntineraryCard
-              loading={loading}
-              error={error}
-              arrets={arrets}
-              distanceTotale={distanceTotale}
-              dureeEstimee={dureeEstimee}
-              lignesUtilisees={lignesUtilisees}
-            />
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {currentRoute === 'Lignes' ? (
+          <SidebarGroup>
+            <SidebarGroupLabel>Informations Lignes</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <LineCard />
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ) : (
+          <>
+            <SidebarGroup>
+              <SidebarGroupLabel>Chercher un itinéraire</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SearchCard
+                  position={position}
+                  destination={destination}
+                  onPositionChange={handlePositionChange}
+                  onDestinationChange={handleDestinationChange}
+                  onSearchItinerary={onSearchItinerary}
+                  loading={loading}
+                />
+              </SidebarGroupContent>
+            </SidebarGroup>
+            <SidebarGroup>
+              <SidebarGroupLabel>Itinéraire</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <IntineraryCard
+                  loading={loading}
+                  error={error}
+                  arrets={arrets}
+                  distanceTotale={distanceTotale}
+                  dureeEstimee={dureeEstimee}
+                  lignesUtilisees={lignesUtilisees}
+                />
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </>
+        )}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
@@ -102,8 +118,11 @@ export function AppSidebar({
                 <DropdownMenuItem onClick={() => navigate('/')}>
                   <span>Accueil</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/info')}>
+                {/* <DropdownMenuItem onClick={() => navigate('/info')}>
                   <span>Info</span>
+                </DropdownMenuItem> */}
+                <DropdownMenuItem onClick={() => navigate('/lines')}>
+                  <span>Lignes</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

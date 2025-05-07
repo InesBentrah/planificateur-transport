@@ -58,6 +58,8 @@ function Layout() {
         return 'Accueil';
       case '/info':
         return 'Info';
+      case '/lines':
+        return 'Lignes';
       default:
         return 'Accueil';
     }
@@ -93,6 +95,18 @@ function Layout() {
                   setPosition={handlePositionChange}
                   setDestination={handleDestinationChange}
                 />} 
+            />
+            <Route
+              path="/lines"
+              element={
+                <Home
+                  arrets={arrets}
+                  position={position}
+                  destination={destination}
+                  setPosition={handlePositionChange}
+                  setDestination={handleDestinationChange}
+                />
+              }
             />
             <Route path="/info" element={<Info />} />
           </Routes>
