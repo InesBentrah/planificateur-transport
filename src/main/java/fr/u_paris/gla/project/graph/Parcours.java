@@ -1,5 +1,6 @@
 package fr.u_paris.gla.project.graph;
 
+import fr.u_paris.gla.project.idfm.IDFMNetworkDataService;
 import org.neo4j.graphdb.*;
 
 import fr.u_paris.gla.project.utils.GPS;
@@ -17,12 +18,16 @@ public abstract class Parcours {
 
     /* Base de données Neo4j embarquée */
     protected final EmbeddedNeo4j embeddedNeo4j;
+    private IDFMNetworkDataService provider;
+
     /* classe utilitaire pour des algo sur le graphe*/
     protected final StopServices stopServices;
     /* Map contenant les distances minimales pour chaques arrêts */
     protected Map<Coordonnees, Double> distances = new HashMap<>();
     /* Map contenant les durées de trajet pour chaques arrêts */
     protected Map<Coordonnees, Integer> duree = new HashMap<>();
+    /* horaire */
+    protected Map<Coordonnees, String> timeMap = new HashMap<>();
     /* Map contenant le précedent du chemin calculé */
     protected Map<Coordonnees, Coordonnees> previous = new HashMap<>();
     /* Lignes empruntés dans le chemin calculé */
@@ -43,6 +48,7 @@ public abstract class Parcours {
     public Parcours(EmbeddedNeo4j embeddedNeo4j, StopServices stopservices) {
         this.embeddedNeo4j = embeddedNeo4j;
         this.stopServices = stopservices;
+        provider = embeddedNeo4j.getAppDataManager().getIdfmNetworkDataService();
         start = null;
         end = null;
         startStop = null;
@@ -77,7 +83,7 @@ public abstract class Parcours {
      * @param  end Coordonnées d'arrivée
      * @param distance Algo en mode distance ou temps
      */
-    public void plusCourtChemin(Coordonnees start, Coordonnees end, boolean distance){
+    public void plusCourtChemin(Coordonnees start, Coordonnees end, boolean distance/*, String time*/){
          this.startStop = start;
          this.endStop = end;
         if(stopMap.get(start) == null){
@@ -88,10 +94,10 @@ public abstract class Parcours {
             this.endStop =  stopServices.findClosestNode(end.getLatitude(), end.getLongitude());
             this.end = end;
         }
-        plusCourtCheminAlgo(this.startStop,this.endStop,distance);
+        plusCourtCheminAlgo(this.startStop,this.endStop,distance/*,time*/);
     }
 
-    private void plusCourtCheminAlgo(Coordonnees startStop, Coordonnees endStop, boolean distance) {
+    private void plusCourtCheminAlgo(Coordonnees startStop, Coordonnees endStop, boolean distance/*, String time*/) {
         duree.put(startStop, 0);
         distances.put(startStop, 0.0);
         queue = new PriorityQueue<>(getComparator(endStop, distance));
@@ -137,10 +143,10 @@ public abstract class Parcours {
 
 
                     boolean better = (distance) ?
-                        newDist < distances.getOrDefault(neighbor, Double.MAX_VALUE) 
+                        newDist < distances.getOrDefault(neighbor, Double.MAX_VALUE)
                         : newTime < duree.getOrDefault(neighbor, Integer.MAX_VALUE);
                     if(!better) continue;
-                     
+
                     duree.put(neighbor, newTime);
                     distances.put(neighbor, newDist);
                     previous.put(neighbor, current);
@@ -148,7 +154,7 @@ public abstract class Parcours {
                     if(rel.isType(EmbeddedNeo4j.RelTypes.NEXT)) { //si next
                         String color = (String) rel.getProperty("color");
                         lineMap.put(neighbor, line);
-                        lineColorMap.put(neighbor, color);                    
+                        lineColorMap.put(neighbor, color);
                     } else{//si walk -> possible de calculer le temps que ça prendrais avec gps.distanceinminute
                         lineMap.put(neighbor, line);
                         lineColorMap.put(neighbor, walking_color);

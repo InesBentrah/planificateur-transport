@@ -44,6 +44,7 @@ public final class EmbeddedNeo4j {
     private DatabaseManagementService managementService;
 
     /** Gestionnaire de données de l'application, fournit les chemins des fichiers */
+    @Getter
     private final AppDataManager appDataManager;
 
     /** Types de relations utilisés dans le graphe */
