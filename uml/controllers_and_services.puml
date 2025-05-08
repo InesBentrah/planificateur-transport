@@ -3,7 +3,7 @@
 skinparam packageStyle rectangle
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
-skinparam nodesep 200
+skinparam nodesep 250
 skinparam ranksep 100
 
 title Relation des Controllers & Services - Hydrogene Project
@@ -37,7 +37,7 @@ package "Services & Data" #DDFFDD {
     - {static} createStopNode(coord : String, coords : String[], name : String, tx : Transaction) : Node
     + shutdown() : void
   }
-  class Parcours {
+  abstract class Parcours {
     - distances : Map<Coordonnees, Double>
     - previous : Map<Coordonnees, Coordonnees>
     - lineMap : Map<Coordonnees, String>
@@ -45,10 +45,22 @@ package "Services & Data" #DDFFDD {
     - queue : PriorityQueue<Coordonnees>
     - stopMap : Map<Coordonnees, Stop>
     + Parcours(embeddedNeo4j : EmbeddedNeo4j)
+    + {abstract} getComparator(endStop : Coordonnees, distance : boolean) : Comparator<Coordonnees>
     + plusCourtChemin(startStop : Coordonnees, endStop : Coordonnees) : void
-    + clearMaps() : void
     + getTrajet(startStop : Coordonnees, endStop : Coordonnees) : Trajet
+    + clearMaps() : void
   }
+
+  class Parcours_A_Star extends Parcours {
+    + Parcours_A_Star(embeddedNeo4j : EmbeddedNeo4j)
+    + getComparator(endStop : Coordonnees, distance : boolean) : Comparator<Coordonnees>
+  }
+
+  class Parcours_Dijkstra extends Parcours {
+    + Parcours_Dijkstra(embeddedNeo4j : EmbeddedNeo4j)
+    + getComparator(endStop : Coordonnees, distance : boolean) : Comparator<Coordonnees>
+  }
+
   class StopServices {
     + possibleStop(like : String, limit : int) : Set<Stop>
     + findClosestNode(targetLat : double, targetLon : double) : StopRep
@@ -79,7 +91,7 @@ package "Services & Data" #DDFFDD {
   }
 }
 StopServices --> EmbeddedNeo4j : - EmbeddedNeo4j
-Parcours --> EmbeddedNeo4j : - embeddedNeo4j
+Parcours --> EmbeddedNeo4j : # embeddedNeo4j
 StopController --> StopServices : - stopServices
 ItineraryController --> Parcours : - recherche
 TileController --> AppDataManager : - appDataManager

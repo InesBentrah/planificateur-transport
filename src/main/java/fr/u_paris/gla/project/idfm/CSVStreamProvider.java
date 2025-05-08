@@ -217,7 +217,7 @@ public final class CSVStreamProvider {
      * @param time le temps en secondes à formater
      * @return la chaîne formatée au format "mm:ss"
      */
-    private static String formatTime(long time) {
+    static String formatTime(long time) {
         return MessageFormat.format("{0}:{1}", //$NON-NLS-1$
                 MINUTES_SECOND_FORMATTER.format(time / SECONDS_IN_MINUTES), MINUTES_SECOND_FORMATTER.format(time % SECONDS_IN_MINUTES));
     }
@@ -238,14 +238,14 @@ public final class CSVStreamProvider {
      * @param distanceKm la distance à parcourir en kilomètres
      * @return la durée du trajet en heures
      */
-    private static double distanceToTime(double distanceKm, String linetype) {
+    protected static double distanceToTime(double distanceKm, String linetype) {
         double accel = 0;  // m/s²
         double decel = 0;  // m/s²
         double maxSpeedKmh = 0;
 
         switch (linetype){
             case "Subway": maxSpeedKmh = 100; accel = 1.3; decel = 1.8; break;
-            case "Bus": maxSpeedKmh = 50; accel = 0.8; decel = 1.2; break;
+            case "Bus": maxSpeedKmh = 40; accel = 0.7; decel = 1.0; break;
             case "Tram": maxSpeedKmh = 60; accel = 1; decel = 1.3; break;
             case "Rail": maxSpeedKmh = 110; accel = 1.2; decel = 1.5; break;
         }

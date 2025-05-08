@@ -18,14 +18,23 @@ interface GroupedEtape {
   etapes: Etape[];
 }
 
+function shiftEtapes(etapes: Etape[]): Etape[] {
+  return etapes.map((etape, idx, arr) => {
+    if (idx === arr.length - 1) return { ...etape, ligne: null, color: null }; // dernier arrêt
+    const next = arr[idx + 1];
+    return { ...etape, ligne: next.ligne, color: next.color };
+  });
+}
+
 const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
   // Group consecutive stops by line
   const groupedArrets = useMemo(() => {
+    const shiftedArrets = shiftEtapes(arrets);
     const result: GroupedEtape[] = [];
     let currentGroup: Etape[] = [];
     let currentLigne: string | null = null;
 
-    arrets.forEach((arret, index) => {
+    shiftedArrets.forEach((arret, index) => {
       // Start a new group if this is the first stop or the line changes
       if (index === 0 || arret.ligne !== currentLigne) {
         // Save the previous group if it exists
