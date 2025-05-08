@@ -15,17 +15,6 @@ public class Trajet{
     /* Valeur contenant la durée totale (en minutes) du trajet */
     protected int duree;
 
-    /* Classe interne pour stocker un arrêt et ses informations associées */
-    protected static class StopInfo {
-        public Stop stop;
-        public Map<String, String> info;
-        
-        public StopInfo(Stop stop, Map<String, String> info) {
-            this.stop = stop;
-            this.info = info;
-        }
-    }
-
     /*
      * Constructeur de l'objet Trajet
      */
@@ -83,28 +72,28 @@ public class Trajet{
     /*
      * Nombre de stops traversés
      */
-    protected int length() {
+    protected int length(){
         return this.deroulement.size();
     }
 
     /*
      * Renvoie si le trajet est vide
      */
-    protected boolean isEmpty() {
+    protected boolean isEmpty(){
         return (this.length() == 0);
     }
 
     /*
      * Getter afin d'obtenir la valeur distance
      */
-    protected double getDistance() {
+    protected double getDistance(){
         return this.distance;
     }
 
     /*
      * Getter afin d'obtenir la valeur duree
      */
-    protected int getDuree() {
+    protected int getDuree(){
         return this.duree;
     }
     
