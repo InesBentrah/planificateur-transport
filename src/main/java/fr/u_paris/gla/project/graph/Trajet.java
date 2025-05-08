@@ -96,7 +96,4 @@ public class Trajet{
     protected int getDuree(){
         return this.duree;
     }
-    
-    // Ajoutez des méthodes supplémentaires pour accéder aux données si nécessaire
-    // par exemple, pour la sérialisation
 }
