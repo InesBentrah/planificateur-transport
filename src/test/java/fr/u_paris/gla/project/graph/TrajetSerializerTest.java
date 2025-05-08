@@ -23,8 +23,8 @@ class TrajetSerializerTest {
         Stop stop1 = new Stop("Stop1", new Coordonnees(0.0, 0.0));
         Stop stop2 = new Stop("Stop2", new Coordonnees(1.0, 1.0));
         Trajet trajet = new Trajet();
-        trajet.addTransportLast(stop1, "L1", 100.0, 30, "Red");
-        trajet.addTransportLast(stop2, "L2", 0.0, 30, "Blue");
+        trajet.addTransport(stop2, "L2", 0.0, 30, "Blue", "12:00", "11:30");
+        trajet.addTransport(stop1, "L1", 100.0, 30, "Red", "12:00", "11:30");
 
         ObjectMapper mapper = new ObjectMapper();
 

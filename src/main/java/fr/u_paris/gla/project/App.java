@@ -73,9 +73,10 @@ public class App {
                     
                     // Récupère le bean EmbeddedNeo4j
                     EmbeddedNeo4j embeddedNeo4j = app.getBean(EmbeddedNeo4j.class);
+                    StopServices stopServices = app.getBean(StopServices.class);
 
                     // à partir de là, on peut utiliser le bean embeddedNeo4j pour faire ce qu'on veut
-                    Parcours_Dijkstra recherche = new Parcours_Dijkstra(embeddedNeo4j);
+                    Parcours_Dijkstra recherche = new Parcours_Dijkstra(embeddedNeo4j,stopServices);
                     recherche.parcours();
 
                     // Ferme le contexte pour fermer proprement l'application et libérer les ressources
@@ -89,7 +90,8 @@ public class App {
                     .run(args);
 
                     EmbeddedNeo4j embeddedNeo4j = app.getBean(EmbeddedNeo4j.class);
-                    Parcours_A_Star recherche = new Parcours_A_Star(embeddedNeo4j);
+                    StopServices stopServices = app.getBean(StopServices.class);
+                    Parcours_A_Star recherche = new Parcours_A_Star(embeddedNeo4j,stopServices);
                     recherche.parcours();
                     app.close();
                 }
@@ -132,9 +134,9 @@ public class App {
                     StopServices stopService = app.getBean(StopServices.class);
 
                     // Test avec plusieurs emplacements
-                    testPerformance(stopService, 48.8566, 2.3522, "Hôtel de Ville (Paris)");
-                    testPerformance(stopService, 48.858712120757964, 2.294478686597816, "Tour Eiffel");
-                    testPerformance(stopService, 48.831139705167736, 2.4392275259633136, "Bois de Vincennes");
+                    //testPerformance(stopService, 48.8566, 2.3522, "Hôtel de Ville (Paris)");
+                    //testPerformance(stopService, 48.858712120757964, 2.294478686597816, "Tour Eiffel");
+                    //testPerformance(stopService, 48.831139705167736, 2.4392275259633136, "Bois de Vincennes");
                     
                     app.close();
                 }
@@ -145,7 +147,7 @@ public class App {
     /**
      * Méthode utilitaire améliorée pour tester la performance de findClosestNode
      */
-    private static void testPerformance(StopServices stopService, double lat, double lon, String locationName) {
+   /* private static void testPerformance(StopServices stopService, double lat, double lon, String locationName) {
         System.out.println("\n--- Test avec " + locationName + " ---");
         
         int iterations = 5;  // Nombre d'itérations pour chaque méthode
@@ -197,7 +199,7 @@ public class App {
         System.out.println("Temps d'exécution moyen findClosestNode_v2 : " + (totalTimeV2 / iterations) + " ms");
         System.out.println("v2 est " + (totalTimeV1 / totalTimeV2) + "x plus rapide que v1");
     }
-
+*/
     /**
      * Ouvre le navigateur par défaut à l'URL spécifiée.
      * Si le système ne supporte pas l'ouverture de l'URL, affiche un message pour l'indiquer.

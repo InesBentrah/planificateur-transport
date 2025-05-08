@@ -34,7 +34,7 @@ class CSVStreamProviderTest {
     @Test
     void testDistanceToTimeZero() {
         double distance1 = 0.0;
-        double actualTime1 = CSVStreamProvider.distanceToTime(distance1);
+        double actualTime1 = CSVStreamProvider.distanceToTime(distance1, "Subway");
         assertEquals(0.0, actualTime1);
     }
 

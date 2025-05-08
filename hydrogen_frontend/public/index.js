@@ -1,0 +1,1 @@
+export { default as iconCircle } from './circle.png';

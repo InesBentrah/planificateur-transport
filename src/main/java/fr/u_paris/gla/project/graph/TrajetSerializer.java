@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 
 import java.io.IOException;
+import java.util.Map;
 
 public class TrajetSerializer extends StdSerializer<Trajet> {
 
@@ -21,11 +22,12 @@ public class TrajetSerializer extends StdSerializer<Trajet> {
         gen.writeStartObject();
 
         gen.writeArrayFieldStart("deroulement");
-        for (Trajet.StopInfo stopInfo : trajet.deroulement) {
+        for (Map.Entry<Stop, Map<String, String>> entry : trajet.deroulement.entrySet()) {
             gen.writeStartObject();
-            gen.writeObjectField("stop", stopInfo.stop);
-            gen.writeStringField("ligne", stopInfo.info.get("ligne"));
-            gen.writeStringField("color", stopInfo.info.get("color"));
+            gen.writeObjectField("stop", entry.getKey());
+            Map<String, String> transportInfo = entry.getValue();
+            gen.writeStringField("ligne", transportInfo.get("ligne"));
+            gen.writeStringField("color", transportInfo.get("color"));
             gen.writeEndObject();
         }
         gen.writeEndArray();

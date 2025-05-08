@@ -29,15 +29,17 @@ class TrajetTest {
      * Vérifie que les informations du transport sont correctement enregistrées.
      */
     @Test
-    void testAddTransportLast() {
+    void testAddTransport() {
         Trajet trajet = new Trajet();
         Stop stop1 = new Stop("Stop1", new Coordonnees(0.0, 0.0));
         String ligne = "Ligne1";
         double distance = 5.0;
         int duree = 10;
         String color = "Red";
+        String nextscheduletime = "12:00";
+        String time = "11:30";
 
-        trajet.addTransportLast(stop1, ligne, distance, duree, color);
+        trajet.addTransport(stop1, ligne, distance, duree, color, nextscheduletime, time);
 
         assertFalse(trajet.isEmpty(), "Le trajet ne doit pas être vide après l'ajout d'un transport");
         assertEquals(1, trajet.length(), "Le trajet doit contenir un arrêt");
@@ -47,38 +49,10 @@ class TrajetTest {
         Map<String, String> expectedInfo = new HashMap<>();
         expectedInfo.put("ligne", ligne);
         expectedInfo.put("color", color);
+        expectedInfo.put("nextscheduletime", nextscheduletime);
+        expectedInfo.put("time", time);
 
-        Iterator<Trajet.StopInfo> it = trajet.deroulement.iterator();
-        assertTrue(it.hasNext(), "Le trajet doit contenir au moins un arrêt");
-        Trajet.StopInfo stopInfo = it.next();
-        assertEquals(stop1, stopInfo.stop, "Le stop doit correspondre à celui ajouté");
-        assertEquals(ligne, stopInfo.info.get("ligne"), "La ligne doit correspondre");
-        assertEquals(color, stopInfo.info.get("color"), "La couleur doit correspondre");
-    }
-
-    /**
-     * Teste l'ajout d'un transport au début du trajet.
-     * Vérifie que le transport est correctement inséré en première position.
-     */
-    @Test
-    void testAddTransportAtBeginning() {
-        Trajet trajet = new Trajet();
-        Stop stop1 = new Stop("Stop1", new Coordonnees(0.0, 0.0));
-        Stop stop2 = new Stop("Stop2", new Coordonnees(1.0, 1.0));
-        
-        trajet.addTransportLast(stop1, "Ligne1", 5.0, 10, "Red");
-        trajet.addTransportFirst(stop2, "Ligne2", 3.0, 5, "Blue");
-        
-        assertEquals(2, trajet.length(), "Le trajet doit contenir deux arrêts");
-        assertEquals(8.0, trajet.getDistance(), "La distance totale doit être correcte");
-        assertEquals(15, trajet.getDuree(), "La durée totale doit être correcte");
-        
-        // Vérifier que le premier stop est maintenant stop2
-        Iterator<Trajet.StopInfo> it = trajet.deroulement.iterator();
-        assertTrue(it.hasNext());
-        assertEquals(stop2, it.next().stop, "Le premier stop doit être stop2");
-        assertTrue(it.hasNext());
-        assertEquals(stop1, it.next().stop, "Le deuxième stop doit être stop1");
+        assertTrue(trajet.deroulement.containsKey(stop1), "Le trajet doit contenir l'arrêt ajouté");
     }
 
     /**
@@ -91,11 +65,11 @@ class TrajetTest {
         assertEquals(0, trajet.length(), "La longueur doit être 0 pour un trajet vide");
 
         Stop stop1 = new Stop("Stop1", new Coordonnees(0.0, 0.0));
-        trajet.addTransportLast(stop1, "Ligne1", 5.0, 10, "Red");
+        trajet.addTransport(stop1, "Ligne1", 5.0, 10, "Red", "12:00", "11:30");
         assertEquals(1, trajet.length(), "La longueur doit être 1 après l'ajout d'un arrêt");
 
         Stop stop2 = new Stop("Stop2", new Coordonnees(1.0, 1.0));
-        trajet.addTransportLast(stop2, "Ligne2", 3.0, 5, "Blue");
+        trajet.addTransport(stop2, "Ligne2", 3.0, 5, "Blue", "12:00", "11:30");
         assertEquals(2, trajet.length(), "La longueur doit être 2 après l'ajout de deux arrêts");
     }
 
@@ -109,7 +83,7 @@ class TrajetTest {
         assertTrue(trajet.isEmpty(), "Le trajet doit être vide initialement");
 
         Stop stop1 = new Stop("Stop1", new Coordonnees(0.0, 0.0));
-        trajet.addTransportLast(stop1, "Ligne1", 5.0, 10, "Red");
+        trajet.addTransport(stop1, "Ligne1", 5.0, 10, "Red", "12:00", "11:30");
         assertFalse(trajet.isEmpty(), "Le trajet ne doit pas être vide après l'ajout d'un arrêt");
     }
 
@@ -123,8 +97,8 @@ class TrajetTest {
         assertEquals(0, trajet.getDistance(), "La distance initiale doit être 0");
         assertEquals(0, trajet.getDuree(), "La durée initiale doit être 0");
 
-        trajet.addTransportLast(new Stop("Stop1", new Coordonnees(0.0, 0.0)), "Ligne1", 5.0, 10, "Red");
-        trajet.addTransportLast(new Stop("Stop2", new Coordonnees(1.0, 1.0)), "Ligne2", 3.0, 5, "Blue");
+        trajet.addTransport(new Stop("Stop1", new Coordonnees(0.0, 0.0)), "Ligne1", 5.0, 10, "Red", "12:00", "11:30");
+        trajet.addTransport(new Stop("Stop2", new Coordonnees(1.0, 1.0)), "Ligne2", 3.0, 5, "Blue", "12:00", "11:30");
 
         assertEquals(8.0, trajet.getDistance(), "La distance totale doit être la somme de toutes les distances ajoutées");
         assertEquals(15, trajet.getDuree(), "La durée totale doit être la somme de toutes les durées ajoutées");

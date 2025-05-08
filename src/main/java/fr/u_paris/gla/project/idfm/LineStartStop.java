@@ -40,7 +40,6 @@ public class LineStartStop {
         return type;
     }
     public void addBifurcation(List<Integer> bifurcation) {
-        bifurcation = normaliseBifurcations(bifurcation);
         this.bifurcations.add(bifurcation);
     }
     public List<Integer> normaliseBifurcations(List<Integer> bifurcations) {

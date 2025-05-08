@@ -6,7 +6,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Bus, ChevronRight, Circle } from 'lucide-react';
+import { Bus, ChevronRight, Circle, Footprints } from 'lucide-react';
 
 interface ItineraryAccordionProps {
   arrets: Etape[];
@@ -18,14 +18,23 @@ interface GroupedEtape {
   etapes: Etape[];
 }
 
+function shiftEtapes(etapes: Etape[]): Etape[] {
+  return etapes.map((etape, idx, arr) => {
+    if (idx === arr.length - 1) return { ...etape, ligne: null, color: null }; // dernier arrêt
+    const next = arr[idx + 1];
+    return { ...etape, ligne: next.ligne, color: next.color };
+  });
+}
+
 const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
   // Group consecutive stops by line
   const groupedArrets = useMemo(() => {
+    const shiftedArrets = shiftEtapes(arrets);
     const result: GroupedEtape[] = [];
     let currentGroup: Etape[] = [];
     let currentLigne: string | null = null;
 
-    arrets.forEach((arret, index) => {
+    shiftedArrets.forEach((arret, index) => {
       // Start a new group if this is the first stop or the line changes
       if (index === 0 || arret.ligne !== currentLigne) {
         // Save the previous group if it exists
@@ -62,6 +71,14 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
     return <div className="text-gray-500">Aucun arrêt à afficher</div>;
   }
 
+  // Helper function to render the appropriate icon based on line type
+  const renderLineIcon = (ligne: string | null, size: number = 12) => {
+    if (ligne === "Marche à pied") {
+      return <Footprints size={size} />;
+    }
+    return <Bus size={size} />;
+  };
+
   return (
     <div className="flex flex-col relative">
       {/* Vertical dashed line that runs through the entire itinerary */}
@@ -82,11 +99,11 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                 ></div>
               </div>
               <div className="flex flex-col">
-                <span className="font-medium">{arret.stop.nomArret}</span>
+                <span className="font-medium">{arret?.stop?.nomArret}</span>
                 {arret.ligne && (
                   <span className="text-xs text-gray-500">
                     <div className="flex items-center gap-1">
-                      <Bus size={12} />
+                      {renderLineIcon(arret.ligne, 12)}
                       <span>{arret.ligne}</span>
                     </div>
                   </span>
@@ -115,7 +132,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                   <div className="flex flex-col">
                     <span className="font-medium">{firstStop.stop.nomArret}</span>
                     <div className="flex items-center gap-1 text-xs text-gray-500">
-                      <Bus size={12} />
+                      {renderLineIcon(group.ligne, 12)}
                       <span>{group.ligne}</span>
                     </div>
                   </div>
@@ -160,7 +177,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                         </span>
                         <div className="flex items-center gap-2">
                           <div className="flex items-center gap-1 bg-primary/10 text-primary rounded-full px-3 py-1">
-                            <Bus size={14} />
+                            {renderLineIcon(group.ligne, 14)}
                             <span className="text-sm">{group.ligne}</span>
                           </div>
                           <span className="text-sm text-gray-500">
@@ -185,7 +202,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                               <div className="w-2 h-2 rounded-full bg-primary"></div>
                             )}
                             <span className={index === 0 || index === group.etapes.length - 1 ? "font-medium" : ""}>
-                              {arret.stop.nomArret}
+                              {arret?.stop?.nomArret}
                             </span>
                           </div>
                         ))}

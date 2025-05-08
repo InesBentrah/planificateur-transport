@@ -171,8 +171,7 @@ public final class AppDataManager {
         }
         
         try {
-            //Files.createDirectories(appData);
-            throw new IOException("Simulated error for testing purposes"); // Simulate an error for testing
+            Files.createDirectories(appData);
         } catch (IOException e) {
             // Fallback to user home directory
             appData = Path.of(System.getProperty("user.dir"), appName);

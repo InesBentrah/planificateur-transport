@@ -40,7 +40,7 @@ public class GPSTest {
     public void testDistanceInMinutes() {
         // Test time in minutes for a given distance
         double distance = 1.0; // 1 km
-        int expectedMinutes = 15; // 1 km = 15 minutes
+        double expectedMinutes = GPS.ONE_KM_IN_MINUTE; // 1 km = 30 minutes
         int actualMinutes = GPS.distanceInMinute(distance);
 
         assertEquals(expectedMinutes, actualMinutes);
@@ -81,7 +81,7 @@ public class GPSTest {
     @Test
     public void testDistanceInMinutesZero() {
         int minutes = GPS.distanceInMinute(0.0);
-        assertEquals(0, minutes);
+        assertEquals(1, minutes); // 0 km * 15 = 0 => 1 (minimum)
     }
 
     /**
@@ -90,8 +90,8 @@ public class GPSTest {
      */
     @Test
     public void testDistanceInMinutesRounding() {
-        int minutes = GPS.distanceInMinute(0.5); // 0.5 km * 15 = 7.5 => 8
-        assertEquals(8, minutes);
+        int minutes = GPS.distanceInMinute(0.5); // 0.5 km * 30 = 15 minutes
+        assertEquals(15, minutes);
     }
 
     /**

@@ -1,15 +1,13 @@
 package fr.u_paris.gla.project.graph;
 
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.Map;
+import java.util.*;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 
 @JsonSerialize(using = TrajetSerializer.class)
-public class Trajet {
-    /* Liste ordonnée des stops avec leurs informations associées */
-    protected LinkedList<StopInfo> deroulement;
+public class Trajet{
+    /* Le stop sera un objet stop et la chaine de caractère sera la ligne emprunté dans le stop */
+    protected LinkedHashMap<Stop, Map<String, String>> deroulement;
 
     /* Valeur contenant la distance totale (en km) parcouru lors du trajet */
     protected double distance;
@@ -32,7 +30,7 @@ public class Trajet {
      * Constructeur de l'objet Trajet
      */
     protected Trajet() {
-        this.deroulement = new LinkedList<>();
+        this.deroulement = new LinkedHashMap<>();
         this.distance = 0;
         this.duree = 0;
     }
@@ -40,27 +38,46 @@ public class Trajet {
     /*
      * Ajout d'un Stop et sa ligne à la fin du trajet
      */
-    protected void addTransportLast(Stop s, String ligne, double d, int t, String color) {
+    protected void addTransport(Stop s, String ligne, double d, int t, String color, String nextscheduletime, String time) {
+        LinkedHashMap<Stop, Map<String, String>> nouvelle = new LinkedHashMap<>();
         Map<String, String> info = new HashMap<>();
+
         info.put("ligne", ligne);
         info.put("color", color);
-        
-        this.deroulement.addLast(new StopInfo(s, info));
+        info.put("nextscheduletime",nextscheduletime);
+        info.put("time",time);
+        nouvelle.put(s, info);
+        nouvelle.putAll(this.deroulement);
+
+        this.deroulement = nouvelle;
         this.distance += d;
-        this.duree += t;
+        this.duree   += t;
     }
-    
-    /*
-     * Ajout d'un Stop et sa ligne au début du trajet
-     */
-    protected void addTransportFirst(Stop s, String ligne, double d, int t, String color) {
-        Map<String, String> info = new HashMap<>();
-        info.put("ligne", ligne);
-        info.put("color", color);
-        
-        this.deroulement.addFirst(new StopInfo(s, info));
-        this.distance += d;
-        this.duree += t;
+
+    /**
+     * passage final sur le trajet pour retirer les doublons qui peuvent être présent au début / à la fin
+     **/
+    protected void correctsRoute(){
+        List<Map.Entry<Stop, Map<String, String>>> entries = new ArrayList<>(deroulement.entrySet());
+
+        if (entries.size() >= 2) {
+            Stop stop0 = entries.get(0).getKey();
+            Stop stop1 = entries.get(1).getKey();
+
+            if (stop0 != null && stop1 != null && stop0.getNomArret().equals(stop1.getNomArret())) {
+                deroulement.remove(stop1);
+            }
+        }
+
+        if (entries.size() >= 4) {
+            Stop stoplast = entries.get(entries.size()-1).getKey();
+            Stop stopbeforelast = entries.get(entries.size()-2).getKey();
+
+            if (stoplast != null && stopbeforelast != null && stoplast.getNomArret().equals(stopbeforelast.getNomArret())) {
+                deroulement.remove(stoplast);
+            }
+        }
+
     }
 
     /*

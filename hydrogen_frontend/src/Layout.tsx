@@ -26,7 +26,10 @@ function Layout() {
     lignesUtilisees,
     fetchItineraire,
     resetItineraire
-  } = useTrajet();
+  } = useTrajet(
+    position,
+    destination
+  );
 
   const handlePositionChange = (value: StopRep | null) => {
     setPosition(value);
