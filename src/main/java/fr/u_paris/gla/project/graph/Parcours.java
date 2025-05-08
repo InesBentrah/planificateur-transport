@@ -1,6 +1,8 @@
 package fr.u_paris.gla.project.graph;
 
 import fr.u_paris.gla.project.idfm.IDFMNetworkDataService;
+import fr.u_paris.gla.project.idfm.UpcomingScheduledTimeStop;
+import fr.u_paris.gla.project.io.ScheduleFormat;
 import org.neo4j.graphdb.*;
 
 import fr.u_paris.gla.project.utils.GPS;
@@ -30,6 +32,8 @@ public abstract class Parcours {
     protected Map<Coordonnees, String> timeMap = new HashMap<>();
     /* Map contenant le précedent du chemin calculé */
     protected Map<Coordonnees, Coordonnees> previous = new HashMap<>();
+    /* Map contenant l'heure à un arrêt a */
+    protected Map<Coordonnees, String> cur_time = new HashMap<>();
     /* Lignes empruntés dans le chemin calculé */
     protected Map<Coordonnees, String> lineMap = new HashMap<>();
     /* Couleurs des lignes */
@@ -44,6 +48,8 @@ public abstract class Parcours {
 
     private Coordonnees startStop;
     private  Coordonnees endStop;
+
+    private String startTime;
 
     public Parcours(EmbeddedNeo4j embeddedNeo4j, StopServices stopservices) {
         this.embeddedNeo4j = embeddedNeo4j;
@@ -83,31 +89,38 @@ public abstract class Parcours {
      * @param  end Coordonnées d'arrivée
      * @param distance Algo en mode distance ou temps
      */
-    public void plusCourtChemin(Coordonnees start, Coordonnees end, boolean distance/*, String time*/){
+    public void plusCourtChemin(Coordonnees start, Coordonnees end, boolean distance, String time){
          this.startStop = start;
          this.endStop = end;
+         this.startTime = time;
         if(stopMap.get(start) == null){
             this.startStop =  stopServices.findClosestNode(start.getLatitude(), start.getLongitude());
-           this.start = start;
+            this.start = start;
+            double distancebetweenboth = GPS.distance(start.getLatitude(), start.getLongitude(), startStop.getLatitude(), startStop.getLongitude());
+            int distanceintime = GPS.distanceInMinute(distancebetweenboth);
+            int distanceAtTheStopInMinute = ScheduleFormat.convertToMinutes(startTime) + distanceintime;
+            time = ScheduleFormat.convertToTimeFormat(distanceAtTheStopInMinute); //calcul du temps pour arriver à l'arrêt
         }
         if(stopMap.get(end) == null){
             this.endStop =  stopServices.findClosestNode(end.getLatitude(), end.getLongitude());
             this.end = end;
         }
-        plusCourtCheminAlgo(this.startStop,this.endStop,distance/*,time*/);
+        plusCourtCheminAlgo(this.startStop,this.endStop,distance,time);
     }
 
-    private void plusCourtCheminAlgo(Coordonnees startStop, Coordonnees endStop, boolean distance/*, String time*/) {
+    private void plusCourtCheminAlgo(Coordonnees startStop, Coordonnees endStop, boolean distance, String time) {
         duree.put(startStop, 0);
         distances.put(startStop, 0.0);
         queue = new PriorityQueue<>(getComparator(endStop, distance));
         queue.add(startStop);
 
-        String lastLine = "";
+        String currentTime;
+        int currentTimeInMinute;
 
         try (Transaction tx = this.embeddedNeo4j.getGraphDb().beginTx()) {
             while (!queue.isEmpty()) {
                 Coordonnees current = queue.poll();
+                currentTime = cur_time.getOrDefault(current, time);
 
                 if (current.equals(endStop)) break;
 
@@ -126,6 +139,7 @@ public abstract class Parcours {
 
                 for (Relationship rel : currentNode.getRelationships()) {//recup tt les relations
                     String line = "";
+                    String lineid="";
                     Node neighborNode = rel.getOtherNode(currentNode);
                     Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
 
@@ -133,13 +147,38 @@ public abstract class Parcours {
                     double newDist = distances.get(current) + weight;
 
                     line = (rel.isType(EmbeddedNeo4j.RelTypes.NEXT) ) ? (String) rel.getProperty("line") : walking;
+                    lineid = (rel.isType(EmbeddedNeo4j.RelTypes.NEXT) ) ? (String) rel.getProperty("lineid") : null;
 
-                    int changement = (lastLine.compareTo(line) == 0)?0:temps_de_changement; //si on fait un changement -> 2min pour faire un changement
+                    int changement = (lineMap.get(current) != null && lineMap.get(current).compareTo(line) == 0)?0:temps_de_changement; //si on fait un changement -> 2min pour faire un changement
+                    int timeUntilNext = changement;//line map peut aussi etre null si ca commence par autre chose
+                    currentTimeInMinute = ScheduleFormat.convertToMinutes(currentTime);
 
-                    int newTime = changement + time_between_station + duree.get(current)
+                        //calcul du temps pour le prochain transport si changement
+                    if(changement > 0 && lineid != null){
+                        //recuperation des horaires
+                        List<String> nextSchedule = UpcomingScheduledTimeStop.calculateUpcomingScheduledTimeStop(provider,lineid,(String)currentNode.getProperty("name"),(String)neighborNode.getProperty("name"),currentTime);
+                        List<Integer> nextScheduleInMinute = new ArrayList<>();
+
+                        //recuperation de l'horaire le plus proche atteignable (donc > temps actuel + temps de changement)
+                        for(String schedule : nextSchedule){
+                            nextScheduleInMinute.add(ScheduleFormat.convertToMinutes(schedule));
+                        }
+
+                        Collections.sort(nextScheduleInMinute);
+                        timeUntilNext = getTimeUntilNext(nextScheduleInMinute,currentTimeInMinute);
+                    }
+
+                    int nextChangementTime = currentTimeInMinute + timeUntilNext;
+
+                    int newTime = timeUntilNext + duree.get(current)
                     + (rel.isType(EmbeddedNeo4j.RelTypes.NEXT) ?
-                        parseTime((String) rel.getProperty("time")) // si next
+                        parseTime((String) rel.getProperty("time"))  + time_between_station// si next
                         : GPS.distanceInMinute(weight)); // si walk
+
+                    int newcurrenttime = currentTimeInMinute + timeUntilNext + (rel.isType(EmbeddedNeo4j.RelTypes.NEXT) ?
+                            parseTime((String) rel.getProperty("time")) + time_between_station // si next
+                            : GPS.distanceInMinute(weight)); // si walk
+
 
 
                     boolean better = (distance) ?
@@ -147,15 +186,20 @@ public abstract class Parcours {
                         : newTime < duree.getOrDefault(neighbor, Integer.MAX_VALUE);
                     if(!better) continue;
 
+
                     duree.put(neighbor, newTime);
                     distances.put(neighbor, newDist);
                     previous.put(neighbor, current);
+                    //rajouter l'horaire et la coordonnée
+                    timeMap.put(current,ScheduleFormat.convertToTimeFormat(nextChangementTime));
+                    cur_time.put(neighbor,ScheduleFormat.convertToTimeFormat(newcurrenttime));
+
 
                     if(rel.isType(EmbeddedNeo4j.RelTypes.NEXT)) { //si next
                         String color = (String) rel.getProperty("color");
                         lineMap.put(neighbor, line);
                         lineColorMap.put(neighbor, color);
-                    } else{//si walk -> possible de calculer le temps que ça prendrais avec gps.distanceinminute
+                    } else{
                         lineMap.put(neighbor, line);
                         lineColorMap.put(neighbor, walking_color);
                     }
@@ -167,13 +211,27 @@ public abstract class Parcours {
         }
     }
 
+    private int getTimeUntilNext(List<Integer> scheduleInMinute, int currentTimeInMinute){
+
+        for (Integer time : scheduleInMinute) {
+            if (time > currentTimeInMinute + temps_de_changement) {
+                return time - (currentTimeInMinute + temps_de_changement);
+            }
+        }
+
+       return temps_de_changement;//rien de trouvé (problématique puisque pas normal)
+    }
+
     public Trajet getTrajet() {
         Trajet res = new Trajet();
         Coordonnees tmp = this.endStop;
 
         if(this.end != null){//cas ou coordonnée ne correspond pas à un arrêt
             double distance = GPS.distance(this.end.getLatitude(),this.end.getLongitude(),this.endStop.getLatitude(),this.endStop.getLongitude());
-            res.addTransport(null,walking,distance,GPS.distanceInMinute(distance),walking_color);//il faudrait que ce soit l'adresse ici ou la coordonnée
+            int distanceinminute = GPS.distanceInMinute(distance);
+            int arrivaltime = ScheduleFormat.convertToMinutes(cur_time.get(this.endStop)) + distanceinminute;
+            res.addTransport(null,walking,distance,distanceinminute,walking_color,null,ScheduleFormat.convertToTimeFormat(arrivaltime));//il faudrait que ce soit l'adresse ici ou la coordonnée //pour l'heure c'est celle du dernier + temps de marcher
+            System.out.println("arret : "+ null + " line: "+ walking+ " nextschedule: "+ null+ " cur_time: "+ ScheduleFormat.convertToTimeFormat(arrivaltime));
         }
 
         while (previous.containsKey(tmp)) {
@@ -181,20 +239,35 @@ public abstract class Parcours {
             Coordonnees prevStop = previous.get(tmp);
             String line = lineMap.get(tmp);
             String color = lineColorMap.get(tmp);
+            String time = timeMap.get(tmp);
+
 
             if (stop != null)
-                res.addTransport(stop, line, distances.get(tmp) - distances.get(prevStop), duree.get(tmp) - duree.get(prevStop), color);
+                res.addTransport(stop, line, distances.get(tmp) - distances.get(prevStop), duree.get(tmp) - duree.get(prevStop), color,time,cur_time.get(tmp));
+                System.out.println("arret : "+ stop.getNomArret() + " coordinates: "+ stop.getCoordonnees().getLatitude() + "," + stop.getCoordonnees().getLongitude()+  " line: "+ line+ " nextschedule: "+ time+ " cur_time: "+ cur_time.get(tmp));
             tmp = prevStop;
         }
 
-        Stop start = stopMap.get(this.startStop);
-        if (start != null) {
-            res.addTransport(start, lineMap.get(this.startStop), 0, 0, lineColorMap.get(this.startStop));
-        }
+        Stop startst = stopMap.get(this.startStop);
+        if (startst != null) {
 
-        if(this.start != null){//cas ou coordonnée ne correspond pas à un arrêt
-            double distance = GPS.distance(this.start.getLatitude(),this.start.getLongitude(),this.startStop.getLatitude(),this.startStop.getLongitude());
-            res.addTransport(null,walking,distance,GPS.distanceInMinute(distance),walking_color);//il faudrait que ce soit l'adresse ici ou la coordonnée
+            if(this.start != null){//cas ou coordonnée ne correspond pas à un arrêt
+                double distance = GPS.distance(this.start.getLatitude(),this.start.getLongitude(),this.startStop.getLatitude(),this.startStop.getLongitude());
+                int distanceInMinute = GPS.distanceInMinute(distance);
+                int timeInMinute = ScheduleFormat.convertToMinutes(startTime) +distanceInMinute ;//current + temps de marcher jusqu'à l'arrêt
+                String time = ScheduleFormat.convertToTimeFormat(timeInMinute);
+                res.addTransport(startst, walking, distance,distanceInMinute, walking_color, timeMap.get(this.startStop),time);// current_time + walk
+                res.addTransport(null,null,0,0,null,startTime,startTime);//il faudrait que ce soit l'adresse ici ou la coordonnée
+                System.out.println("arret : "+ startst.getNomArret() + " coordinates: "+ startst.getCoordonnees().getLatitude() + "," + startst.getCoordonnees().getLongitude()+ " line: "+ walking+ " nextscheduletime: "+  timeMap.get(this.startStop) + " cur_time: "+ time);
+                System.out.println("arret : "+ null + " line: "+ null+ " nextscheduletime: "+  startTime + " cur_time: "+ startTime);
+                //premier premier arrêt donc current = current
+            }
+            else {
+                res.addTransport(startst, lineMap.get(this.startStop), 0, 0, lineColorMap.get(this.startStop), timeMap.get(this.startStop),startTime);//current time
+                System.out.println("arret : "+ startst.getNomArret() + " line: "+ lineMap.get(this.startStop)+ " nextscheduletime: "+  timeMap.get(this.startStop) + " cur_time: "+ startTime);
+            }
+
+
         }
 
         clearMaps();
@@ -208,9 +281,12 @@ public abstract class Parcours {
         this.start = null;
         this.startStop = null;
         this.endStop = null;
+        this.startTime = "";
         previous.clear();
         lineMap.clear();
         lineColorMap.clear();
+        timeMap.clear();
+        cur_time.clear();
         if (queue != null) queue.clear();
         for (Coordonnees c : distances.keySet()) {
             distances.put(c, Double.MAX_VALUE);

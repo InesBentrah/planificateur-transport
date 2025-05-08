@@ -3,6 +3,8 @@ package fr.u_paris.gla.project.graph;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 import fr.u_paris.gla.project.utils.GPS;
@@ -31,7 +33,7 @@ public class Parcours_A_Star extends Parcours {
 
             boolean distance = false;
 
-            recherche.plusCourtChemin(c1, c2, distance);
+            recherche.plusCourtChemin(c1, c2, distance, LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
             Trajet res = recherche.getTrajet();
             res.correctsRoute();
 

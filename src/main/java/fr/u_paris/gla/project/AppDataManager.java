@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import fr.u_paris.gla.project.idfm.IDFMNetworkDataService;
 import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
+import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 
 @Component
@@ -33,7 +34,7 @@ public final class AppDataManager {
     
     private final AppProperties appProperties;
 
-    @Getter private final IDFMNetworkDataService idfmNetworkDataService;
+    @Getter private IDFMNetworkDataService idfmNetworkDataService;
 
     @Autowired
     public AppDataManager(AppProperties appProperties) {
@@ -52,7 +53,10 @@ public final class AppDataManager {
         } catch (IOException e) {
             System.err.println("Failed to create database directory: " + e.getMessage());
         }
+    }
 
+    @PostConstruct
+    public void initialize() {
         this.idfmNetworkDataService = extract();
     }
 
@@ -183,20 +187,23 @@ public final class AppDataManager {
 
     /**
      * Supprime tout le contenu du dossier appDataDirectory (y compris sous-dossiers et fichiers)
+     * @param requireConfirmation true si une confirmation est requise avant la suppression, false sinon
      * @return true si la suppression a réussi, false sinon
      */
-    public boolean deleteAppData() {
+    public boolean deleteAppData(boolean requireConfirmation) {
         System.out.println("Deleting all contents of application data directory: " + appDataDirectory.toAbsolutePath());
-        System.out.println("Are you sure? (y/n)");
-        try {
-            int response = System.in.read();
-            if (response != 'y' && response != 'Y') {
-                System.out.println("Deletion cancelled.");
+        if(requireConfirmation){
+            System.out.println("This action is irreversible. Do you want to proceed ? (y/n)");
+            try {
+                int response = System.in.read();
+                if (response != 'y' && response != 'Y') {
+                    System.out.println("Deletion cancelled.");
+                    return false;
+                }
+            } catch (IOException e) {
+                System.err.println("Failed to read input: " + e.getMessage());
                 return false;
             }
-        } catch (IOException e) {
-            System.err.println("Failed to read input: " + e.getMessage());
-            return false;
         }
         if (Files.exists(appDataDirectory)) {
             try {

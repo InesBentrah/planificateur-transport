@@ -29,20 +29,20 @@ public class UpcomingScheduledTimeStop {
         // Get start stops with null check
         Map<String, List<LineStartStop>> startStops = provider.getStartStops();
         if (startStops == null) {
-            System.out.println("No start stops found for line ID: " + lineId);
+           // System.out.println("No start stops found for line ID: " + lineId);
             return Collections.emptyList();
         }
 
         List<LineStartStop> startStopList = startStops.get(lineId);
         if (startStopList == null || startStopList.isEmpty()) {
-            System.out.println("No start stops found for line ID num2 : " + lineId);
+           // System.out.println("No start stops found for line ID num2 : " + lineId);
             return Collections.emptyList();
         }
 
         // Get valid bifurcations with null check
         List<List<Integer>> validBifurcations = getValidBifurcation(provider, lineId, originalStop, nextStop);
         if (validBifurcations.isEmpty()) {
-            System.out.println("No valid bifurcations found for line ID: " + lineId);
+          //  System.out.println("No valid bifurcations found for line ID: " + lineId);
             return Collections.emptyList();
         }
 
@@ -57,7 +57,7 @@ public class UpcomingScheduledTimeStop {
         }
 
         if (startStopList.isEmpty()) {
-            System.out.println("No start stops found for line ID num3 : " + lineId);
+           // System.out.println("No start stops found for line ID num3 : " + lineId);
             return Collections.emptyList();
         }
         List<String> time  = new ArrayList<>();
@@ -88,7 +88,7 @@ public class UpcomingScheduledTimeStop {
         List<Pair<List<Integer> ,Path>> bif = bifurcations.get(lineId);
         List<List<Integer>> validBifurcations = new ArrayList<>();
         if (bif == null || bif.isEmpty()) {
-            System.out.println("No bifurcations found for line ID: " + lineId);
+           // System.out.println("No bifurcations found for line ID: " + lineId);
             return validBifurcations;
         }
 

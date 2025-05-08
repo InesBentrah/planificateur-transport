@@ -9,8 +9,8 @@ import fr.u_paris.gla.project.graph.Coordonnees;
 public final class GPS {
 
     /** Rayon terrestre approximatif en kilomètres */
-    private static final double EARTH_RADIUS      = 6_370.0;
-    private static final double ONE_KM_IN_MINUTE      = 15.0;
+    protected static final double EARTH_RADIUS      = 6_370.0;
+    protected static final double ONE_KM_IN_MINUTE      = 30.0;
 
     /** Constructeur privé pour classe utilitaire */
     private GPS() {
@@ -57,10 +57,11 @@ public final class GPS {
      * @return une durée en minute que prendrait la distance à pied
      */
     public static int distanceInMinute(double distance){
-        return (int) Math.round(distance*ONE_KM_IN_MINUTE);
+        int res = (int) Math.round(distance*ONE_KM_IN_MINUTE);
+        return res == 0 ? 1 : res; //pas possible de prendre moins d'1min
     }
 
     public static void main(String[] args){
-        System.out.println(distanceInMinute(0.050));
+        System.out.println(distanceInMinute(0.00));
     }
 }

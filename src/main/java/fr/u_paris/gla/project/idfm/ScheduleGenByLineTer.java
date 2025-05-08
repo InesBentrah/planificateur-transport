@@ -25,7 +25,7 @@ public class ScheduleGenByLineTer {
 
         // Check if stop schedule info is found
         if (stopScheduleInfos == null) {
-            System.out.println("No schedule found for LineID: " + LineID + " and StopName: " + StopName);
+           // System.out.println("No schedule found for LineID: " + LineID + " and StopName: " + StopName);
             return "";
         }
         StringBuilder csvLine = new StringBuilder();
@@ -58,24 +58,24 @@ public class ScheduleGenByLineTer {
     public List<String> getClosestSchedules(IDFMNetworkDataService provider, String referenceTime, List<List<Integer>> bifurcations,String wantedStopName) {
         // Input validation
         if (provider == null || referenceTime == null || bifurcations == null) {
-            System.out.println("Invalid input: provider, referenceTime, or bifurcations is null");
+          //  System.out.println("Invalid input: provider, referenceTime, or bifurcations is null");
             return Collections.emptyList();
         }
         Map<String, Map<String, List<StopScheduleInfo>>> scheduleMap = provider.getScheduleMap();
         if (scheduleMap == null) {
-            System.out.println("Schedule map is null");
+           // System.out.println("Schedule map is null");
             return Collections.emptyList();
         }
 
         Map<String, List<StopScheduleInfo>> stopScheduleInfoMap = scheduleMap.get(LineID);
         if (stopScheduleInfoMap == null) {
-            System.out.println("No schedules found for LineID: " + LineID);
+           // System.out.println("No schedules found for LineID: " + LineID);
             return Collections.emptyList();
         }
 
         List<StopScheduleInfo> stopScheduleInfos = stopScheduleInfoMap.get(StopName);
         if (stopScheduleInfos == null) {
-            System.out.println("No schedules found for StopName: " + StopName);
+           // System.out.println("No schedules found for StopName: " + StopName);
             return Collections.emptyList();
         }
 
@@ -95,13 +95,13 @@ public class ScheduleGenByLineTer {
                 //calculate the added time and add it
                 Integer addedTimeInSeconds = calculateTimeBetween(provider, StopName, wantedStopName, LineID, bifurcation);
                 if (addedTimeInSeconds == null) {
-                    System.out.println("Skipping entry because addedTimeInSeconds is null for bifurcation: " + bifurcation);
+                  //  System.out.println("Skipping entry because addedTimeInSeconds is null for bifurcation: " + bifurcation);
                     continue;  // Skip this schedule entry safely
                 }
                 int roundedUpMinutes = (int) Math.ceil(addedTimeInSeconds / 60.0);
 
                 if (interval <= 0) {
-                    System.out.println("Skipping entry due to invalid interval: " + interval);
+                  //  System.out.println("Skipping entry due to invalid interval: " + interval);
                     continue;
                 }
 
@@ -123,14 +123,14 @@ public class ScheduleGenByLineTer {
                         currentTimeInMinutes += interval;
                     }
                 } catch (Exception e) {
-                    System.out.println("Error processing schedule info: " + e.getMessage());
+                   // System.out.println("Error processing schedule info: " + e.getMessage());
                     continue;
                 }
             }
         }
 
         if (allSchedules.isEmpty()) {
-            System.out.println("No schedules matched bifurcations or had valid intervals.");
+           // System.out.println("No schedules matched bifurcations or had valid intervals.");
             return Collections.emptyList();
         }
 
@@ -153,7 +153,7 @@ public class ScheduleGenByLineTer {
                 count++;
             }
         }
-        System.out.println("Returning " + closestSchedules.size() + " closest schedules.");
+       // System.out.println("Returning " + closestSchedules.size() + " closest schedules.");
         return closestSchedules;
     }
 
@@ -163,7 +163,7 @@ public class ScheduleGenByLineTer {
         Map<String, Graph<String, CustomWeightedEdge>> lineGraphs = provider.getLineGraphs();
         Graph<String, CustomWeightedEdge> lineGraphBif = lineGraphs.get(lineId);
         if (lineGraphBif == null) {
-            System.out.println("No line graph found for LineID: " + lineId);
+           // System.out.println("No line graph found for LineID: " + lineId);
             return null;
         }
         Graph<String, CustomWeightedEdge> lineGraphAll = provider.getLineGraphs().get(lineId);
