@@ -289,6 +289,8 @@ public final class EmbeddedNeo4j {
                                 if (dist < maxDistance) {
                                     Relationship rel = stop1.createRelationshipTo(stop2, RelTypes.WALK);
                                     rel.setProperty("distance", dist/1000); //reconversion en km
+                                    Relationship rel2 = stop2.createRelationshipTo(stop1, RelTypes.WALK);
+                                    rel2.setProperty("distance", dist/1000); //reconversion en km
                                 }
                             }
                         }

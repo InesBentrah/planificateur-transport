@@ -9,6 +9,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+
 /**
  * Contrôleur pour gérer les requêtes API liées aux itinéraires.
  */
@@ -42,8 +45,8 @@ public class ItineraryController {
         
         // Calcul du plus court chemin
         this.recherche = isDijkstra ? this.dijkstraAlgorithm : this.aStarAlgorithm;
-
-        this.recherche.plusCourtChemin(startCoord, endCoord, trajetTemps);
+        //a vous de rajouter n'importe quel heure
+        this.recherche.plusCourtChemin(startCoord, endCoord, trajetTemps, LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
         Trajet trajet = this.recherche.getTrajet();
         
         return trajet;
