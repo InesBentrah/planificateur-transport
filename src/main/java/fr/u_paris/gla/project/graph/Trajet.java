@@ -27,13 +27,13 @@ public class Trajet{
     /*
      *  Ajout d'un Stop et sa ligne à emprunter dans la liste du trajet
      */
-    protected void addTransport(Stop s, String ligne, double d, int t, String color/*, String time*/) {
+    protected void addTransport(Stop s, String ligne, double d, int t, String color, String time) {
         LinkedHashMap<Stop, Map<String, String>> nouvelle = new LinkedHashMap<>();
         Map<String, String> info = new HashMap<>();
 
         info.put("ligne", ligne);
         info.put("color", color);
-        //info.put("time",time);
+        info.put("time",time);
         nouvelle.put(s, info);
         nouvelle.putAll(this.deroulement);
 
