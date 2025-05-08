@@ -245,7 +245,7 @@ public final class CSVStreamProvider {
 
         switch (linetype){
             case "Subway": maxSpeedKmh = 100; accel = 1.3; decel = 1.8; break;
-            case "Bus": maxSpeedKmh = 50; accel = 0.8; decel = 1.2; break;
+            case "Bus": maxSpeedKmh = 40; accel = 0.7; decel = 1.0; break;
             case "Tram": maxSpeedKmh = 60; accel = 1; decel = 1.3; break;
             case "Rail": maxSpeedKmh = 110; accel = 1.2; decel = 1.5; break;
         }

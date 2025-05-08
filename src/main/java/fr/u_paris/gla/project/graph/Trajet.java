@@ -33,7 +33,7 @@ public class Trajet{
 
         info.put("ligne", ligne);
         info.put("color", color);
-        info.put("time",time);
+        info.put("nextscheduletime",time);
         nouvelle.put(s, info);
         nouvelle.putAll(this.deroulement);
 
