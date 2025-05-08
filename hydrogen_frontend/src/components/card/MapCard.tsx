@@ -7,16 +7,17 @@ import {
   useMap,
   ZoomControl,
   Polyline,
+  useMapEvents
 } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LatLngExpression, Icon, LatLngBoundsExpression } from 'leaflet';
-import icon from 'leaflet/dist/images/marker-icon.png';
-import iconShadow from 'leaflet/dist/images/marker-shadow.png';
-import RoutingMachine from '@/lib/RoutingMachine';
-
-import { MapLocation } from '@/types/MapLocation';
 import { Etape } from '@/types/Etape';
 import { useSidebar } from '@/components/ui/sidebar';
+import { StopRep } from '@/types/StopRep';
+import MapEvents from '../MapEvents';
+import { useIcon } from '@/hooks/useIcon';
+import { iconCircle } from '../../../public/index'
+
 
 const franceBounds: LatLngBoundsExpression = [
   [42.86724335803936, -5.115694769961799],  // Coin sud-ouest (lat, lng)
@@ -33,11 +34,19 @@ interface MapProps {
   zoom: number;
   showRoute?: boolean;
   arrets: Etape[];
+  position: StopRep | null;
+  destination: StopRep | null;
+  handlePositionChange: (value: StopRep | null) => void;
+  handleDestinationChange: (value: StopRep | null) => void;
 }
 
 // This component will update map settings when online status changes
 interface MapSettingsUpdaterProps {
   useOnlineTiles: boolean;
+}
+
+interface CenterMapProps {
+  arrets: Etape[];
 }
 
 const MapResizeHandler: React.FC = () => {
@@ -96,21 +105,19 @@ const MapCard: React.FC<MapProps> = ({
   center,
   zoom,
   showRoute = false,
-  arrets
+  arrets,
+  position,
+  destination,
+  handlePositionChange,
+  handleDestinationChange,
 }) => {
-  const [defaultIcon, setDefaultIcon] = useState<Icon | null>(null);
+  const defaultIcon = useIcon({
+    iconUrl: iconCircle,
+    iconSize: [10, 10],
+    iconAnchor: [5, 5],
+  });
   const [useOnlineTiles, setUseOnlineTiles] = useState<boolean>(false);
-
-  useEffect(() => {
-    const DefaultIcon = new Icon({
-      iconUrl: icon,
-      shadowUrl: iconShadow,
-      iconSize: [25, 41],
-      iconAnchor: [12, 41],
-    });
-
-    setDefaultIcon(DefaultIcon);
-  }, []);
+  const [markers, setMarkers] = useState<LatLngExpression[]>([]);
 
   useEffect(() => {
     // Check if online tiles are available
@@ -144,6 +151,21 @@ const MapCard: React.FC<MapProps> = ({
     };
   }, [useOnlineTiles]);
 
+  const CenterMap: React.FC<CenterMapProps> = ({ arrets }) => {
+    const map = useMap();
+    let center = Math.floor(arrets.length / 2)
+    useEffect(() => {
+      if (!arrets || arrets.length === 0) return;
+      const latlng: LatLngExpression = [
+        arrets[center].stop.coordonnees.latitude,
+        arrets[center].stop.coordonnees.longitude
+      ];
+      map.flyTo(latlng, 12); 
+    }, [arrets, map]);
+  
+    return null;
+  };
+
   return (
     <div className="map-container w-full h-screen">
       <MapContainer
@@ -168,6 +190,8 @@ const MapCard: React.FC<MapProps> = ({
           }
         />
 
+        {arrets.length > 0 &&  <CenterMap arrets={arrets} /> }
+        
         {showRoute && 
           arrets.slice(0, -1).map((_, index) => {
             const stop1 = arrets[index];
@@ -200,6 +224,12 @@ const MapCard: React.FC<MapProps> = ({
             );
           })
         }
+        <MapEvents 
+          markers={markers}
+          setMarkers={setMarkers}
+          handlePositionChange={handlePositionChange}
+          handleDestinationChange={handleDestinationChange}
+        />
       </MapContainer>
     </div>
   );

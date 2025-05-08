@@ -1,17 +1,12 @@
 package fr.u_paris.gla.project.idfm;
 
 import java.io.IOException;
+import java.net.UnknownHostException;
 import java.text.MessageFormat;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.Map.Entry;
-import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Stream;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -19,6 +14,7 @@ import org.json.JSONObject;
 
 import fr.u_paris.gla.project.utils.CSVTools;
 import fr.u_paris.gla.project.utils.GPS;
+import org.neo4j.kernel.impl.api.index.UpdateCountingIndexUpdater;
 
 /**
  * Extracteur de données du réseau de transport IDFM (Île-de-France Mobilités).
@@ -36,15 +32,11 @@ public class IDFMNetworkExtractor {
     /** Logger pour les informations sur le processus d'extraction */
     private static final Logger LOGGER = Logger.getLogger(IDFMNetworkExtractor.class.getName());
 
-    /** URL de l'API IDFM pour les traces des lignes */
-    public static final String TRACE_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/traces-des-lignes-de-transport-en-commun-idfm/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
-    /** URL de l'API IDFM pour les arrêts */
-    public static final String STOPS_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets-lignes/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
-
     /** Index de l'identifiant dans le CSV des traces */
     private static final int IDFM_TRACE_ID_INDEX = 0;
     /** Index du nom court dans le CSV des traces */
     private static final int IDFM_TRACE_SNAME_INDEX = 1;
+    private static final int IDFM_TRACE_ROUTE_TYPE_INDEX = 3;
     /** Index de la forme dans le CSV des traces */
     private static final int IDFM_TRACE_SHAPE_INDEX = 6;
 
@@ -76,46 +68,55 @@ public class IDFMNetworkExtractor {
      * </ol>
      * 
      * @param outputFile Le chemin du fichier de sortie où écrire les données
+     * @param scheduleCSV Le chemin du fichier de sortie pour le générateur de planning
      * @param traceFileUrl L'URL de l'API IDFM pour les traces des lignes
      * @param stopsFileUrl L'URL de l'API IDFM pour les arrêts
      */
-    static void extract(String outputFile, String traceFileUrl, String stopsFileUrl) {
+
+    public static IDFMNetworkDataService extract(String outputFile, String scheduleCSV, String traceFileUrl, String stopsFileUrl) {
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
             CSVTools.readCSVFromURL(traceFileUrl,
                     (String[] line) -> addLine(line, traces));
-        } catch (IOException e) {
+        } catch (UnknownHostException e) {
+            LOGGER.log(Level.SEVERE, "La machine n'est pas connectée à Internet");
+            return null;
+        }
+         catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
+            return null;
         }
 
         List<StopEntry> stops = new ArrayList<>(traces.size() * GUESS_STOPS_BY_LINE);
         try {
             CSVTools.readCSVFromURL(stopsFileUrl,
                     (String[] line) -> addStop(line, traces, stops));
-        } catch (IOException e) {
+        } catch (UnknownHostException e) {
+            LOGGER.log(Level.SEVERE, "La machine n'est pas connectée à Internet");
+            return null;
+        }
+        catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error while reading the stops", e);
+            return null;
         }
 
         cleanTraces(traces);
 
-        CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
-
+        // Initialize the ScheduleDataProvider
+        IDFMNetworkDataService provider = new IDFMNetworkDataService(traces);
         try {
-            CSVTools.writeCSVToFile(outputFile, Stream.iterate(provider.next(),
-                    t -> provider.hasNext(), t -> provider.next()));
+            CSVTools.writeCSVToFile(outputFile, provider.getSegments().stream());
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, e, () -> MessageFormat.format("Could not write in file {0}", outputFile));
+            return null;
         }
-    }
+        try {
+            CSVTools.writeCSVToFile(scheduleCSV, provider.getLinesSchedules().stream());
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "Error writing start stops to CSV Schedule", e);
+        }
 
-    /**
-     * Point d'entrée principal pour l'extraction des données IDFM.
-     * Cette méthode utilise les URLs par défaut pour les fichiers de traces et d'arrêts.
-     * 
-     * @param outputFile Le chemin du fichier de sortie où écrire les données
-     */
-    public static void extract(String outputFile) {
-        extract(outputFile, TRACE_FILE_URL, STOPS_FILE_URL);
+        return provider;
     }
 
     /**
@@ -194,9 +195,11 @@ public class IDFMNetworkExtractor {
      * @param traces La map des traces à mettre à jour
      */
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
-        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
+        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX],line[IDFM_TRACE_ROUTE_TYPE_INDEX],
+                line[IDFM_TRACE_ID_INDEX]);
         List<Path> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
         entry.setColor(line[IDFM_TRACE_COLOR_INDEX]);
+
         /*
         * La boucle suivante corrige le problème de la ligne suivante : entry.getPaths().addAll(buildPaths)
         * Cela est nécessaire car getPaths() renvoie une liste non modifiable.

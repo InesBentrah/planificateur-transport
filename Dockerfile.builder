@@ -12,6 +12,7 @@ RUN npm --prefix ./hydrogen_frontend install
 
 # Copier le pom du projet Spring Boot, puis installer les dépendances Maven
 COPY pom.xml .
+RUN mvn dependency:purge-local-repository
 RUN mvn dependency:go-offline
 
 # Copier les fichiers des projets Spring Boot et React

@@ -34,9 +34,15 @@ public final class ScheduleFormat {
      * @throws IllegalArgumentException si le format de la chaîne est invalide
      */
     public static List<Integer> getTripSequence(String representation) {
-        String cleaned = representation.trim()
-            .replace("[", "")
-            .replace("]", "");
+        String trimed = representation.trim();
+
+        // Vérifier si la chaîne commence par '[' et se termine par ']'
+        if (!trimed.startsWith("[") || !trimed.endsWith("]")) {
+            throw new IllegalArgumentException("La chaîne doit commencer par '[' et se terminer par ']'");
+        }
+
+        // Supprimer les crochets
+        String cleaned = trimed.substring(1, trimed.length() - 1).trim();
             
         // Si la chaîne est vide, retourner une liste vide
         if (cleaned.isEmpty()) {
@@ -60,5 +66,25 @@ public final class ScheduleFormat {
          * (par exemple 25:00 pour 1h du matin le lendemain).
          */
         return DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.LENIENT);
+    }
+
+    public static  int convertToMinutes(String time) {
+        String[] timeParts = time.split(":");
+        int hours = Integer.parseInt(timeParts[0]);
+        int minutes = Integer.parseInt(timeParts[1]);
+        return hours * 60 + minutes;
+    }
+
+    // Helper method to convert time from minutes to "mm:ss" format
+    public static  String convertToTimeFormat(int timeInMinutes) {
+        int hours = timeInMinutes / 60;
+        int minutes = timeInMinutes % 60;
+        return String.format("%02d:%02d", hours, minutes);
+    }
+    public static int convertToSeconds(String time) {
+        String[] timeParts = time.split(":");
+        int minutes = Integer.parseInt(timeParts[0]);
+        int seconds = Integer.parseInt(timeParts[1]);
+        return minutes * 60 + seconds;
     }
 }
