@@ -114,7 +114,7 @@ public class App {
                     .run(args);
 
                     AppDataManager dataManager = app.getBean(AppDataManager.class);
-                    boolean deleted = dataManager.deleteAppData();
+                    boolean deleted = dataManager.deleteAppData(true);
                     
                     if (deleted) {
                         System.out.println("Database directory successfully deleted.");

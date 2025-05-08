@@ -18,14 +18,14 @@ public class Trajet{
     /*
      * Constructeur de l'objet Trajet
      */
-    protected Trajet(){
+    protected Trajet() {
         this.deroulement = new LinkedHashMap<>();
         this.distance = 0;
         this.duree = 0;
     }
 
     /*
-     *  Ajout d'un Stop et sa ligne à emprunter dans la liste du trajet
+     * Ajout d'un Stop et sa ligne à la fin du trajet
      */
     protected void addTransport(Stop s, String ligne, double d, int t, String color, String nextscheduletime, String time) {
         LinkedHashMap<Stop, Map<String, String>> nouvelle = new LinkedHashMap<>();

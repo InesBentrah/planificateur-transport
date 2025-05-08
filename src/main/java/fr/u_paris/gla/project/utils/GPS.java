@@ -9,8 +9,8 @@ import fr.u_paris.gla.project.graph.Coordonnees;
 public final class GPS {
 
     /** Rayon terrestre approximatif en kilomètres */
-    private static final double EARTH_RADIUS      = 6_370.0;
-    private static final double ONE_KM_IN_MINUTE      = 30.0;
+    protected static final double EARTH_RADIUS      = 6_370.0;
+    protected static final double ONE_KM_IN_MINUTE      = 30.0;
 
     /** Constructeur privé pour classe utilitaire */
     private GPS() {
