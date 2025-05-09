@@ -302,8 +302,9 @@ const MapCard: React.FC<MapProps> = ({
                         stop2.stop.coordonnees.longitude,
                       ],
                     ]}
-                    color={'#' + stop2.color}
+                    color={"#"+color}
                     weight={5}
+                    dashArray= {stop2.ligne === "Marche à pied" ? "10, 10": ""}
                   />
                 )}
               </React.Fragment>
