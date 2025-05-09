@@ -269,6 +269,7 @@ const MapCard: React.FC<MapProps> = ({
           !lineDetails &&
           arrets.map((stop1, index) => {
             const stop2 = index + 1 < arrets.length ? arrets[index + 1] : null;
+            const color = stop2?.ligne === "Marche à pied" ? "000000" : stop2?.color;
 
             return (
               <React.Fragment key={`route-segment-${index}`}>
