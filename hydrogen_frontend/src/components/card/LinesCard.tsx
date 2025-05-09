@@ -10,7 +10,9 @@ import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { LineBasicInfo, LinesGroupedByType } from '@/hooks/useLines';
+
 import { getContrastColor } from '@/utils/colorUtils';
+import { getTransportIcon } from '@/utils/getTransportIcon';
 
 interface LineCardProps {
   lines: LinesGroupedByType;
@@ -78,7 +80,10 @@ const LinesCard: React.FC<LineCardProps> = ({
             {Object.entries(filteredLines).map(([type, typeLines]) => (
               <AccordionItem key={type} value={type}>
                 <AccordionTrigger className="font-medium">
-                  {type} ({typeLines ? Object.keys(typeLines).length : 0})
+                  <div className="flex items-center">
+                    {getTransportIcon(type)}
+                    <span>{type} ({typeLines ? Object.keys(typeLines).length : 0})</span>
+                  </div>
                 </AccordionTrigger>
                 <AccordionContent>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
