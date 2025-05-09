@@ -166,6 +166,7 @@ const MapCard: React.FC<MapProps> = ({
     return null;
   };
 
+  console.log("arrets", arrets);
   const polyLineKey = arrets.map((stop) => stop.stop.coordonnees.latitude + stop.stop.coordonnees.longitude).join('-');
 
   return (
@@ -197,6 +198,7 @@ const MapCard: React.FC<MapProps> = ({
         {showRoute && 
           arrets.map((stop1, index) => {
             const stop2 = index + 1 < arrets.length ? arrets[index + 1] : null;
+            const color = stop2?.ligne === "Marche à pied" ? "000000" : stop2?.color;
 
             return (
               <React.Fragment key={`route-segment-${index}`}>
@@ -223,8 +225,9 @@ const MapCard: React.FC<MapProps> = ({
                         [stop1.stop.coordonnees.latitude, stop1.stop.coordonnees.longitude],
                         [stop2.stop.coordonnees.latitude, stop2.stop.coordonnees.longitude]
                       ]}
-                      color={"#"+stop2.color}
+                      color={"#"+color}
                       weight={5}
+                      dashArray= {stop2.ligne === "Marche à pied" ? "10, 10": ""}
                     />
                   )
                 }
