@@ -21,11 +21,13 @@ import {
 
 import SearchCard from '@/components/card/SearchCard';
 import IntineraryCard from './card/ItineraryCard';
-import LineCard from './card/LineCard'; // Assurez-vous que le chemin est correct
+import LinesCard from './card/LinesCard';
 import { ChevronUp } from 'lucide-react';
 import { StopRep } from '@/types/StopRep';
 import { Etape } from '@/types/Etape';
 import { LineColor } from '@/types/LineColor';
+import { LinesGroupedByType, LineDetails } from '@/hooks/useLines';
+import LineCardDetailed from './card/LineCardDetailed';
 
 type Props = Readonly<{
   position: StopRep | null;
@@ -40,8 +42,13 @@ type Props = Readonly<{
   distanceTotale: number;
   dureeEstimee: number;
   lignesUtilisees: LineColor[];
-  // Ajoutez ici les props nécessaires pour LineCard si besoin
-  // Par exemple: lineCardData?: any;
+  lines: LinesGroupedByType;
+  selectedLine: string | null;
+  linesLoading: boolean;
+  linesError: string | null;
+  lineDetails: LineDetails | null;
+  resetSelectedLine: () => void;
+  onLineSelect: (lineId: string, color: string) => void;
 }>;
 
 export function AppSidebar({
@@ -57,6 +64,13 @@ export function AppSidebar({
   distanceTotale,
   dureeEstimee,
   lignesUtilisees,
+  lines,
+  selectedLine,
+  linesLoading,
+  linesError,
+  lineDetails,
+  resetSelectedLine,
+  onLineSelect,
 }: Props) {
   const navigate = useNavigate();
 
@@ -67,7 +81,17 @@ export function AppSidebar({
           <SidebarGroup>
             <SidebarGroupLabel>Informations Lignes</SidebarGroupLabel>
             <SidebarGroupContent>
-              <LineCard />
+              <LinesCard
+                lines={lines}
+                selectedLine={selectedLine}
+                loading={linesLoading}
+                error={linesError}
+                onLineSelect={onLineSelect}
+              />
+              <LineCardDetailed
+                lineDetails={lineDetails}
+                onClose={resetSelectedLine}
+              />
             </SidebarGroupContent>
           </SidebarGroup>
         ) : (
@@ -118,9 +142,6 @@ export function AppSidebar({
                 <DropdownMenuItem onClick={() => navigate('/')}>
                   <span>Accueil</span>
                 </DropdownMenuItem>
-                {/* <DropdownMenuItem onClick={() => navigate('/info')}>
-                  <span>Info</span>
-                </DropdownMenuItem> */}
                 <DropdownMenuItem onClick={() => navigate('/lines')}>
                   <span>Lignes</span>
                 </DropdownMenuItem>
