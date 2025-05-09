@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useMapEvents, Marker, Popup } from "react-leaflet";
-import { LatLngExpression, Icon} from "leaflet";
+import { LatLngExpression } from "leaflet";
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 import { StopRep } from "@/types/StopRep";
@@ -11,13 +11,15 @@ interface MapEventsProps {
     setMarkers: React.Dispatch<React.SetStateAction<LatLngExpression[]>>;
     handlePositionChange: (value: StopRep | null) => void;
     handleDestinationChange: (value: StopRep | null) => void;
+    disableMapClicks?: boolean; // New prop to disable map clicks
 }
 
 const MapEvents: React.FC<MapEventsProps> = ({ 
         markers, 
         setMarkers, 
         handlePositionChange, 
-        handleDestinationChange 
+        handleDestinationChange,
+        disableMapClicks = false // Default to false (clicks enabled)
     }) => {
     const defaultIcon = useIcon({
         iconUrl: icon,
@@ -28,6 +30,8 @@ const MapEvents: React.FC<MapEventsProps> = ({
     
     useMapEvents({
         click(e) {
+            if (disableMapClicks) return;
+            
             if (markers.length < 2) {
                 const newMarker = [e.latlng.lat, e.latlng.lng] as LatLngExpression;
                 setMarkers((prevMarkers) => [...prevMarkers, newMarker]); 

@@ -25,6 +25,7 @@ type AutoCompleteProps = {
   onValueChange?: (value: StopRep | null) => void;
   disabled?: boolean;
   placeholder?: string;
+  inputClassName?: string;
 };
 
 export const AutoComplete = ({
@@ -34,6 +35,7 @@ export const AutoComplete = ({
   value,
   onValueChange,
   disabled,
+  inputClassName,
 }: AutoCompleteProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -158,7 +160,7 @@ export const AutoComplete = ({
             }}
             placeholder={placeholder}
             disabled={disabled}
-            className="text-base"
+            className={cn("text-base", inputClassName)}
           />
         </div>
         <div className="relative mt-1">

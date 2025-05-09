@@ -3,6 +3,7 @@ package fr.u_paris.gla.project.idfm;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import fr.u_paris.gla.project.io.NetworkFormat;
 import lombok.Getter;
 import org.jgrapht.Graph;
 import org.jgrapht.alg.util.Pair;
@@ -45,12 +46,134 @@ public class IDFMNetworkDataService {
         this.linesSchedules = schedule.createStopScheduleLines();
         this.scheduleMap = schedule.getScheduleMap();
     }
+
+
+
+
     /**
-     * Returns a set of undirected links for a given line ID.
+     * Removes cycles from the graph by identifying and removing shortcut edges.
+     * A shortcut edge is one that creates a cycle while connecting nodes that are
+     * already connected through a longer path.
      *
-     * @param lineId The ID of the line
-     * @return A set of undirected links
+     * @param lineId The ID of the line graph to process
+     * @return Set of edges that were removed from the graph
      */
+    public Set<List<String>> removeShortcutEdges(String lineId) {
+        Set<List<String>> removedEdges = new HashSet<>();
+
+        if (lineId == null || !lineGraphs.containsKey(lineId)) {
+            return removedEdges;
+        }
+
+        Graph<String, CustomWeightedEdge> graph = lineGraphs.get(lineId);
+        if (graph == null) {
+            return removedEdges;
+        }
+
+        // Create a copy of the graph that we can modify
+        Set<CustomWeightedEdge> edges = new HashSet<>(graph.edgeSet());
+
+        // For each edge, check if removing it would still allow all nodes to be connected
+        for (CustomWeightedEdge edge : edges) {
+            String source = graph.getEdgeSource(edge);
+            String target = graph.getEdgeTarget(edge);
+
+            // Skip if source or target is null
+            if (source == null || target == null) {
+                continue;
+            }
+
+            // Temporarily remove the edge
+            graph.removeEdge(edge);
+
+            // Check if there is still a path from source to target
+            List<String> path = findPath(graph, source, target);
+
+            if (path != null && path.size() > 2) {
+                // A path exists without this edge and it's longer than a direct connection
+                // (path.size() > 2 means there are intermediate nodes)
+                List<String> removedEdge = source.compareTo(target) < 0
+                        ? Arrays.asList(source, target)
+                        : Arrays.asList(target, source);
+                removedEdges.add(removedEdge);
+            } else {
+                // No alternative path exists, so add the edge back
+                graph.addEdge(source, target);
+                // If we need to restore the edge weight:
+                // double weight = edge.getWeight();
+                // graph.setEdgeWeight(graph.getEdge(source, target), weight);
+            }
+        }
+
+        return removedEdges;
+    }
+
+    /**
+     * Finds a path between two nodes in the graph using BFS.
+     *
+     * @param graph The graph to search
+     * @param start The starting node
+     * @param end The ending node
+     * @return A list of nodes forming a path from start to end, or null if no path exists
+     */
+    private List<String> findPath(Graph<String, CustomWeightedEdge> graph, String start, String end) {
+        if (start.equals(end)) {
+            return Arrays.asList(start);
+        }
+
+        Queue<String> queue = new LinkedList<>();
+        Map<String, String> parentMap = new HashMap<>();
+        Set<String> visited = new HashSet<>();
+
+        queue.add(start);
+        visited.add(start);
+
+        while (!queue.isEmpty()) {
+            String current = queue.poll();
+
+            for (CustomWeightedEdge edge : graph.edgesOf(current)) {
+                String neighbor = graph.getEdgeSource(edge).equals(current)
+                        ? graph.getEdgeTarget(edge)
+                        : graph.getEdgeSource(edge);
+
+                if (!visited.contains(neighbor)) {
+                    visited.add(neighbor);
+                    parentMap.put(neighbor, current);
+                    queue.add(neighbor);
+
+                    if (neighbor.equals(end)) {
+                        // Found the end, reconstruct path
+                        List<String> path = new ArrayList<>();
+                        String node = end;
+
+                        while (node != null) {
+                            path.add(0, node);
+                            node = parentMap.get(node);
+                        }
+
+                        return path;
+                    }
+                }
+            }
+        }
+
+        // No path found
+        return null;
+    }
+
+    /**
+     * Gets the set of undirected links after removing shortcut edges.
+     *
+     * @param lineId The ID of the line graph to process
+     * @return Set of undirected links with shortcut edges removed
+     */
+    public Set<List<String>> getUndirectedLinksWithoutShortcuts(String lineId) {
+        // First remove the shortcut edges
+        removeShortcutEdges(lineId);
+
+        // Then get the remaining edges
+        return getUndirectedLinks(lineId);
+    }
 
     public Set<List<String>> getUndirectedLinks(String lineId) {
         Set<List<String>> allLinks = new HashSet<>();
@@ -80,6 +203,8 @@ public class IDFMNetworkDataService {
 
         return allLinks;
     }
+
+
     /**
      * Returns a JSON object containing details of a specific line.
      *
@@ -122,7 +247,7 @@ public class IDFMNetworkDataService {
         result.put("color", trace.color);
         result.put("type", trace.getType());
         result.put("stops", stopsMap);
-        result.put("graph", new ArrayList<>(getUndirectedLinks(lineId)));
+        result.put("graph", new ArrayList<>(getUndirectedLinksWithoutShortcuts(lineId)));
 
         // Convert Map → ObjectNode directly
         return mapper.valueToTree(result);
@@ -158,4 +283,28 @@ public class IDFMNetworkDataService {
         // Convert to ObjectNode JSON
         return mapper.valueToTree(grouped);
     }
+//    /**
+//     * Returns a set of undirected links for a given line ID.
+//     *
+//     * @param lineId The ID of the line
+//     * @return A set of undirected links
+//     */
+//
+//    public Set<List<String>> getUndirectedpaths(String lineId) {
+//        List<String[]> segments = this.segmentsByLine.get(lineId);
+//        Set<List<String>> finalPaths = new HashSet<>();
+//
+//        for (String[] segment : segments) {
+//            String source = segment[NetworkFormat.START_INDEX];
+//            String target = segment[NetworkFormat.STOP_INDEX];
+//            if (source == null || target == null) {
+//                continue;
+//            }
+//            List<String> link = source.compareTo(target) < 0
+//                    ? Arrays.asList(source, target)
+//                    : Arrays.asList(target, source);
+//            finalPaths.add(link);
+//        }
+//        return finalPaths;
+//    }
 }

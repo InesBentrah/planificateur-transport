@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Clock, Route, Bus } from 'lucide-react';
+import { Clock, Route, Bus, Timer, ClockFading } from 'lucide-react';
 import { Etape } from '@/types/Etape';
 import ItineraryAccordion from '@/components/ItineraryAccordion';
 import { LineColor } from '@/types/LineColor';
@@ -27,7 +27,9 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
     return (
       <Card>
         <CardContent className="flex w-full min-h-10 justify-center items-center animate-pulse">
-          <p className="text-gray-500">Chargement de l&apos;itinéraire...</p>
+          <div className="flex items-center justify-center w-full p-4">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-gray-300"></div>
+          </div>
         </CardContent>
       </Card>
     );
@@ -53,17 +55,32 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
     );
   }
 
+  // Trouver les heures de départ et d'arrivée
+  const departureTime = arrets[0]?.time ?? "N/A";
+  const arrivalTime = arrets[arrets.length - 1]?.time ?? "N/A";
+
   return (
     <Card>
       <CardContent className="flex flex-col w-full gap-4">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <Clock size={18} />
+            <Timer size={18} />
             <span>{dureeEstimee > 0 ? `${dureeEstimee} min` : 'Durée inconnue'}</span>
           </div>
           <div className="flex items-center gap-2">
             <Route size={18} />
             <span>{distanceTotale.toFixed(1)} km</span>
+          </div>
+        </div>
+
+        <div className="flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <Clock size={18} />
+            <span>Départ: {departureTime}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <ClockFading size={18} />
+            <span>Arrivée: {arrivalTime}</span>
           </div>
         </div>
 
@@ -75,7 +92,8 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
             <div className="flex flex-wrap gap-2">
               {lignesUtilisees.map((ligne, index) => (
                 <React.Fragment key={index}>
-                  {ligne.ligne !== "Marche à pied" && (
+                  {(ligne.ligne !== "Marche à pied" && ligne.ligne !== "Départ" && ligne.ligne !== "Arrivée")
+                    && (
                     <div 
                       className="flex items-center gap-1 text-primary rounded-full px-3 py-1"
                       style={{
@@ -93,7 +111,7 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
         )}
 
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">Arrêts</h3>
+          <h3 className="text-sm font-medium">Trajet</h3>
           <ItineraryAccordion arrets={arrets} />
         </div>
       </CardContent>

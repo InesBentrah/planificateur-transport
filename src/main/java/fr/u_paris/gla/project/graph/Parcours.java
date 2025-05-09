@@ -140,6 +140,7 @@ public abstract class Parcours {
                 for (Relationship rel : currentNode.getRelationships()) {//recup tt les relations
                     String line = "";
                     String lineid="";
+                    String type="";
                     Node neighborNode = rel.getOtherNode(currentNode);
                     Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
 
@@ -148,13 +149,14 @@ public abstract class Parcours {
 
                     line = (rel.isType(EmbeddedNeo4j.RelTypes.NEXT) ) ? (String) rel.getProperty("line") : walking;
                     lineid = (rel.isType(EmbeddedNeo4j.RelTypes.NEXT) ) ? (String) rel.getProperty("lineid") : null;
+                    type = (rel.isType(EmbeddedNeo4j.RelTypes.NEXT) ) ? (String) rel.getProperty("linetype") : null;
 
                     int changement = (lineMap.get(current) != null && lineMap.get(current).compareTo(line) == 0)?0:temps_de_changement; //si on fait un changement -> 2min pour faire un changement
                     int timeUntilNext = changement;//line map peut aussi etre null si ca commence par autre chose
                     currentTimeInMinute = ScheduleFormat.convertToMinutes(currentTime);
 
                         //calcul du temps pour le prochain transport si changement
-                    if(changement > 0 && lineid != null){
+                    if(changement > 0 && lineid != null && type != null){
                         //recuperation des horaires
                         List<String> nextSchedule = UpcomingScheduledTimeStop.calculateUpcomingScheduledTimeStop(provider,lineid,(String)currentNode.getProperty("name"),(String)neighborNode.getProperty("name"),currentTime);
                         List<Integer> nextScheduleInMinute = new ArrayList<>();
@@ -165,7 +167,7 @@ public abstract class Parcours {
                         }
 
                         Collections.sort(nextScheduleInMinute);
-                        timeUntilNext = getTimeUntilNext(nextScheduleInMinute,currentTimeInMinute);
+                        timeUntilNext = getTimeUntilNext(nextScheduleInMinute,currentTimeInMinute,type);
                     }
 
                     int nextChangementTime = currentTimeInMinute + timeUntilNext;
@@ -211,7 +213,7 @@ public abstract class Parcours {
         }
     }
 
-    private int getTimeUntilNext(List<Integer> scheduleInMinute, int currentTimeInMinute){
+    private int getTimeUntilNext(List<Integer> scheduleInMinute, int currentTimeInMinute, String type){
 
         for (Integer time : scheduleInMinute) {
             if (time > currentTimeInMinute + temps_de_changement) {
@@ -219,7 +221,15 @@ public abstract class Parcours {
             }
         }
 
-       return temps_de_changement;//rien de trouvé (problématique puisque pas normal)
+        int ret = temps_de_changement;
+        switch (type){
+            case "Subway": ret = 3; break;
+            case "Bus": ret = 10; break;
+            case "Tram": ret = 7; break;
+            case "Rail": ret = 7; break;
+        }
+
+       return ret;
     }
 
     public Trajet getTrajet() {
@@ -230,7 +240,7 @@ public abstract class Parcours {
             double distance = GPS.distance(this.end.getLatitude(),this.end.getLongitude(),this.endStop.getLatitude(),this.endStop.getLongitude());
             int distanceinminute = GPS.distanceInMinute(distance);
             int arrivaltime = ScheduleFormat.convertToMinutes(cur_time.get(this.endStop)) + distanceinminute;
-            res.addTransport(null,walking,distance,distanceinminute,walking_color,null,ScheduleFormat.convertToTimeFormat(arrivaltime));//il faudrait que ce soit l'adresse ici ou la coordonnée //pour l'heure c'est celle du dernier + temps de marcher
+            res.addTransport(new Stop("arrivee",null),walking,distance,distanceinminute,walking_color,null,ScheduleFormat.convertToTimeFormat(arrivaltime));//il faudrait que ce soit l'adresse ici ou la coordonnée //pour l'heure c'est celle du dernier + temps de marcher
             System.out.println("arret : "+ null + " line: "+ walking+ " nextschedule: "+ null+ " cur_time: "+ ScheduleFormat.convertToTimeFormat(arrivaltime));
         }
 
@@ -257,7 +267,7 @@ public abstract class Parcours {
                 int timeInMinute = ScheduleFormat.convertToMinutes(startTime) +distanceInMinute ;//current + temps de marcher jusqu'à l'arrêt
                 String time = ScheduleFormat.convertToTimeFormat(timeInMinute);
                 res.addTransport(startst, walking, distance,distanceInMinute, walking_color, timeMap.get(this.startStop),time);// current_time + walk
-                res.addTransport(null,null,0,0,null,startTime,startTime);//il faudrait que ce soit l'adresse ici ou la coordonnée
+                res.addTransport(new Stop("depart",null),null,0,0,null,startTime,startTime);//il faudrait que ce soit l'adresse ici ou la coordonnée
                 System.out.println("arret : "+ startst.getNomArret() + " coordinates: "+ startst.getCoordonnees().getLatitude() + "," + startst.getCoordonnees().getLongitude()+ " line: "+ walking+ " nextscheduletime: "+  timeMap.get(this.startStop) + " cur_time: "+ time);
                 System.out.println("arret : "+ null + " line: "+ null+ " nextscheduletime: "+  startTime + " cur_time: "+ startTime);
                 //premier premier arrêt donc current = current

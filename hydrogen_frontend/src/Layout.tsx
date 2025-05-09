@@ -7,29 +7,38 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { AnimatePresence } from 'framer-motion';
 import Home from './pages/Home';
 import Info from './pages/Info';
+
 import { StopRep } from '@/types/StopRep';
 
 import useTrajet from './hooks/useTrajet';
+import useLines from './hooks/useLines';
 
 function Layout() {
   const location = useLocation();
 
   const [position, setPosition] = useState<StopRep | null>(null);
   const [destination, setDestination] = useState<StopRep | null>(null);
-  
+
   const {
-    loading,
-    error,
+    loading: trajetLoading,
+    error: trajetError,
     arrets,
     distanceTotale,
     dureeEstimee,
     lignesUtilisees,
     fetchItineraire,
-    resetItineraire
-  } = useTrajet(
-    position,
-    destination
-  );
+    resetItineraire,
+  } = useTrajet(position, destination);
+
+  const {
+    lines,
+    selectedLine,
+    lineDetails,
+    loading: linesLoading,
+    error: linesError,
+    fetchLineDetails,
+    resetSelectedLine,
+  } = useLines();
 
   const handlePositionChange = (value: StopRep | null) => {
     setPosition(value);
@@ -45,10 +54,17 @@ function Layout() {
     }
   };
 
-  const handleSearchItinerary = () => {
+  const handleSearchItinerary = (
+    departureTime?: string,
+  ) => {
     if (position && destination) {
-      fetchItineraire(position, destination);
+      fetchItineraire(position, destination, departureTime);
     }
+  };
+
+  const handleLineSelect = (lineId: string) => {
+    resetSelectedLine();
+    fetchLineDetails(lineId);
   };
 
   // Déterminer le nom de la route actuelle pour l'affichage
@@ -58,6 +74,8 @@ function Layout() {
         return 'Accueil';
       case '/info':
         return 'Info';
+      case '/lines':
+        return 'Lignes';
       default:
         return 'Accueil';
     }
@@ -72,27 +90,51 @@ function Layout() {
         handleDestinationChange={handleDestinationChange}
         currentRoute={getCurrentRouteName()}
         onSearchItinerary={handleSearchItinerary}
-        loading={loading}
-        error={error}
+        loading={trajetLoading}
+        error={trajetError}
         arrets={arrets}
         distanceTotale={distanceTotale}
         dureeEstimee={dureeEstimee}
         lignesUtilisees={lignesUtilisees}
+        lines={lines}
+        selectedLine={selectedLine}
+        linesLoading={linesLoading}
+        linesError={linesError}
+        lineDetails={lineDetails}
+        resetSelectedLine={resetSelectedLine}
+        resetItineraire={resetItineraire}
+        onLineSelect={handleLineSelect}
       />
       <main className="flex flex-col w-full relative">
-        <SidebarTrigger size="lg" className="absolute top-4 left-4 z-50" variant="outline" />
+        <SidebarTrigger
+          size="lg"
+          className="absolute top-4 left-4 z-50"
+          variant="outline"
+        />
         <AnimatePresence mode="wait" initial={false}>
           <Routes location={location} key={location.pathname}>
-            <Route 
-              path="/" 
+            <Route
+              path="/"
               element={
-                <Home 
-                  arrets={arrets}  
-                  position={position}
-                  destination={destination}
+                <Home
+                  arrets={arrets}
                   setPosition={handlePositionChange}
                   setDestination={handleDestinationChange}
-                />} 
+                  disableMapClicks={false}
+                />
+              }
+            />
+            <Route
+              path="/lines"
+              element={
+                <Home
+                  arrets={arrets}
+                  setPosition={handlePositionChange}
+                  setDestination={handleDestinationChange}
+                  lineDetails={lineDetails}
+                  disableMapClicks={true}
+                />
+              }
             />
             <Route path="/info" element={<Info />} />
           </Routes>

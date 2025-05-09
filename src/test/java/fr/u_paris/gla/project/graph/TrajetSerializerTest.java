@@ -43,7 +43,9 @@ class TrajetSerializerTest {
                                 }
                             },
                             "ligne": "L1",
-                            "color": "Red"
+                            "color": "Red",
+                            "nextscheduletime": "12:00",
+                            "time": "11:30"
                         },
                         {
                             "stop": {
@@ -54,7 +56,9 @@ class TrajetSerializerTest {
                                 }
                             },
                             "ligne": "L2",
-                            "color": "Blue"
+                            "color": "Blue",
+                            "nextscheduletime": "12:00",
+                            "time": "11:30"
                         }
                     ],
                     "distance": 100.0,
