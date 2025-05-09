@@ -3,6 +3,7 @@ package fr.u_paris.gla.project.idfm;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import fr.u_paris.gla.project.io.NetworkFormat;
 import lombok.Getter;
 import org.jgrapht.Graph;
 import org.jgrapht.alg.util.Pair;
@@ -45,6 +46,9 @@ public class IDFMNetworkDataService {
         this.linesSchedules = schedule.createStopScheduleLines();
         this.scheduleMap = schedule.getScheduleMap();
     }
+
+
+
     /**
      * Returns a set of undirected links for a given line ID.
      *
@@ -52,34 +56,25 @@ public class IDFMNetworkDataService {
      * @return A set of undirected links
      */
 
-    public Set<List<String>> getUndirectedLinks(String lineId) {
-        Set<List<String>> allLinks = new HashSet<>();
+    public Set<List<String>> getUndirectedpaths(String lineId) {
+        List<String[]> segments = this.segmentsByLine.get(lineId);
+        Set<List<String>> finalPaths = new HashSet<>();
 
-        if (lineId == null || !lineGraphs.containsKey(lineId)) {
-            return allLinks;
-        }
-
-        Graph<String, CustomWeightedEdge> graph = lineGraphs.get(lineId);
-        if (graph == null) {
-            return allLinks;
-        }
-
-        for (CustomWeightedEdge edge : graph.edgeSet()) {
-            String source = graph.getEdgeSource(edge);
-            String target = graph.getEdgeTarget(edge);
+        for (String[] segment : segments) {
+            String source = segment[NetworkFormat.START_INDEX];
+            String target = segment[NetworkFormat.STOP_INDEX];
             if (source == null || target == null) {
                 continue;
             }
-
             List<String> link = source.compareTo(target) < 0
                     ? Arrays.asList(source, target)
                     : Arrays.asList(target, source);
-
-            allLinks.add(link);
-        }
-
-        return allLinks;
+            finalPaths.add(link);
+            }
+        return finalPaths;
     }
+
+
     /**
      * Returns a JSON object containing details of a specific line.
      *
@@ -122,7 +117,7 @@ public class IDFMNetworkDataService {
         result.put("color", trace.color);
         result.put("type", trace.getType());
         result.put("stops", stopsMap);
-        result.put("graph", new ArrayList<>(getUndirectedLinks(lineId)));
+        result.put("graph", new ArrayList<>(getUndirectedpaths(lineId)));
 
         // Convert Map → ObjectNode directly
         return mapper.valueToTree(result);
