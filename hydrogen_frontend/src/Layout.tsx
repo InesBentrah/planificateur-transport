@@ -9,7 +9,6 @@ import Home from './pages/Home';
 import Info from './pages/Info';
 
 import { StopRep } from '@/types/StopRep';
-import { Etape } from '@/types/Etape';
 
 import useTrajet from './hooks/useTrajet';
 import useLines from './hooks/useLines';
@@ -80,65 +79,6 @@ function Layout() {
     }
   };
 
-  // Convertir les données de lineDetails en format compatible avec MapCard
-  const getLineStopsForMap = () => {
-    if (!lineDetails) return [];
-
-    // Créer un tableau d'étapes à partir des arrêts de la ligne
-    const lineStops: Etape[] = Object.values(lineDetails.stops).map(
-      (stop, index) => ({
-        stop: {
-          nomArret: stop.name,
-          coordonnees: {
-            latitude: parseFloat(stop.lat),
-            longitude: parseFloat(stop.long),
-          },
-        },
-        ligne: lineDetails.name,
-        color: lineDetails.color,
-        index,
-      }),
-    );
-
-    // Réorganiser les arrêts selon le graphe pour respecter l'ordre de la ligne
-    const orderedStops: Etape[] = [];
-    if (lineDetails.graph && lineDetails.graph.length > 0) {
-      // Créer un graphe à partir des connexions
-      const connections = new Map();
-      lineDetails.graph.forEach(([from, to]) => {
-        if (!connections.has(from)) {
-          connections.set(from, []);
-        }
-        connections.get(from).push(to);
-      });
-
-      // Trouver un point de départ (un arrêt qui n'est pas une destination)
-      const allDestinations = new Set(lineDetails.graph.map(([, to]) => to));
-      const startingPoints = Object.keys(lineDetails.stops).filter(
-        (stopName) =>
-          !allDestinations.has(stopName) && connections.has(stopName),
-      );
-
-      if (startingPoints.length > 0) {
-        // Parcourir le graphe à partir du premier point de départ
-        const visited = new Set();
-        const traverseGraph = (stopName: string) => {
-          if (visited.has(stopName)) return;
-          visited.add(stopName);
-
-          const stop = lineStops.find((s) => s.stop.nomArret === stopName);
-          if (stop) orderedStops.push(stop);
-
-          const nextStops = connections.get(stopName) || [];
-          nextStops.forEach(traverseGraph);
-        };
-
-        traverseGraph(startingPoints[0]);
-      }
-    }
-    return orderedStops.length > 0 ? orderedStops : lineStops;
-  };
-
   return (
     <SidebarProvider>
       <AppSidebar
@@ -186,11 +126,7 @@ function Layout() {
               path="/lines"
               element={
                 <Home
-                  arrets={
-                    location.pathname === '/lines' && lineDetails
-                      ? getLineStopsForMap()
-                      : arrets
-                  }
+                  arrets={arrets}
                   position={position}
                   destination={destination}
                   setPosition={handlePositionChange}

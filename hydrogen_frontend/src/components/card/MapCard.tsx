@@ -180,7 +180,7 @@ const MapCard: React.FC<MapProps> = ({
 
   // Générer les connexions du graphe pour la ligne sélectionnée
   const getLineConnections = () => {
-    if (!lineDetails || !lineDetails.graph) return [];
+    if (!lineDetails?.graph) return [];
 
     const connections = [];
     const stopsMap = new Map(
@@ -203,6 +203,8 @@ const MapCard: React.FC<MapProps> = ({
       }
     }
 
+    console.log('🚀 ~ getLineConnections ~ connections:', connections);
+    console.log('🚀 ~ getLineConnections ~ lineDetails?.graph:', lineDetails?.graph);
     return connections;
   };
 

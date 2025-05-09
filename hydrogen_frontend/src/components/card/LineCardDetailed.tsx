@@ -40,9 +40,92 @@ const LineCardDetailed: React.FC<LineCardDetailedProps> = ({
     .filter(([name]) => stopConnections.get(name) === 1)
     .map(([name]) => name);
 
+  // Construire le graphe pour trouver les différentes branches
+  const buildGraph = () => {
+    const graph = new Map<string, string[]>();
+
+    lineDetails.graph.forEach(([from, to]) => {
+      if (!graph.has(from)) {
+        graph.set(from, []);
+      }
+      graph.get(from)!.push(to);
+
+      // Ajouter aussi la connexion inverse pour faciliter la navigation
+      if (!graph.has(to)) {
+        graph.set(to, []);
+      }
+      graph.get(to)!.push(from);
+    });
+
+    return graph;
+  };
+
+  // Trouver les différentes branches de la ligne
+  const findBranches = () => {
+    const graph = buildGraph();
+    const branches: string[][] = [];
+    const visited = new Set<string>();
+
+    // Pour chaque arrêt terminal, trouver un chemin jusqu'à un autre arrêt terminal
+    for (let i = 0; i < terminalStops.length; i++) {
+      const start = terminalStops[i];
+
+      // Si cet arrêt terminal a déjà été visité dans une branche, passer au suivant
+      if (visited.has(start)) continue;
+
+      for (let j = i + 1; j < terminalStops.length; j++) {
+        const end = terminalStops[j];
+
+        // Trouver un chemin entre ces deux arrêts terminaux
+        const path = findPath(graph, start, end, new Set());
+
+        if (path.length > 0) {
+          branches.push(path);
+          // Marquer tous les arrêts de cette branche comme visités
+          path.forEach((stop) => visited.add(stop));
+          break;
+        }
+      }
+    }
+
+    return branches;
+  };
+
+  // Trouver un chemin entre deux arrêts
+  const findPath = (
+    graph: Map<string, string[]>,
+    current: string,
+    target: string,
+    visited: Set<string>,
+  ): string[] => {
+    if (current === target) {
+      return [current];
+    }
+
+    visited.add(current);
+
+    const neighbors = graph.get(current) || [];
+
+    for (const neighbor of neighbors) {
+      if (!visited.has(neighbor)) {
+        const path = findPath(graph, neighbor, target, visited);
+        if (path.length > 0) {
+          return [current, ...path];
+        }
+      }
+    }
+
+    return [];
+  };
+
+  const branches = findBranches();
+
+  // Si nous n'avons pas pu trouver de branches, utiliser tous les arrêts
+  const allStops = Object.keys(lineDetails.stops);
+
   return (
     <Card className="mt-4">
-      <CardHeader className="pb-2">
+      <CardHeader>
         <div className="flex justify-between items-center">
           <Badge
             className="text-lg px-3 py-1"
@@ -67,36 +150,57 @@ const LineCardDetailed: React.FC<LineCardDetailedProps> = ({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {terminalStops.length >= 2 && (
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <div className="flex items-center">
-              <MapPin className="h-4 w-4 mr-1" />
-              {terminalStops[0]}
-            </div>
-            <ArrowRight className="h-4 w-4 mx-2" />
-            <div className="flex items-center">
-              <MapPin className="h-4 w-4 mr-1" />
-              {terminalStops[terminalStops.length - 1]}
-            </div>
+        {branches.length > 0 && (
+          <div className="space-y-3 mb-3">
+            {branches.map((branch, index) => (
+              <div key={index} className="border rounded-md p-2">
+                <div className="flex items-center justify-between text-sm mb-2">
+                  <div className="flex items-center">
+                    <MapPin className="h-4 w-4 mr-1" />
+                    {branch[0]}
+                  </div>
+                  <ArrowRight className="h-4 w-4 mx-2" />
+                  <div className="flex items-center">
+                    <MapPin className="h-4 w-4 mr-1" />
+                    {branch[branch.length - 1]}
+                  </div>
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {branch.length} arrêts
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
         <h3 className="font-medium mb-2">Arrêts desservis</h3>
         <ScrollArea className="h-[200px] rounded-md border p-2">
           <div className="space-y-2">
-            {Object.entries(lineDetails.stops).map(([name], index) => (
+            {allStops.map((name) => (
               <div
                 key={name}
                 className="flex justify-between items-center p-2 rounded-md hover:bg-muted"
               >
                 <div className="flex items-center">
-                  <span className="w-6 h-6 flex items-center justify-center rounded-full bg-muted-foreground text-xs text-white mr-2">
-                    {index + 1}
-                  </span>
                   <span>{name}</span>
                 </div>
-                <Badge variant="outline" className="text-xs">
-                  {stopConnections.get(name) || 0} connexion(s)
+                <Badge
+                  variant={
+                    stopConnections.get(name) === 1 ? 'default' : 'outline'
+                  }
+                  className="text-xs"
+                  style={
+                    stopConnections.get(name) === 1
+                      ? {
+                          backgroundColor: `#${lineDetails.color}`,
+                          color: getContrastColor(lineDetails.color),
+                        }
+                      : {}
+                  }
+                >
+                  {stopConnections.get(name) === 1
+                    ? 'Terminal'
+                    : `${stopConnections.get(name) || 0} connexion(s)`}
                 </Badge>
               </div>
             ))}
