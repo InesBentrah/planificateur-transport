@@ -104,20 +104,37 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
     );
   };
 
+  // Helper function to render a line segment between stops
+  const renderLineSegment = (color: string | null, isWalking: boolean = false) => {
+    const lineStyle = {
+      backgroundColor: isWalking ? 'transparent' : (color ? `#${color}` : '#9CA3AF'),
+      borderLeft: isWalking ? '2px dashed #9CA3AF' : 'none',
+    };
+
+    return (
+      <div 
+        className="absolute left-[5px] top-6 bottom-[0px] w-0.5"
+        style={lineStyle}
+      ></div>
+    );
+  };
+
   return (
     <div className="flex flex-col relative">
-      {/* Vertical dashed line that runs through the entire itinerary */}
-      <div className="absolute left-[6px] top-3 bottom-3 w-0.5 bg-gray-300"></div>
-      
       {groupedArrets.map((group, groupIndex) => {
         const isLast = groupIndex === groupedArrets.length - 1;
+        const isWalking = group.ligne === "Marche à pied";
+        const lineColor = group.etapes[0]?.color;
         
         if (group.type === 'single') {
           // Single stop
           const arret = group.etapes[0];
           return (
-            <div key={`single-${groupIndex}`} className={`flex ${isLast ? 'items-end' : 'items-start' } gap-2 py-2 relative z-10 `}>
-              <div className="flex flex-col items-center">
+            <div key={`single-${groupIndex}`} className="flex gap-2 py-2 relative">
+              {/* Line segment to next stop (if not the last stop) */}
+              {!isLast && renderLineSegment(lineColor, isWalking)}
+              
+              <div className="flex flex-col items-center z-10">
                 <div 
                   className="w-3 h-3 rounded-full"
                   style={{backgroundColor: arret.color ? `#${arret.color}` : '#000'}}
@@ -148,11 +165,14 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
             return (
               <React.Fragment key={`group-${groupIndex}`}>
                 {/* First stop */}
-                <div className="flex items-start gap-2 py-2 relative z-10">
-                  <div className="flex flex-col items-center">
+                <div className="flex gap-2 py-2 relative">
+                  {/* Line segment connecting to next stop */}
+                  {renderLineSegment(firstStop.color, isWalking)}
+                  
+                  <div className="flex flex-col items-center z-10">
                     <div 
-                    className="w-3 h-3 rounded-full"
-                    style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'}}
+                      className="w-3 h-3 rounded-full"
+                      style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'}}
                     ></div>
                   </div>
                   <div className="flex flex-col">
@@ -166,8 +186,11 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                 </div>
                 
                 {/* Last stop */}
-                <div className="flex items-start gap-2 py-2 relative z-10">
-                  <div className="flex flex-col items-center">
+                <div className="flex gap-2 py-2 relative">
+                  {/* Line segment to next group (if not the last group) */}
+                  {!isLast && renderLineSegment(lastStop.color, groupedArrets[groupIndex + 1]?.ligne === "Marche à pied")}
+                  
+                  <div className="flex flex-col items-center z-10">
                     <div 
                       className="w-3 h-3 rounded-full"
                       style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : '#0FF'}}
@@ -175,6 +198,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                   </div>
                   <div className="flex flex-col">
                     <span className="font-medium">{lastStop.stop.nomArret}</span>
+                    {renderTimeInfo(lastStop)}
                   </div>
                 </div>
               </React.Fragment>
@@ -182,80 +206,111 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
           }
           
           return (
-            <Accordion
-              key={`group-${groupIndex}`}
-              type="single"
-              collapsible
-              className="w-full"
-            >
-              <AccordionItem value={`item-${groupIndex}`} className="border-0">
-                <div className="flex items-start gap-2 relative z-10">
-                  <div className="flex flex-col items-center">
-                    <div 
-                    className="w-3 h-3 rounded-full"
-                    style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'}}
-                  ></div>
-                  </div>
-                  <div className="flex-1">
-                    <AccordionTrigger className="py-2 hover:no-underline">
-                      <div className="flex flex-col items-start text-left">
-                        <span className="font-medium">
-                          {firstStop.stop.nomArret}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-1 bg-primary/10 text-primary rounded-full px-3 py-1">
-                            {renderLineIcon(group.ligne, 14)}
-                            <span className="text-sm">{group.ligne}</span>
-                          </div>
-                          <span className="text-sm text-gray-500">
-                            {stopsCount} arrêts
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1 mt-1">
-                          <span className="font-medium">{firstStop.stop.nomArret}</span>
-                          <ChevronRight size={14} className="text-gray-400" />
-                          <span className="font-medium">{lastStop.stop.nomArret}</span>
-                        </div>
-                        {firstStop.time && (
-                          <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
-                            <Clock size={12} />
-                            <span>Départ: {firstStop.time}</span>
-                            {lastStop.time && (
-                              <>
-                                <span className="mx-1">→</span>
-                                <span>Arrivée: {lastStop.time}</span>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </AccordionTrigger>
+            <React.Fragment key={`group-${groupIndex}`}>
+              <Accordion
+                type="single"
+                collapsible
+                className="w-full"
+              >
+                <AccordionItem value={`item-${groupIndex}`} className="border-0">
+                  <div className="flex gap-2 relative">
+                    {/* Line segment connecting to accordion content */}
+                    {renderLineSegment(firstStop.color, isWalking)}
                     
-                    <AccordionContent>
-                      <div className="ml-2 border-l-2 border-dashed border-gray-300 pl-4 py-2">
-                        {group.etapes.map((arret, index) => (
-                          <div key={index} className="flex flex-col py-1">
-                            <div className="flex items-center gap-2">
-                              {index > 0 && index < group.etapes.length - 1 ? (
-                                <Circle size={8} className="text-gray-400" />
-                              ) : (
-                                <div className="w-2 h-2 rounded-full bg-primary"></div>
-                              )}
-                              <span className={index === 0 || index === group.etapes.length - 1 ? "font-medium" : ""}>
-                                {arret?.stop?.nomArret}
-                              </span>
+                    <div className="flex flex-col items-center z-10">
+                      <div 
+                        className="w-3 h-3 rounded-full"
+                        style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'}}
+                      ></div>
+                    </div>
+                    <div className="flex-1">
+                      <AccordionTrigger className="py-2 hover:no-underline">
+                        <div className="flex flex-col items-start text-left">
+                          <span className="font-medium">
+                            {firstStop.stop.nomArret}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <div 
+                              className="flex items-center gap-1 rounded-full px-3 py-1"
+                              style={{
+                                backgroundColor: firstStop.color ? `#${firstStop.color}20` : 'rgba(0, 0, 0, 0.1)',
+                                color: firstStop.color ? `#${firstStop.color}` : 'inherit'
+                              }}
+                            >
+                              {renderLineIcon(group.ligne, 14)}
+                              <span className="text-sm">{group.ligne}</span>
                             </div>
+                            <span className="text-sm text-gray-500">
+                              {stopsCount} arrêts
+                            </span>
                           </div>
-                        ))}
-                      </div>
-                    </AccordionContent>
+                          <div className="flex items-center gap-1 mt-1">
+                            <span className="font-medium">{firstStop.stop.nomArret}</span>
+                            <ChevronRight size={14} className="text-gray-400" />
+                            <span className="font-medium">{lastStop.stop.nomArret}</span>
+                          </div>
+                          {firstStop.time && (
+                            <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+                              <Clock size={12} />
+                              <span>Départ: {firstStop.time}</span>
+                              {lastStop.time && (
+                                <>
+                                  <span className="mx-1">→</span>
+                                  <span>Arrivée: {lastStop.time}</span>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </AccordionTrigger>
+                      
+                      <AccordionContent>
+                        <div 
+                          className="ml-2 border-l-2 pl-4 py-2"
+                          style={{
+                            borderColor: firstStop.color ? `#${firstStop.color}` : '#9CA3AF',
+                            borderStyle: 'dashed'
+                          }}
+                        >
+                          {group.etapes.map((arret, index) => (
+                            <div key={index} className="flex flex-col py-1">
+                              <div className="flex items-center gap-2">
+                                {index > 0 && index < group.etapes.length - 1 ? (
+                                  <Circle 
+                                    size={8} 
+                                    style={{
+                                      color: firstStop.color ? `#${firstStop.color}` : '#9CA3AF'
+                                    }}
+                                  />
+                                ) : (
+                                  <div 
+                                    className="w-2 h-2 rounded-full"
+                                    style={{
+                                      backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'
+                                    }}
+                                  ></div>
+                                )}
+                                <span className={index === 0 || index === group.etapes.length - 1 ? "font-medium" : ""}>
+                                  {arret?.stop?.nomArret}
+                                </span>
+                              </div>
+                              {/* {index === 0 && renderTimeInfo(arret)} */}
+                              {/* {index === group.etapes.length - 1 && renderTimeInfo(arret)} */}
+                            </div>
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </div>
                   </div>
-                </div>
-              </AccordionItem>
+                </AccordionItem>
+              </Accordion>
               
               {/* Last stop of the group */}
-              <div className="flex items-end gap-2 relative z-10">
-                <div className="flex flex-col items-center">
+              <div className="flex gap-2 py-2 relative">
+                {/* Line segment to next group (if not the last group) */}
+                {!isLast && renderLineSegment(lastStop.color, groupedArrets[groupIndex + 1]?.ligne === "Marche à pied")}
+                
+                <div className="flex flex-col items-center z-10">
                   <div 
                     className="w-3 h-3 rounded-full"
                     style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : '#000'}}
@@ -268,7 +323,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                   </div>
                 </div>
               </div>
-            </Accordion>
+            </React.Fragment>
           );
         }
       })}

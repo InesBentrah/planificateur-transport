@@ -56,7 +56,7 @@ const LinesCard: React.FC<LineCardProps> = ({
 
   return (
     <Card>
-      <CardContent className="flex flex-col w-full gap-2">
+      <CardContent className="flex flex-col w-full gap-2 justify-center">
         <div className="relative">
           <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
@@ -68,9 +68,9 @@ const LinesCard: React.FC<LineCardProps> = ({
         </div>
 
         {loading ? (
-          <span className="text-gray-500 animate-pulse">
-            Chargement des lignes...
-          </span>
+          <div className="flex items-center justify-center w-full p-4">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-gray-300"></div>
+          </div>
         ) : error ? (
           <span className="text-red-500">{error}</span>
         ) : (
