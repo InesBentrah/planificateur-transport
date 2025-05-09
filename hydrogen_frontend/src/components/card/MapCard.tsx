@@ -33,20 +33,18 @@ interface MapProps {
   zoom: number;
   showRoute?: boolean;
   arrets: Etape[];
-  position: StopRep | null;
-  destination: StopRep | null;
   handlePositionChange: (value: StopRep | null) => void;
   handleDestinationChange: (value: StopRep | null) => void;
   lineDetails?: LineDetails | null;
 }
 
-// This component will update map settings when online status changes
 interface MapSettingsUpdaterProps {
   useOnlineTiles: boolean;
 }
 
 interface CenterMapProps {
   arrets: Etape[];
+  lineDetails?: LineDetails | null;
 }
 
 const MapResizeHandler: React.FC = () => {
@@ -54,23 +52,17 @@ const MapResizeHandler: React.FC = () => {
   const { state } = useSidebar();
 
   useEffect(() => {
-    // Store current center
     const currentCenter = map.getCenter();
 
-    // First timeout to handle the initial resize
     const timeoutId = setTimeout(() => {
       map.invalidateSize({ animate: true, pan: false });
 
-      // Second timeout to ensure tiles get loaded properly after resize
       setTimeout(() => {
-        // Force map to recenter which triggers loading tiles in all directions
         map.panTo(currentCenter);
 
-        // Small movements in each direction to trigger tile loading
         const currentBounds = map.getBounds();
         map.panInsideBounds(currentBounds.pad(0.1), { animate: false });
 
-        // Final invalidation to ensure everything is updated
         map.invalidateSize({ animate: false });
       }, 200);
     }, 100);
@@ -88,12 +80,10 @@ const MapSettingsUpdater: React.FC<MapSettingsUpdaterProps> = ({
 
   useEffect(() => {
     if (useOnlineTiles) {
-      // Remove restrictions for online mode
       map.setMinZoom(0);
       map.setMaxZoom(18);
       map.setMaxBounds(franceBounds);
     } else {
-      // Apply restrictions for offline mode
       map.setMinZoom(10);
       map.setMaxZoom(15);
       map.setMaxBounds(idfBounds);
@@ -121,17 +111,15 @@ const MapCard: React.FC<MapProps> = ({
   const [markers, setMarkers] = useState<LatLngExpression[]>([]);
 
   useEffect(() => {
-    // Check if online tiles are available
     const checkOnlineTiles = async () => {
       try {
-        // Simple ping test
         const response = await fetch(
           'https://a.tile.openstreetmap.org/0/0/0.png',
           {
             method: 'HEAD',
             cache: 'no-store',
             signal: AbortSignal.timeout(2000), // 2 second timeout
-          },
+          }
         );
 
         const isOnline = response.ok;
@@ -147,7 +135,6 @@ const MapCard: React.FC<MapProps> = ({
 
     checkOnlineTiles();
 
-    // Set up periodic checking every 3 seconds
     const intervalId = setInterval(checkOnlineTiles, 3000);
 
     return () => {
@@ -155,17 +142,58 @@ const MapCard: React.FC<MapProps> = ({
     };
   }, [useOnlineTiles]);
 
-  const CenterMap: React.FC<CenterMapProps> = ({ arrets }) => {
+  const CenterMap: React.FC<CenterMapProps> = ({ arrets, lineDetails }) => {
     const map = useMap();
-    const center = Math.floor(arrets.length / 2);
+    
     useEffect(() => {
-      if (!arrets || arrets.length === 0) return;
-      const latlng: LatLngExpression = [
-        arrets[center].stop.coordonnees.latitude,
-        arrets[center].stop.coordonnees.longitude,
-      ];
-      map.flyTo(latlng, 12);
-    }, [arrets, map]);
+      if (lineDetails && Object.keys(lineDetails.stops).length > 0) {
+        // Calculate the center of all stops in lineDetails
+        const stops = Object.values(lineDetails.stops);
+        const lats = stops.map(stop => parseFloat(stop.lat));
+        const longs = stops.map(stop => parseFloat(stop.long));
+        
+        // Find the center point
+        const centerLat = lats.reduce((a, b) => a + b, 0) / lats.length;
+        const centerLong = longs.reduce((a, b) => a + b, 0) / longs.length;
+        
+        // Calculate the appropriate zoom level based on the spread of stops
+        const minLat = Math.min(...lats);
+        const maxLat = Math.max(...lats);
+        const minLong = Math.min(...longs);
+        const maxLong = Math.max(...longs);
+        
+        // Calculate the distance between the furthest points
+        const latDiff = maxLat - minLat;
+        const longDiff = maxLong - minLong;
+        
+        // Determine zoom level based on the spread (larger spread = lower zoom)
+        // These values may need adjustment based on your specific needs
+        let zoomLevel = 13;
+        const maxSpread = Math.max(latDiff, longDiff);
+        
+        if (maxSpread > 0.1) zoomLevel = 11;
+        if (maxSpread > 0.2) zoomLevel = 10;
+        if (maxSpread > 0.5) zoomLevel = 10;
+        
+        // Use flyTo with the calculated center and zoom level
+        map.flyTo([centerLat, centerLong], zoomLevel, {
+          animate: true,
+          duration: 1.5
+        });
+        
+        return;
+      }
+      
+      if (arrets && arrets.length > 0) {
+        const center = Math.floor(arrets.length / 2);
+        const latlng: LatLngExpression = [
+          arrets[center].stop.coordonnees.latitude,
+          arrets[center].stop.coordonnees.longitude,
+        ];
+
+        map.flyTo(latlng, 12);
+      }
+    }, [arrets, lineDetails, map]);
 
     return null;
   };
@@ -174,7 +202,7 @@ const MapCard: React.FC<MapProps> = ({
   const polyLineKey = arrets
     .map(
       (stop) =>
-        stop.stop.coordonnees.latitude + stop.stop.coordonnees.longitude,
+        stop.stop.coordonnees.latitude + stop.stop.coordonnees.longitude
     )
     .join('-');
 
@@ -187,7 +215,7 @@ const MapCard: React.FC<MapProps> = ({
       Object.entries(lineDetails.stops).map(([name, stop]) => [
         name,
         { lat: parseFloat(stop.lat), lng: parseFloat(stop.long) },
-      ]),
+      ])
     );
 
     for (const [from, to] of lineDetails.graph) {
@@ -203,8 +231,6 @@ const MapCard: React.FC<MapProps> = ({
       }
     }
 
-    console.log('🚀 ~ getLineConnections ~ connections:', connections);
-    console.log('🚀 ~ getLineConnections ~ lineDetails?.graph:', lineDetails?.graph);
     return connections;
   };
 
@@ -220,9 +246,7 @@ const MapCard: React.FC<MapProps> = ({
         style={{ height: '100%', width: '100%' }}
         className="z-0"
       >
-        {/* Custom component to handle map resizing when sidebar state changes */}
         <MapResizeHandler />
-        {/* Custom component to update map settings when online status changes */}
         <MapSettingsUpdater useOnlineTiles={useOnlineTiles} />
 
         <ZoomControl position="topright" />
@@ -235,7 +259,8 @@ const MapCard: React.FC<MapProps> = ({
           }
         />
 
-        {arrets.length > 0 && <CenterMap arrets={arrets} />}
+        {/* Pass both arrets and lineDetails to CenterMap */}
+        <CenterMap arrets={arrets} lineDetails={lineDetails} />
 
         {/* Afficher les arrêts et les segments d'itinéraire */}
         {showRoute &&
@@ -300,7 +325,7 @@ const MapCard: React.FC<MapProps> = ({
                       </div>
                     </Popup>
                   </Marker>
-                ),
+                )
             )}
 
             {/* Afficher les connexions du graphe */}

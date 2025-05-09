@@ -63,10 +63,10 @@ const useTrajet = (
       const jsonData: DeroulementResponse = await response.json();
       if (jsonData.deroulement.length > 0) {
         if (jsonData.deroulement[0].stop === null) {
-          jsonData.deroulement[0] = convertToEtape(position, 'Départ', 'C1D95C');
+          jsonData.deroulement[0] = convertToEtape(position, 'Départ', 'C1D95C', jsonData.deroulement[0].time);
         }
         if (jsonData.deroulement[jsonData.deroulement.length - 1].stop === null) {
-          jsonData.deroulement[jsonData.deroulement.length - 1] = convertToEtape(destination, 'Arrivée', 'C1D95C');
+          jsonData.deroulement[jsonData.deroulement.length - 1] = convertToEtape(destination, 'Arrivée', 'C1D95C', jsonData.deroulement[jsonData.deroulement.length - 1].time);
         }
       }
       setArrets(jsonData.deroulement);

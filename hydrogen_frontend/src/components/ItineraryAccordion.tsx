@@ -87,7 +87,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
     if (!arret.time && !arret.nextscheduletime) return null;
     
     return (
-      <div className="flex flex-col text-xs text-gray-500 mt-1">
+      <div className="flex gap-2 text-xs text-gray-500 mt-1">
         {arret.time && (
           <div className="flex items-center gap-1">
             <Clock size={12} />

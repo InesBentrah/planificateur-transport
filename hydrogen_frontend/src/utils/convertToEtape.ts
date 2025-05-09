@@ -16,6 +16,7 @@ export function convertToEtape(
   stopRep: StopRep,
   ligne: string | null = null,
   color: string | null = null,
+  time: string | null = null,
 ): Etape {
   const arret: Stop = convertToStop(stopRep);
 
@@ -23,6 +24,8 @@ export function convertToEtape(
     stop: arret,
     ligne: ligne,
     color: color,
+    time: time,
+    nextscheduletime: null,
   };
 
   return etape;
