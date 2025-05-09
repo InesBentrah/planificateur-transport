@@ -187,7 +187,7 @@ const SearchCard: React.FC<SearchCardProps> = ({
   return (
     <Card className="flex w-full justify-center items-center">
       <CardContent className="flex flex-col w-full gap-2">
-        <div className="flex items-center gap-2 w-full">
+        <div className="flex items-center gap-1 w-full">
           <div className="flex flex-col items-center gap-4 w-full p-2">
             <div className="flex w-full items-center gap-2">
               <div className="relative flex-grow">
@@ -257,7 +257,7 @@ const SearchCard: React.FC<SearchCardProps> = ({
           </div>
         </div>
 
-        <div className="flex justify-between min-h-12 mb-3">
+        <div className="flex justify-between min-h-12 mb-2">
           <div className="flex items-center space-x-2">
             <Checkbox
               id="useCustomTime"
