@@ -27,7 +27,9 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
     return (
       <Card>
         <CardContent className="flex w-full min-h-10 justify-center items-center animate-pulse">
-          <p className="text-gray-500">Chargement de l&apos;itinéraire...</p>
+          <div className="flex items-center justify-center w-full p-4">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-gray-300"></div>
+          </div>
         </CardContent>
       </Card>
     );
@@ -54,8 +56,8 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
   }
 
   // Trouver les heures de départ et d'arrivée
-  const departureTime = arrets[0]?.time || "N/A";
-  const arrivalTime = arrets[arrets.length - 1]?.time || "N/A";
+  const departureTime = arrets[0]?.time ?? "N/A";
+  const arrivalTime = arrets[arrets.length - 1]?.time ?? "N/A";
 
   return (
     <Card>

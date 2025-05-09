@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -36,7 +37,7 @@ public class ItineraryController {
             // Utiliser l'horaire fourni ou l'heure actuelle si non spécifié
             String departureTime = request.getDepartureTime() != null ? 
                 request.getDepartureTime() : 
-                LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+                LocalTime.now(ZoneId.of("Europe/Paris")).format(DateTimeFormatter.ofPattern("HH:mm"));
             
             // Vérifier le format de l'heure
             try {
