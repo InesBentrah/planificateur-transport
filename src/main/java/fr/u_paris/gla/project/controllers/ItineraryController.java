@@ -30,89 +30,68 @@ public class ItineraryController {
         this.aStarAlgorithm = new Parcours_A_Star(embeddedNeo4j, stopServices);
     }
 
+    @PostMapping
+    public ResponseEntity<?> findItinerary(@RequestBody ItineraryRequest request) {
+        try {
+            // Utiliser l'horaire fourni ou l'heure actuelle si non spécifié
+            String departureTime = request.getDepartureTime() != null ? 
+                request.getDepartureTime() : 
+                LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+            
+            // Vérifier le format de l'heure
+            try {
+                LocalTime.parse(departureTime, DateTimeFormatter.ofPattern("HH:mm"));
+            } catch (Exception e) {
+                return ResponseEntity.badRequest().body("Format d'heure invalide. Utilisez HH:mm");
+            }
+            
+            boolean isDijkstra = request.getAlgorithm() == null || "dijkstra".equalsIgnoreCase(request.getAlgorithm());
+            
+            Trajet trajet = calculateItinerary(
+                request.getStartLat(),
+                request.getStartLon(),
+                request.getEndLat(),
+                request.getEndLon(),
+                isDijkstra,
+                departureTime,
+                request.isTimeOptimized()
+            );
+            
+            return ResponseEntity.ok(trajet);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Erreur lors du calcul de l'itinéraire: " + e.getMessage());
+        }
+    }
+
     public Trajet calculateItinerary(
         double startLat,
         double startLon,
         double endLat,
         double endLon,
-        boolean isDijkstra
+        boolean isDijkstra,
+        String departureTime,
+        boolean timeOptimized
     ) {
         // Création des coordonnées de départ et d'arrivée
         Coordonnees startCoord = new Coordonnees(startLat, startLon);
         Coordonnees endCoord = new Coordonnees(endLat, endLon);
-
-        boolean trajetTemps = false; /* A MODIFIER SELON LA DEMANDE */
         
         // Calcul du plus court chemin
         this.recherche = isDijkstra ? this.dijkstraAlgorithm : this.aStarAlgorithm;
-        //a vous de rajouter n'importe quel heure
-        this.recherche.plusCourtChemin(startCoord, endCoord, trajetTemps, LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
-        Trajet trajet = this.recherche.getTrajet();
-        
-        return trajet;
+        this.recherche.plusCourtChemin(startCoord, endCoord, timeOptimized, departureTime);
+        return this.recherche.getTrajet();
     }
+}
 
-
-    /**
-     * Point de terminaison pour calculer un itinéraire entre deux points.
-     *
-     * @param startLat latitude du point de départ
-     * @param startLon longitude du point de départ
-     * @param endLat latitude du point d'arrivée
-     * @param endLon longitude du point d'arrivée
-     * @param isDijkstra indique si l'algorithme de Dijkstra doit être utilisé (true) ou A* (false)
-     * @return un objet Trajet contenant l'itinéraire calculé
-     */
-    @GetMapping
-    public ResponseEntity<Trajet> calculateItineraryGet(
-        @RequestParam double startLat,
-        @RequestParam double startLon,
-        @RequestParam double endLat,
-        @RequestParam double endLon,
-        @RequestParam(defaultValue = "true") boolean isDijkstra
-    ) {
-        try {
-            Trajet trajet = calculateItinerary(startLat, startLon, endLat, endLon, isDijkstra);
-            if (trajet == null) {
-                System.out.println("Aucun itinéraire trouvé.");
-                return ResponseEntity.notFound().build();
-            }
-            return ResponseEntity.ok(trajet);
-        } catch (Exception e) {
-            System.out.println("Erreur lors du calcul de l'itinéraire : " + e.getMessage());
-            return ResponseEntity.badRequest().build();
-        }
-    }
-    
-    /**
-     * Point de terminaison alternatif permettant de calculer un itinéraire
-     * en utilisant un objet de requête pour plus de clarté.
-     */
-    @PostMapping
-    public ResponseEntity<Trajet> calculateItineraryPost(@RequestBody ItineraryRequest request) {
-        try {
-            Trajet trajet = calculateItinerary(request.getStartLat(), request.getStartLon(), request.getEndLat(), request.getEndLon(), request.isDijkstra());
-            if (trajet == null) {
-                System.out.println("Aucun itinéraire trouvé.");
-                return ResponseEntity.notFound().build();
-            }
-            return ResponseEntity.ok(calculateItinerary(request.getStartLat(), request.getStartLon(), request.getEndLat(), request.getEndLon(), request.isDijkstra()));
-        } catch (Exception e) {
-            System.out.println("Erreur lors du calcul de l'itinéraire : " + e.getMessage());
-            return ResponseEntity.badRequest().build();
-        }
-    }
-    
-    /**
-     * Classe interne pour représenter une requête d'itinéraire.
-     */
-    @Getter
-    @Setter
-    public static class ItineraryRequest {
-        private double startLat;
-        private double startLon;
-        private double endLat;
-        private double endLon;
-        private boolean isDijkstra = true; // Par défaut, on utilise Dijkstra
-    }
+// Classe pour la requête
+@Getter
+@Setter
+class ItineraryRequest {
+    private double startLat;
+    private double startLon;
+    private double endLat;
+    private double endLon;
+    private String algorithm;
+    private String departureTime;
+    private boolean timeOptimized = false;
 }

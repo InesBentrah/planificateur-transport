@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Clock, Route, Bus } from 'lucide-react';
+import { Clock, Route, Bus, Calendar } from 'lucide-react';
 import { Etape } from '@/types/Etape';
 import ItineraryAccordion from '@/components/ItineraryAccordion';
 import { LineColor } from '@/types/LineColor';
@@ -53,6 +53,10 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
     );
   }
 
+  // Trouver les heures de départ et d'arrivée
+  const departureTime = arrets[0]?.time || "N/A";
+  const arrivalTime = arrets[arrets.length - 1]?.time || "N/A";
+
   return (
     <Card>
       <CardContent className="flex flex-col w-full gap-4">
@@ -64,6 +68,17 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
           <div className="flex items-center gap-2">
             <Route size={18} />
             <span>{distanceTotale.toFixed(1)} km</span>
+          </div>
+        </div>
+
+        <div className="flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <Calendar size={18} />
+            <span>Départ: {departureTime}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Calendar size={18} />
+            <span>Arrivée: {arrivalTime}</span>
           </div>
         </div>
 

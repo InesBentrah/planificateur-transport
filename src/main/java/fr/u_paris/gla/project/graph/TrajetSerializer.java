@@ -28,6 +28,8 @@ public class TrajetSerializer extends StdSerializer<Trajet> {
             Map<String, String> transportInfo = entry.getValue();
             gen.writeStringField("ligne", transportInfo.get("ligne"));
             gen.writeStringField("color", transportInfo.get("color"));
+            gen.writeStringField("nextscheduletime", transportInfo.get("nextscheduletime"));
+            gen.writeStringField("time", transportInfo.get("time"));
             gen.writeEndObject();
         }
         gen.writeEndArray();

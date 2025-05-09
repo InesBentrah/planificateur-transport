@@ -25,7 +25,11 @@ const useTrajet = (
   const [lignesUtilisees, setLignesUtilisees] = useState<LineColor[]>([]);
 
   // Fonction pour récupérer l'itinéraire
-  const fetchItineraire = async (position: StopRep, destination: StopRep) => {
+  const fetchItineraire = async (
+    position: StopRep, 
+    destination: StopRep, 
+    departureTime?: string, // Format HH:mm
+  ) => {
     try {
       setLoading(true);
   
@@ -35,6 +39,7 @@ const useTrajet = (
         startLon: position.longitude,
         endLat: destination.latitude,
         endLon: destination.longitude,
+        departureTime: departureTime, // Peut être undefined
       };
   
       // URL de l'API
@@ -42,11 +47,11 @@ const useTrajet = (
   
       // Requête POST
       const response = await fetch(url, {
-        method: 'POST', // Type de requête
+        method: 'POST',
         headers: {
-          'Content-Type': 'application/json', // Indique que le corps est en JSON
+          'Content-Type': 'application/json',
         },
-        body: JSON.stringify(postData), // Convertit les données en JSON
+        body: JSON.stringify(postData),
       });
   
       // Vérification de la réponse

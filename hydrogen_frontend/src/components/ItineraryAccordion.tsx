@@ -6,7 +6,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Bus, ChevronRight, Circle, Footprints } from 'lucide-react';
+import { Bus, ChevronRight, Circle, Footprints, Clock } from 'lucide-react';
 
 interface ItineraryAccordionProps {
   arrets: Etape[];
@@ -82,6 +82,28 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
     return <Bus size={size} />;
   };
 
+  // Helper function to render time information
+  const renderTimeInfo = (arret: Etape) => {
+    if (!arret.time && !arret.nextscheduletime) return null;
+    
+    return (
+      <div className="flex flex-col text-xs text-gray-500 mt-1">
+        {arret.time && (
+          <div className="flex items-center gap-1">
+            <Clock size={12} />
+            <span>Arrivée: {arret.time}</span>
+          </div>
+        )}
+        {arret.nextscheduletime && (
+          <div className="flex items-center gap-1">
+            <Clock size={12} />
+            <span>Prochain passage: {arret.nextscheduletime}</span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="flex flex-col relative">
       {/* Vertical dashed line that runs through the entire itinerary */}
@@ -111,6 +133,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                     </div>
                   </span>
                 )}
+                {renderTimeInfo(arret)}
               </div>
             </div>
           );
@@ -138,6 +161,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                       {renderLineIcon(group.ligne, 12)}
                       <span>{group.ligne}</span>
                     </div>
+                    {renderTimeInfo(firstStop)}
                   </div>
                 </div>
                 
@@ -192,21 +216,35 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                           <ChevronRight size={14} className="text-gray-400" />
                           <span className="font-medium">{lastStop.stop.nomArret}</span>
                         </div>
+                        {firstStop.time && (
+                          <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+                            <Clock size={12} />
+                            <span>Départ: {firstStop.time}</span>
+                            {lastStop.time && (
+                              <>
+                                <span className="mx-1">→</span>
+                                <span>Arrivée: {lastStop.time}</span>
+                              </>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </AccordionTrigger>
                     
                     <AccordionContent>
                       <div className="ml-2 border-l-2 border-dashed border-gray-300 pl-4 py-2">
                         {group.etapes.map((arret, index) => (
-                          <div key={index} className="flex items-center gap-2 py-1">
-                            {index > 0 && index < group.etapes.length - 1 ? (
-                              <Circle size={8} className="text-gray-400" />
-                            ) : (
-                              <div className="w-2 h-2 rounded-full bg-primary"></div>
-                            )}
-                            <span className={index === 0 || index === group.etapes.length - 1 ? "font-medium" : ""}>
-                              {arret?.stop?.nomArret}
-                            </span>
+                          <div key={index} className="flex flex-col py-1">
+                            <div className="flex items-center gap-2">
+                              {index > 0 && index < group.etapes.length - 1 ? (
+                                <Circle size={8} className="text-gray-400" />
+                              ) : (
+                                <div className="w-2 h-2 rounded-full bg-primary"></div>
+                              )}
+                              <span className={index === 0 || index === group.etapes.length - 1 ? "font-medium" : ""}>
+                                {arret?.stop?.nomArret}
+                              </span>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -226,6 +264,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                 <div className="flex-1">
                   <div className="py-2">
                     <span className="font-medium">{lastStop.stop.nomArret}</span>
+                    {renderTimeInfo(lastStop)}
                   </div>
                 </div>
               </div>

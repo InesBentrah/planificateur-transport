@@ -16,7 +16,7 @@ const LineCardDetailed: React.FC<LineCardDetailedProps> = ({
   lineDetails,
   onClose,
 }) => {
-  console.log('🚀 ~ lineDetails:', lineDetails);
+  
   if (!lineDetails) return null;
 
   // Calculer le nombre de connexions pour chaque arrêt

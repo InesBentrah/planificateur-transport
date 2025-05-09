@@ -54,9 +54,11 @@ function Layout() {
     }
   };
 
-  const handleSearchItinerary = () => {
+  const handleSearchItinerary = (
+    departureTime?: string,
+  ) => {
     if (position && destination) {
-      fetchItineraire(position, destination);
+      fetchItineraire(position, destination, departureTime);
     }
   };
 
@@ -100,6 +102,7 @@ function Layout() {
         linesError={linesError}
         lineDetails={lineDetails}
         resetSelectedLine={resetSelectedLine}
+        resetItineraire={resetItineraire}
         onLineSelect={handleLineSelect}
       />
       <main className="flex flex-col w-full relative">

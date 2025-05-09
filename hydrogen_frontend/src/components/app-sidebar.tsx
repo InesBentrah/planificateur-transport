@@ -35,7 +35,9 @@ type Props = Readonly<{
   handlePositionChange: (value: StopRep | null) => void;
   handleDestinationChange: (value: StopRep | null) => void;
   currentRoute: string;
-  onSearchItinerary: () => void;
+  onSearchItinerary: (
+    departureTime?: string,
+  ) => void;
   loading: boolean;
   error: Error | null;
   arrets: Etape[];
@@ -48,6 +50,7 @@ type Props = Readonly<{
   linesError: string | null;
   lineDetails: LineDetails | null;
   resetSelectedLine: () => void;
+  resetItineraire: () => void;
   onLineSelect: (lineId: string, color: string) => void;
 }>;
 
@@ -70,6 +73,7 @@ export function AppSidebar({
   linesError,
   lineDetails,
   resetSelectedLine,
+  resetItineraire,
   onLineSelect,
 }: Props) {
   const navigate = useNavigate();
@@ -139,10 +143,16 @@ export function AppSidebar({
                 side="top"
                 className="w-[--radix-popper-anchor-width]"
               >
-                <DropdownMenuItem onClick={() => navigate('/')}>
+                <DropdownMenuItem onClick={() => {
+                  navigate('/');
+                  resetSelectedLine();
+                }}>
                   <span>Accueil</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/lines')}>
+                <DropdownMenuItem onClick={() => {
+                  navigate('/lines')
+                  resetItineraire();
+                }}>
                   <span>Lignes</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

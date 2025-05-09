@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AutoComplete } from '@/components/autocomplete';
-
-import { Search, ArrowDownUp } from 'lucide-react';
-
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Search, ArrowDownUp, Clock } from 'lucide-react';
 import { StopRep } from '@/types/StopRep';
 
 interface SearchCardProps {
@@ -12,7 +13,7 @@ interface SearchCardProps {
   destination: StopRep | null;
   onPositionChange: (value: StopRep | null) => void;
   onDestinationChange: (value: StopRep | null) => void;
-  onSearchItinerary: () => void;
+  onSearchItinerary: (departureTime?: string) => void;
   loading?: boolean;
 }
 
@@ -44,10 +45,19 @@ const SearchCard: React.FC<SearchCardProps> = ({
   onSearchItinerary,
   loading = false,
 }) => {
+  const [departureTime, setDepartureTime] = useState<string>('');
+  const [useCustomTime, setUseCustomTime] = useState<boolean>(false);
+
   const switchPositionAndDestination = () => {
     const temp = position;
     onPositionChange(destination);
     onDestinationChange(temp);
+  };
+
+  const handleSearch = () => {
+    onSearchItinerary(
+      useCustomTime ? departureTime : undefined,
+    );
   };
 
   const fetchStops = async (query: string): Promise<StopRep[]> => {
@@ -117,7 +127,7 @@ const SearchCard: React.FC<SearchCardProps> = ({
     }
   };
 
-  const isSearchDisabled = !position || !destination || loading;
+  const isSearchDisabled = !position || !destination || loading || (useCustomTime && !departureTime);
 
   return (
     <Card className="flex w-full justify-center items-center">
@@ -150,10 +160,37 @@ const SearchCard: React.FC<SearchCardProps> = ({
           </Button>
         </div>
 
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center space-x-2">
+            <Checkbox 
+              id="useCustomTime" 
+              checked={useCustomTime}
+              onCheckedChange={(checked) => setUseCustomTime(checked === true)}
+            />
+            <Label htmlFor="useCustomTime" className="text-sm font-medium">
+              Planifier pour une heure spécifique
+            </Label>
+          </div>
+          
+          {useCustomTime && (
+            <div className="flex items-center gap-2">
+              <Clock size={16} />
+              <Input
+                type="time"
+                value={departureTime}
+                onChange={(e) => setDepartureTime(e.target.value)}
+                placeholder="HH:mm"
+                className="w-full"
+              />
+            </div>
+          )}
+
+        </div>
+
         <Button 
           className="w-full hover:cursor-pointer" 
           size="lg"
-          onClick={onSearchItinerary}
+          onClick={handleSearch}
           disabled={isSearchDisabled}
         >
           {loading ? 'Recherche en cours...' : 'Trouver l\'itinéraire'}
