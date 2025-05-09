@@ -65,7 +65,7 @@ const SearchCard: React.FC<SearchCardProps> = ({
       navigator.geolocation.getCurrentPosition(
         (position) => {
           const { latitude, longitude } = position.coords;
-          
+
           // Vérifier si les coordonnées sont dans les limites de l'IDF
           if (
             latitude >= idfBounds[0][0] &&
@@ -186,7 +186,7 @@ const SearchCard: React.FC<SearchCardProps> = ({
 
   return (
     <Card className="flex w-full justify-center items-center">
-      <CardContent className="flex flex-col w-full gap-4">
+      <CardContent className="flex flex-col w-full gap-2">
         <div className="flex items-center gap-2 w-full">
           <div className="flex flex-col items-center gap-4 w-full p-2">
             <div className="flex w-full items-center gap-2">
@@ -197,16 +197,17 @@ const SearchCard: React.FC<SearchCardProps> = ({
                   placeholder="Votre position"
                   onValueChange={onPositionChange}
                   value={position}
+                  inputClassName="pr-5"
                 />
                 {position && (
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute right-1 top-1/2 -translate-y-1/2"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 h-7 w-7 p-0 hover:bg-accent/50"
                     onClick={clearPosition}
                     title="Effacer la position"
                   >
-                    <X size={16} />
+                    <X size={14} />
                   </Button>
                 )}
               </div>
@@ -218,23 +219,24 @@ const SearchCard: React.FC<SearchCardProps> = ({
                 placeholder="Votre destination"
                 onValueChange={onDestinationChange}
                 value={destination}
+                inputClassName="pr-8"
               />
               {destination && (
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="absolute right-1 top-1/2 -translate-y-1/2"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 h-7 w-7 p-0 hover:bg-accent/50"
                   onClick={clearDestination}
                   title="Effacer la destination"
                 >
-                  <X size={16} />
+                  <X size={14} />
                 </Button>
               )}
             </div>
           </div>
           <div className="flex flex-col gap-2">
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               onClick={handleGeolocation}
               disabled={geolocLoading}
@@ -255,7 +257,7 @@ const SearchCard: React.FC<SearchCardProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex justify-between min-h-12 mb-3">
           <div className="flex items-center space-x-2">
             <Checkbox
               id="useCustomTime"
@@ -269,7 +271,7 @@ const SearchCard: React.FC<SearchCardProps> = ({
 
           {useCustomTime && (
             <div className="flex items-center gap-2">
-              <Clock size={16} />
+              <Clock size={20} />
               <Input
                 type="time"
                 value={departureTime}
