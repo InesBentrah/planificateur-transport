@@ -118,10 +118,9 @@ function Layout() {
               element={
                 <Home
                   arrets={arrets}
-                  position={position}
-                  destination={destination}
                   setPosition={handlePositionChange}
                   setDestination={handleDestinationChange}
+                  disableMapClicks={false}
                 />
               }
             />
@@ -130,11 +129,10 @@ function Layout() {
               element={
                 <Home
                   arrets={arrets}
-                  position={position}
-                  destination={destination}
                   setPosition={handlePositionChange}
                   setDestination={handleDestinationChange}
                   lineDetails={lineDetails}
+                  disableMapClicks={true}
                 />
               }
             />

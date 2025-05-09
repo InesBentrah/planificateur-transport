@@ -36,6 +36,7 @@ interface MapProps {
   handlePositionChange: (value: StopRep | null) => void;
   handleDestinationChange: (value: StopRep | null) => void;
   lineDetails?: LineDetails | null;
+  disableMapClicks?: boolean;
 }
 
 interface MapSettingsUpdaterProps {
@@ -101,6 +102,7 @@ const MapCard: React.FC<MapProps> = ({
   handlePositionChange,
   handleDestinationChange,
   lineDetails,
+  disableMapClicks = false,
 }) => {
   const defaultIcon = useIcon({
     iconUrl: iconCircle,
@@ -348,7 +350,9 @@ const MapCard: React.FC<MapProps> = ({
           setMarkers={setMarkers}
           handlePositionChange={handlePositionChange}
           handleDestinationChange={handleDestinationChange}
+          disableMapClicks={disableMapClicks}
         />
+        
       </MapContainer>
     </div>
   );

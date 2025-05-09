@@ -152,6 +152,8 @@ export function AppSidebar({
                 <DropdownMenuItem onClick={() => {
                   navigate('/lines')
                   resetItineraire();
+                  handleDestinationChange(null);
+                  handlePositionChange(null);
                 }}>
                   <span>Lignes</span>
                 </DropdownMenuItem>
