@@ -33,7 +33,10 @@ public class Parcours_A_Star extends Parcours {
 
             boolean distance = false;
 
-            recherche.plusCourtChemin(c1, c2, distance, LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
+            ArrayList<Coordonnees> stationsAEviter = new ArrayList<>();
+            ArrayList<String> lignesAEviter = new ArrayList<>();
+
+            recherche.plusCourtChemin(c1, c2, distance, LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")), stationsAEviter, lignesAEviter);
             Trajet res = recherche.getTrajet();
             res.correctsRoute();
 
