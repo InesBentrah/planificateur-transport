@@ -273,7 +273,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
 
     return (
       <div
-        className="absolute left-[5px] top-7 bottom-[0px] w-0.5"
+        className="absolute left-[5px] top-6 bottom-[-4px] w-0.5"
         style={lineStyle}
       ></div>
     );
@@ -460,7 +460,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                   value={`item-${segmentIndex}`}
                   className="border-0"
                 >
-                  <div className="flex gap-2 relative">
+                  <div className="flex gap-2 py-2 relative">
                     {/* Line segment connecting to accordion content */}
                     {renderLineSegment(
                       lineColor,
@@ -522,13 +522,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
 
                       <AccordionContent>
                         <div
-                          className="ml-2 border-l-2 pl-4 py-2"
-                          style={{
-                            borderColor: lineColor
-                              ? `#${lineColor}`
-                              : '#9CA3AF',
-                            borderStyle: 'dashed',
-                          }}
+                          className="ml-2 pl-2 py-2"
                         >
                           {segment.stops.map((stop, index) => (
                             <div key={index} className="flex flex-col py-1">
