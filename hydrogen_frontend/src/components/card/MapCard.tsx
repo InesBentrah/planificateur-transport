@@ -94,6 +94,12 @@ const MapSettingsUpdater: React.FC<MapSettingsUpdaterProps> = ({
   return null;
 };
 
+/**
+ * Composant React principal pour afficher la carte Leaflet.
+ * Gère l'affichage des arrêts, des itinéraires et les interactions utilisateur.
+ * @param {MapProps} props - Les propriétés du composant.
+ * @returns {JSX.Element} Le composant de la carte (implémentation non fournie dans ce snippet).
+ */
 const MapCard: React.FC<MapProps> = ({
   center,
   zoom,

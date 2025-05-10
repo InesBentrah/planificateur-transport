@@ -4,13 +4,22 @@ import { Etape } from '@/types/Etape';
 import { LineColor } from '@/types/LineColor';
 import { convertToEtape } from '@/utils/convertToEtape';
 
+/**
+ * Structure de la réponse attendue de l'API pour un itinéraire.
+ */
 interface DeroulementResponse {
   deroulement: Etape[];
   distance: number;
   duree: number;
 }
 
-// Hook personnalisé
+/**
+ * Hook personnalisé pour gérer la recherche et l'affichage d'itinéraires.
+ * @param position - L'arrêt de départ initial.
+ * @param destination - L'arrêt de destination initial.
+ * @returns Un objet contenant l'état de chargement, les erreurs, les détails de l'itinéraire
+ * (arrêts, distance, durée, lignes), ainsi que les fonctions pour chercher et réinitialiser l'itinéraire.
+ */
 const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
@@ -23,24 +32,25 @@ const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
 
   // Fonction pour récupérer l'itinéraire
   const fetchItineraire = async (
-    position: StopRep,
-    destination: StopRep,
-    departureTime?: string, // Format HH:mm
+    currentPosition: StopRep,
+    currentDestination: StopRep,
+    departureTime?: string,
     stationsToAvoid?: string[],
-    linesToAvoid?: string[]
+    linesToAvoid?: string[],
   ) => {
     try {
       setLoading(true);
+      setError(null);
 
       // Données à envoyer dans la requête POST
       const postData = {
-        startLat: position.latitude,
-        startLon: position.longitude,
-        endLat: destination.latitude,
-        endLon: destination.longitude,
+        startLat: currentPosition.latitude,
+        startLon: currentPosition.longitude,
+        endLat: currentDestination.latitude,
+        endLon: currentDestination.longitude,
         departureTime: departureTime, // Peut être undefined
         stationsToAvoid: stationsToAvoid || [],
-        linesToAvoid: linesToAvoid || []
+        linesToAvoid: linesToAvoid || [],
       };
 
       // URL de l'API
@@ -57,7 +67,12 @@ const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
 
       // Vérification de la réponse
       if (!response.ok) {
-        throw new Error(`Erreur HTTP: ${response.status}`);
+        const errorData = await response.json().catch(() => ({})); // Essayer de parser l'erreur JSON
+        throw new Error(
+          `Erreur HTTP: ${response.status} - ${
+            errorData.message || response.statusText
+          }`,
+        );
       }
 
       // Récupération des données JSON
@@ -65,7 +80,7 @@ const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
       if (jsonData.deroulement.length > 0) {
         if (jsonData.deroulement[0].stop.coordonnees === null) {
           jsonData.deroulement[0] = convertToEtape(
-            position,
+            currentPosition,
             'Marche à pied',
             'C1D95C',
             jsonData.deroulement[0].time,
@@ -77,7 +92,7 @@ const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
         ) {
           jsonData.deroulement[jsonData.deroulement.length - 1] =
             convertToEtape(
-              destination,
+              currentDestination,
               'Marche à pied',
               'C1D95C',
               jsonData.deroulement[jsonData.deroulement.length - 1].time,
@@ -94,7 +109,7 @@ const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
 
       // Extraction des lignes utilisées avec leur couleur (sans doublons et sans valeurs null)
       const lignesSansDoublons = jsonData.deroulement.reduce((acc, current) => {
-        if (!current.ligne) return acc;
+        if (!current.ligne || !current.color) return acc; // S'assurer que ligne et color existent
         const existeDeja = acc.some(
           (item) =>
             item.ligne === current.ligne && item.color === current.color,
@@ -102,7 +117,7 @@ const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
         if (!existeDeja)
           acc.push({ ligne: current.ligne, color: current.color });
         return acc;
-      }, [] as { ligne: string | null; color: string | null }[]);
+      }, [] as LineColor[]);
 
       setLignesUtilisees(lignesSansDoublons);
     } catch (err) {
@@ -111,6 +126,11 @@ const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
           ? err
           : new Error('Une erreur inconnue est survenue'),
       );
+      // En cas d'erreur, réinitialiser les données de l'itinéraire peut être une bonne pratique
+      setArrets([]);
+      setDistanceTotale(0);
+      setDureeEstimee(0);
+      setLignesUtilisees([]);
     } finally {
       setLoading(false);
     }

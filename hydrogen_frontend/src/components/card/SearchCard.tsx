@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogClose
+  DialogClose,
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -23,51 +23,106 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
-  CommandList
+  CommandList,
 } from '@/components/ui/command';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import useLines from '@/hooks/useLines';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { getTransportIcon } from '@/utils/getTransportIcon'; // Assurez-vous que le chemin est correct
 
+/**
+ * Properties for the `SearchCard` component.
+ */
 interface SearchCardProps {
+  /** L'arrêt de départ sélectionné ou `null` s'il n'y en a pas. */
   position: StopRep | null;
+  /** L'arrêt de destination sélectionné ou `null` s'il n'y en a pas. */
   destination: StopRep | null;
+  /**
+   * Fonction de rappel pour mettre à jour l'arrêt de départ.
+   * @param value - Le nouvel arrêt de départ ou `null`.
+   */
   onPositionChange: (value: StopRep | null) => void;
+  /**
+   * Fonction de rappel pour mettre à jour l'arrêt de destination.
+   * @param value - Le nouvel arrêt de destination ou `null`.
+   */
   onDestinationChange: (value: StopRep | null) => void;
-  onSearchItinerary: (departureTime?: string, stationsToAvoid?: string[], linesToAvoid?: string[]) => void;
+  /**
+   * Fonction de rappel pour lancer la recherche d'itinéraire.
+   * @param departureTime - L'heure de départ optionnelle (format ISO string ou similaire).
+   * @param stationsToAvoid - Liste optionnelle des noms des stations à éviter.
+   * @param linesToAvoid - Liste optionnelle des noms des lignes à éviter.
+   */
+  onSearchItinerary: (
+    departureTime?: string,
+    stationsToAvoid?: string[],
+    linesToAvoid?: string[],
+  ) => void;
+  /** Indique si la recherche d'itinéraire est en cours. Par défaut à `false`. */
   loading?: boolean;
 }
 
+/**
+ * Représente une adresse (ou un lieu) retournée par une API de géocodage.
+ * Utilisé typiquement pour les suggestions d'autocomplétion d'adresses.
+ */
 interface AddressFeature {
+  /** Propriétés de l'adresse, incluant le libellé et le score de pertinence. */
   properties: {
+    /** Le libellé complet de l'adresse. */
     label: string;
+    /** Un score indiquant la pertinence du résultat (plus élevé est mieux). */
     score: number;
   };
+  /** Informations géométriques de l'adresse. */
   geometry: {
+    /** Le type de géométrie (généralement 'Point' pour une adresse). */
     type: string;
+    /** Les coordonnées géographiques [longitude, latitude]. */
     coordinates: [number, number];
   };
 }
 
+/**
+ * Structure de la réponse attendue d'une API de géocodage d'adresses.
+ * Contient une liste de `AddressFeature`.
+ */
 interface AddressApiResponse {
+  /** Liste des adresses ou lieux correspondants à la recherche. */
   features: AddressFeature[];
 }
 
+/**
+ * Coordonnées délimitant la région Île-de-France.
+ * Utilisé pour restreindre les recherches géographiques ou l'affichage sur une carte.
+ * Le format est `[[latitude_min, longitude_min], [latitude_max, longitude_max]]`.
+ */
 const idfBounds: [[number, number], [number, number]] = [
-  [48.46, 1.76], // Coin sud-ouest (lat, lng)
-  [49.153, 3.16], // Coin nord-est (lat, lng)
+  [48.46, 1.76], // Coin sud-ouest (latitude, longitude)
+  [49.153, 3.16], // Coin nord-est (latitude, longitude)
 ];
 
-// Configuration des types de transport
+/**
+ * Configuration des types de transport disponibles.
+ * Chaque objet contient un identifiant unique et un libellé pour l'affichage.
+ */
 const transportTypesConfig = [
   { id: 'Rail', label: 'RER/Train' },
   { id: 'Subway', label: 'Métro' },
   { id: 'Bus', label: 'Bus' },
   { id: 'Tram', label: 'Tramway' },
-  { id: 'Funicular', label: 'Funiculaire' }
+  { id: 'Funicular', label: 'Funiculaire' },
 ];
 
+/**
+ * Composant `SearchCard` permettant à l'utilisateur de rechercher un itinéraire.
+ * Il inclut des champs pour le départ, la destination, la gestion de l'heure de départ,
+ * la géolocalisation, et des options avancées pour éviter des stations ou des lignes.
+ *
+ * @param props - Les propriétés du composant.
+ * @returns Le composant carte de recherche d'itinéraire.
+ */
 const SearchCard: React.FC<SearchCardProps> = ({
   position,
   destination,
@@ -76,49 +131,69 @@ const SearchCard: React.FC<SearchCardProps> = ({
   onSearchItinerary,
   loading = false,
 }) => {
+  /** État pour l'heure de départ personnalisée (format YYYY-MM-DDTHH:mm). */
   const [departureTime, setDepartureTime] = useState<string>('');
+  /** État indiquant si l'utilisateur souhaite utiliser une heure de départ personnalisée. */
   const [useCustomTime, setUseCustomTime] = useState<boolean>(false);
+  /** État indiquant si la géolocalisation est en cours. */
   const [geolocLoading, setGeolocLoading] = useState<boolean>(false);
+  /** État pour la liste des stations à éviter lors de la recherche d'itinéraire. */
   const [stationsToAvoid, setStationsToAvoid] = useState<StopRep[]>([]);
+  /** État pour la liste des noms de lignes à éviter. */
   const [linesToAvoid, setLinesToAvoid] = useState<string[]>([]);
+  /** État pour la requête de recherche de ligne à éviter. */
   const [lineSearchQuery, setLineSearchQuery] = useState<string>('');
-  const [selectedTransportTypes, setSelectedTransportTypes] = useState<string[]>(
-    []
-  );
-  
+  /** État pour les types de transport sélectionnés à éviter ou à privilégier (non utilisé dans le code fourni pour éviter). */
+  const [selectedTransportTypes, setSelectedTransportTypes] = useState<
+    string[]
+  >([]);
+
+  /** Récupère la liste des lignes disponibles via le hook `useLines`. */
   const { lines } = useLines();
 
+  /**
+   * Inverse les valeurs actuelles de la position et de la destination.
+   */
   const switchPositionAndDestination = () => {
     const temp = position;
     onPositionChange(destination);
     onDestinationChange(temp);
   };
 
+  /**
+   * Lance la recherche d'itinéraire en utilisant les paramètres actuels
+   * (heure de départ, stations à éviter, lignes à éviter).
+   */
   const handleSearch = () => {
     onSearchItinerary(
       useCustomTime ? departureTime : undefined,
-      stationsToAvoid.map(station => station.lname),
-      linesToAvoid
+      stationsToAvoid.map((station) => station.lname),
+      linesToAvoid,
     );
   };
 
+  /**
+   * Tente d'obtenir la position actuelle de l'utilisateur via l'API de géolocalisation du navigateur.
+   * Si réussie et dans les limites de l'Île-de-France, met à jour la position de départ.
+   * Affiche des alertes en cas d'erreur ou si la position est hors limites.
+   */
   const handleGeolocation = () => {
     if (navigator.geolocation) {
       setGeolocLoading(true);
       navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const { latitude, longitude } = position.coords;
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
 
-          // Vérifier si les coordonnées sont dans les limites de l'IDF
           if (
             latitude >= idfBounds[0][0] &&
             latitude <= idfBounds[1][0] &&
             longitude >= idfBounds[0][1] &&
             longitude <= idfBounds[1][1]
           ) {
-            // Créer un objet StopRep avec les coordonnées actuelles
             const currentLocation: StopRep = {
-              lname: `Ma position (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`,
+              lname: `Ma position (${latitude.toFixed(5)}, ${longitude.toFixed(
+                5,
+              )})`,
               latitude,
               longitude,
             };
@@ -129,52 +204,71 @@ const SearchCard: React.FC<SearchCardProps> = ({
           setGeolocLoading(false);
         },
         (error) => {
-          console.error("Erreur de géolocalisation:", error);
-          alert("Impossible d'obtenir votre position. Veuillez vérifier vos paramètres de localisation.");
+          console.error('Erreur de géolocalisation:', error);
+          alert(
+            "Impossible d'obtenir votre position. Veuillez vérifier vos paramètres de localisation.",
+          );
           setGeolocLoading(false);
         },
-        { enableHighAccuracy: true }
+        { enableHighAccuracy: true },
       );
     } else {
-      alert("La géolocalisation n'est pas prise en charge par votre navigateur.");
+      alert(
+        "La géolocalisation n'est pas prise en charge par votre navigateur.",
+      );
     }
   };
 
+  /**
+   * Réinitialise la position de départ à `null`.
+   */
   const clearPosition = () => {
     onPositionChange(null);
   };
 
+  /**
+   * Réinitialise la destination à `null`.
+   */
   const clearDestination = () => {
     onDestinationChange(null);
   };
 
+  /**
+   * Récupère les suggestions d'arrêts et d'adresses en fonction d'une requête.
+   * Interroge une API backend pour les arrêts et l'API `api-adresse.data.gouv.fr` pour les adresses.
+   * Fusionne et filtre les résultats pour ne conserver que ceux en Île-de-France pour les adresses.
+   * @param query - Le terme de recherche.
+   * @returns Une promesse résolue avec un tableau de `StopRep` combinant arrêts et adresses.
+   * @throws Une erreur si la récupération des résultats échoue.
+   */
   const fetchStops = async (query: string): Promise<StopRep[]> => {
     if (!query || query.trim() === '') {
       return [];
     }
 
     try {
-      const stopsPromise = fetch(`/api/stops?query=${encodeURIComponent(query)}`)
+      const stopsPromise = fetch(
+        `/api/stops?query=${encodeURIComponent(query)}`,
+      )
         .then((response) => {
           if (!response.ok) {
             console.error(
-              "Failed to fetch stops from backend:",
-              response.statusText
+              'Failed to fetch stops from backend:',
+              response.statusText,
             );
             return [];
           }
           return response.json() as Promise<StopRep[]>;
         })
         .catch((error) => {
-          console.error("Error fetching stops from backend:", error);
+          console.error('Error fetching stops from backend:', error);
           return [];
         });
 
-      // Appel direct à l'API adresse
       const addressesPromise = fetch(
         `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(
-          query
-        )}&limit=20`
+          query,
+        )}&limit=20`,
       )
         .then((response) => {
           if (!response.ok) {
@@ -184,7 +278,6 @@ const SearchCard: React.FC<SearchCardProps> = ({
         })
         .catch(() => ({ features: [] } as AddressApiResponse));
 
-      // Attendre que les deux appels API se terminent
       const [stops, addressesData] = await Promise.all([
         stopsPromise,
         addressesPromise,
@@ -192,20 +285,17 @@ const SearchCard: React.FC<SearchCardProps> = ({
 
       const stopResults: StopRep[] = stops;
 
-      // Mapper les résultats des adresses au format StopRep
       const allAddressResults: StopRep[] = addressesData.features.map(
         (feature) => ({
           lname: feature.properties.label,
-          latitude: feature.geometry.coordinates[1], // latitude est le deuxième élément
-          longitude: feature.geometry.coordinates[0], // longitude est le premier élément
-        })
+          latitude: feature.geometry.coordinates[1],
+          longitude: feature.geometry.coordinates[0],
+        }),
       );
 
-      // Filtrer les adresses pour ne garder que celles en Île-de-France
       const addressResults: StopRep[] = allAddressResults.filter((address) => {
         const lat = address.latitude;
         const lng = address.longitude;
-        // Vérifier si les coordonnées sont dans les limites de l'IDF
         return (
           lat >= idfBounds[0][0] &&
           lat <= idfBounds[1][0] &&
@@ -214,26 +304,38 @@ const SearchCard: React.FC<SearchCardProps> = ({
         );
       });
 
-      // Fusionner les deux listes de résultats
       const combinedResults: StopRep[] = [...stopResults, ...addressResults];
 
       return combinedResults;
     } catch (error) {
-      console.error("Failed to fetch search results:", error);
-      throw error;
+      console.error('Failed to fetch search results:', error);
+      throw error; // Re-throw pour que l'appelant puisse gérer
     }
   };
 
+  /**
+   * Ajoute une station à la liste des stations à éviter, si elle n'y est pas déjà.
+   * @param station - L'objet `StopRep` de la station à ajouter.
+   */
   const addStationToAvoid = (station: StopRep) => {
-    if (!stationsToAvoid.some(s => s.lname === station.lname)) {
+    if (!stationsToAvoid.some((s) => s.lname === station.lname)) {
       setStationsToAvoid([...stationsToAvoid, station]);
     }
   };
 
+  /**
+   * Retire une station de la liste des stations à éviter.
+   * @param stationName - Le nom (`lname`) de la station à retirer.
+   */
   const removeStationToAvoid = (stationName: string) => {
-    setStationsToAvoid(stationsToAvoid.filter(s => s.lname !== stationName));
+    setStationsToAvoid(stationsToAvoid.filter((s) => s.lname !== stationName));
   };
 
+  /**
+   * Ajoute un nom de ligne à la liste des lignes à éviter, si elle n'y est pas déjà et n'est pas vide.
+   * Réinitialise ensuite le champ de recherche de ligne.
+   * @param lineName - Le nom de la ligne à ajouter.
+   */
   const addLineToAvoid = (lineName: string) => {
     if (!linesToAvoid.includes(lineName) && lineName.trim() !== '') {
       setLinesToAvoid([...linesToAvoid, lineName]);
@@ -241,23 +343,40 @@ const SearchCard: React.FC<SearchCardProps> = ({
     setLineSearchQuery('');
   };
 
+  /**
+   * Retire une ligne de la liste des lignes à éviter.
+   * @param line - Le nom de la ligne à retirer.
+   */
   const removeLineToAvoid = (line: string) => {
-    setLinesToAvoid(linesToAvoid.filter(l => l !== line));
+    setLinesToAvoid(linesToAvoid.filter((l) => l !== line));
   };
 
+  /**
+   * Met à jour la liste des types de transport sélectionnés.
+   * @param types - Un tableau des identifiants des types de transport sélectionnés.
+   */
   const handleTransportTypeChange = (types: string[]) => {
-      setSelectedTransportTypes(types);
+    setSelectedTransportTypes(types);
   };
 
+  /**
+   * Détermine si le bouton de recherche d'itinéraire doit être désactivé.
+   * La recherche est désactivée si la position ou la destination est manquante,
+   * si une recherche est déjà en cours, ou si l'heure personnalisée est activée mais non renseignée.
+   */
   const isSearchDisabled =
     !position || !destination || loading || (useCustomTime && !departureTime);
 
-  // Fonction pour traduire le type de ligne
+  /**
+   * Traduit un identifiant de type de ligne en son libellé lisible par l'utilisateur.
+   * Utilise la configuration `transportTypesConfig`.
+   * @param typeId - L'identifiant du type de ligne (ex: 'Subway', 'Bus').
+   * @returns Le libellé correspondant (ex: 'Métro', 'Bus'), ou l'identifiant si non trouvé.
+   */
   const translateLineType = (typeId: string): string => {
-    const foundType = transportTypesConfig.find(t => t.id === typeId);
+    const foundType = transportTypesConfig.find((t) => t.id === typeId);
     return foundType ? foundType.label : typeId;
   };
-
   return (
     <Card className="flex w-full justify-center items-center">
       <CardContent className="flex flex-col w-full gap-2">
@@ -316,7 +435,10 @@ const SearchCard: React.FC<SearchCardProps> = ({
               disabled={geolocLoading}
               title="Utiliser ma position actuelle"
             >
-              <MapPin size={18} className={geolocLoading ? "animate-pulse" : ""} />
+              <MapPin
+                size={18}
+                className={geolocLoading ? 'animate-pulse' : ''}
+              />
             </Button>
             <Button
               variant="ghost"
@@ -359,10 +481,16 @@ const SearchCard: React.FC<SearchCardProps> = ({
 
         {/* Section pour éviter des lignes/stations */}
         <div className="flex items-center justify-between mb-2">
-          <div className="text-sm font-medium">Préférences d&apos;itinéraire</div>
+          <div className="text-sm font-medium">
+            Préférences d&apos;itinéraire
+          </div>
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-1"
+              >
                 <Ban size={16} />
                 <span>Éviter</span>
                 {(stationsToAvoid.length > 0 || linesToAvoid.length > 0) && (
@@ -388,12 +516,18 @@ const SearchCard: React.FC<SearchCardProps> = ({
                       fetchOptions={fetchStops}
                       emptyMessage="Aucun résultat."
                       placeholder="Rechercher une station"
-                      onValueChange={(value) => value && addStationToAvoid(value)}
+                      onValueChange={(value) =>
+                        value && addStationToAvoid(value)
+                      }
                       value={null}
                     />
                     <div className="flex flex-wrap gap-2 mt-2">
                       {stationsToAvoid.map((station) => (
-                        <Badge key={station.lname} variant="secondary" className="flex items-center gap-1">
+                        <Badge
+                          key={station.lname}
+                          variant="secondary"
+                          className="flex items-center gap-1"
+                        >
                           {station.lname}
                           <Button
                             variant="ghost"
@@ -416,19 +550,19 @@ const SearchCard: React.FC<SearchCardProps> = ({
                 <TabsContent value="lines" className="space-y-4">
                   <div className="space-y-2">
                     <Label>Types de transport</Label>
-                    <ToggleGroup 
-                      type="multiple" 
+                    <ToggleGroup
+                      type="multiple"
                       variant="outline"
                       value={selectedTransportTypes}
                       onValueChange={handleTransportTypeChange}
-                      className='w-full'
+                      className="w-full"
                     >
-                      {transportTypesConfig.map(type => (
-                        <ToggleGroupItem 
-                          key={type.id} 
+                      {transportTypesConfig.map((type) => (
+                        <ToggleGroupItem
+                          key={type.id}
                           value={type.id}
                           aria-label={type.label}
-                          className='flex items-center'
+                          className="flex items-center"
                         >
                           {getTransportIcon(type.id)}
                         </ToggleGroupItem>
@@ -438,49 +572,68 @@ const SearchCard: React.FC<SearchCardProps> = ({
                   <div className="space-y-2">
                     <Label htmlFor="lineToAvoid">Lignes à éviter</Label>
                     <Command className="rounded-lg border shadow-md">
-                      <CommandInput 
-                        placeholder="Rechercher une ligne..." 
+                      <CommandInput
+                        placeholder="Rechercher une ligne..."
                         value={lineSearchQuery}
                         onValueChange={setLineSearchQuery}
                       />
                       <CommandList>
-                        <CommandEmpty>Aucune ligne trouvée pour les types sélectionnés.</CommandEmpty>
+                        <CommandEmpty>
+                          Aucune ligne trouvée pour les types sélectionnés.
+                        </CommandEmpty>
                         <ScrollArea className="h-[150px]">
                           {Object.entries(lines)
-                            .filter(([typeId]) => selectedTransportTypes.includes(typeId))
+                            .filter(([typeId]) =>
+                              selectedTransportTypes.includes(typeId),
+                            )
                             .map(([typeId, linesOfType]) => {
-                            if (!linesOfType) return null;
-                            
-                            const matchingLines = Object.entries(linesOfType).filter(
-                              ([, lineInfo]) => lineInfo.name.toLowerCase().includes(lineSearchQuery.toLowerCase())
-                            );
-                            
-                            if (matchingLines.length === 0) return null;
-                            
-                            return (
-                              <CommandGroup key={typeId} heading={translateLineType(typeId)}>
-                                {matchingLines.map(([id, lineInfo]) => (
-                                  <CommandItem
-                                    key={id}
-                                    onSelect={() => addLineToAvoid(lineInfo.name)}
-                                    className="flex items-center gap-2"
-                                  >
-                                    <div 
-                                      className="w-3 h-3 rounded-full" 
-                                      style={{ backgroundColor: `#${lineInfo.color}` }}
-                                    />
-                                    <span>{lineInfo.name}</span>
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            );
-                          })}
+                              if (!linesOfType) return null;
+
+                              const matchingLines = Object.entries(
+                                linesOfType,
+                              ).filter(([, lineInfo]) =>
+                                lineInfo.name
+                                  .toLowerCase()
+                                  .includes(lineSearchQuery.toLowerCase()),
+                              );
+
+                              if (matchingLines.length === 0) return null;
+
+                              return (
+                                <CommandGroup
+                                  key={typeId}
+                                  heading={translateLineType(typeId)}
+                                >
+                                  {matchingLines.map(([id, lineInfo]) => (
+                                    <CommandItem
+                                      key={id}
+                                      onSelect={() =>
+                                        addLineToAvoid(lineInfo.name)
+                                      }
+                                      className="flex items-center gap-2"
+                                    >
+                                      <div
+                                        className="w-3 h-3 rounded-full"
+                                        style={{
+                                          backgroundColor: `#${lineInfo.color}`,
+                                        }}
+                                      />
+                                      <span>{lineInfo.name}</span>
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              );
+                            })}
                         </ScrollArea>
                       </CommandList>
                     </Command>
                     <div className="flex flex-wrap gap-2 mt-2">
                       {linesToAvoid.map((line) => (
-                        <Badge key={line} variant="secondary" className="flex items-center gap-1">
+                        <Badge
+                          key={line}
+                          variant="secondary"
+                          className="flex items-center gap-1"
+                        >
                           {line}
                           <Button
                             variant="ghost"
@@ -516,7 +669,7 @@ const SearchCard: React.FC<SearchCardProps> = ({
           onClick={handleSearch}
           disabled={isSearchDisabled}
         >
-          {loading ? "Recherche en cours..." : "Trouver l'itinéraire"}
+          {loading ? 'Recherche en cours...' : "Trouver l'itinéraire"}
           <Search className="ml-2" />
         </Button>
       </CardContent>

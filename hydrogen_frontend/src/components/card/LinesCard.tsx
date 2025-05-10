@@ -14,14 +14,34 @@ import { LineBasicInfo, LinesGroupedByType } from '@/hooks/useLines';
 import { getContrastColor } from '@/utils/colorUtils';
 import { getTransportIcon } from '@/utils/getTransportIcon';
 
+/**
+ * Propriétés pour le composant `LinesCard`.
+ */
 interface LineCardProps {
+  /** Les lignes de transport groupées par type. */
   lines: LinesGroupedByType;
+  /** L'identifiant de la ligne actuellement sélectionnée, ou `null`. */
   selectedLine: string | null;
+  /** Indique si les données des lignes sont en cours de chargement. */
   loading: boolean;
+  /** Message d'erreur en cas de problème lors du chargement des lignes, ou `null`. */
   error: string | null;
+  /**
+   * Fonction de rappel appelée lorsqu'une ligne est sélectionnée.
+   * @param lineId - L'identifiant de la ligne sélectionnée.
+   * @param color - La couleur de la ligne sélectionnée.
+   */
   onLineSelect: (lineId: string, color: string) => void;
 }
 
+/**
+ * Composant `LinesCard` qui affiche une liste de lignes de transport.
+ * Permet de rechercher des lignes et de les sélectionner pour afficher leurs détails.
+ * Les lignes sont regroupées par type (métro, bus, etc.) dans des sections accordéon.
+ *
+ * @param props - Les propriétés du composant.
+ * @returns Le composant carte affichant les lignes.
+ */
 const LinesCard: React.FC<LineCardProps> = ({
   lines,
   selectedLine,
@@ -31,7 +51,10 @@ const LinesCard: React.FC<LineCardProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState<string>('');
 
-  // Filtrer les lignes en fonction de la recherche
+  /**
+   * Filtre les lignes affichées en fonction du terme de recherche saisi par l'utilisateur.
+   * La recherche s'effectue sur le nom de la ligne (insensible à la casse).
+   */
   const filteredLines = React.useMemo(() => {
     if (!searchTerm.trim()) return lines;
 
@@ -82,7 +105,10 @@ const LinesCard: React.FC<LineCardProps> = ({
                 <AccordionTrigger className="font-medium">
                   <div className="flex items-center">
                     {getTransportIcon(type)}
-                    <span>{type} ({typeLines ? Object.keys(typeLines).length : 0})</span>
+                    <span>
+                      {type} (
+                      {typeLines ? Object.keys(typeLines).length : 0})
+                    </span>
                   </div>
                 </AccordionTrigger>
                 <AccordionContent>

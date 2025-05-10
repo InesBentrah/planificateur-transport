@@ -15,6 +15,17 @@ type Props = {
   disableMapClicks?: boolean;
 };
 
+/**
+ * Composant principal de la page d'accueil.
+ * Affiche une carte interactive avec les arrêts et potentiellement une ligne de transport.
+ *
+ * @param arrets - Liste des étapes (arrêts) à afficher sur la carte.
+ * @param setPosition - Fonction pour définir l'arrêt de départ sélectionné.
+ * @param setDestination - Fonction pour définir l'arrêt de destination sélectionné.
+ * @param lineDetails - Détails de la ligne à afficher sur la carte (optionnel).
+ * @param disableMapClicks - Booléen pour désactiver les clics sur la carte (par défaut `false`).
+ * @returns Le composant de la page d'accueil.
+ */
 const Home = ({
   arrets,
   setPosition,

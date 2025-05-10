@@ -1,4 +1,9 @@
-// Fonction pour déterminer la couleur du texte en fonction de la couleur de fond
+/**
+ * Détermine la couleur de texte (noir ou blanc) offrant le meilleur contraste.
+ *
+ * @param hexColor - La couleur de fond au format hexadécimal (sans le '#', ex: "RRGGBB").
+ * @returns La couleur de texte contrastée ("#000000" pour noir ou "#ffffff" pour blanc).
+ */
 export const getContrastColor = (hexColor: string): string => {
   // Convertir la couleur hex en RGB
   const r = parseInt(hexColor.substring(0, 2), 16);

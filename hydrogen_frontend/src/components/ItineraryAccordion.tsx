@@ -16,6 +16,10 @@ import {
 import { Stop } from '@/types/Stop';
 import { Etape } from '@/types/Etape';
 
+/**
+ * Représente un segment d'un itinéraire, qui peut être un trajet en transport,
+ * une section de marche, le point de départ ou le point d'arrivée.
+ */
 interface Segment {
   type: 'transport' | 'walking' | 'departure' | 'arrival';
   ligne: string | null;
@@ -29,10 +33,20 @@ interface Segment {
   arrivalTime: string | null;
 }
 
+/**
+ * Propriétés pour le composant ItineraryAccordion.
+ */
 interface ItineraryAccordionProps {
   arrets: Etape[];
 }
 
+/**
+ * Composant qui affiche les détails d'un itinéraire sous forme d'accordéon.
+ * Chaque section de l'accordéon peut représenter une étape ou un segment de l'itinéraire.
+ * @param props - Les propriétés du composant.
+ * @param props.arrets - La liste des étapes de l'itinéraire à afficher.
+ * @returns Le composant accordéon de l'itinéraire.
+ */
 const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
   // Convertir les étapes en segments
   const segments = useMemo(() => {

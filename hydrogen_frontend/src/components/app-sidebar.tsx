@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 import SearchCard from '@/components/card/SearchCard';
-import IntineraryCard from './card/ItineraryCard';
+import ItineraryCard from './card/ItineraryCard';
 import LinesCard from './card/LinesCard';
 import { ChevronUp } from 'lucide-react';
 import { StopRep } from '@/types/StopRep';
@@ -54,6 +54,14 @@ type Props = Readonly<{
   onLineSelect: (lineId: string, color: string) => void;
 }>;
 
+/**
+ * Composant représentant la barre latérale principale de l'application.
+ * Il affiche soit la recherche d'itinéraire et les détails de l'itinéraire,
+ * soit les informations sur les lignes de transport, en fonction de la route actuelle.
+ * Il permet également de naviguer entre les différentes sections de l'application.
+ * @param props - Les propriétés du composant.
+ * @returns Le composant de la barre latérale.
+ */
 export function AppSidebar({
   position,
   destination,
@@ -116,7 +124,7 @@ export function AppSidebar({
             <SidebarGroup>
               <SidebarGroupLabel>Itinéraire</SidebarGroupLabel>
               <SidebarGroupContent>
-                <IntineraryCard
+                <ItineraryCard
                   loading={loading}
                   error={error}
                   arrets={arrets}
