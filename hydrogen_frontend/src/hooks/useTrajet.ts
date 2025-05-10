@@ -11,10 +11,7 @@ interface DeroulementResponse {
 }
 
 // Hook personnalisé
-const useTrajet = (
-  position: StopRep | null,
-  destination: StopRep | null
-) => {
+const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -26,13 +23,13 @@ const useTrajet = (
 
   // Fonction pour récupérer l'itinéraire
   const fetchItineraire = async (
-    position: StopRep, 
-    destination: StopRep, 
+    position: StopRep,
+    destination: StopRep,
     departureTime?: string, // Format HH:mm
   ) => {
     try {
       setLoading(true);
-  
+
       // Données à envoyer dans la requête POST
       const postData = {
         startLat: position.latitude,
@@ -41,10 +38,10 @@ const useTrajet = (
         endLon: destination.longitude,
         departureTime: departureTime, // Peut être undefined
       };
-  
+
       // URL de l'API
       const url = '/api/itineraries';
-  
+
       // Requête POST
       const response = await fetch(url, {
         method: 'POST',
@@ -53,43 +50,63 @@ const useTrajet = (
         },
         body: JSON.stringify(postData),
       });
-  
+
       // Vérification de la réponse
       if (!response.ok) {
         throw new Error(`Erreur HTTP: ${response.status}`);
       }
-  
+
       // Récupération des données JSON
       const jsonData: DeroulementResponse = await response.json();
       if (jsonData.deroulement.length > 0) {
         if (jsonData.deroulement[0].stop.coordonnees === null) {
-          jsonData.deroulement[0] = convertToEtape(position, 'Départ', 'C1D95C', jsonData.deroulement[0].time);
+          jsonData.deroulement[0] = convertToEtape(
+            position,
+            'Marche à pied',
+            'C1D95C',
+            jsonData.deroulement[0].time,
+          );
         }
-        if (jsonData.deroulement[jsonData.deroulement.length - 1].stop.coordonnees === null) {
-          jsonData.deroulement[jsonData.deroulement.length - 1] = convertToEtape(destination, 'Arrivée', 'C1D95C', jsonData.deroulement[jsonData.deroulement.length - 1].time);
+        if (
+          jsonData.deroulement[jsonData.deroulement.length - 1].stop
+            .coordonnees === null
+        ) {
+          jsonData.deroulement[jsonData.deroulement.length - 1] =
+            convertToEtape(
+              destination,
+              'Marche à pied',
+              'C1D95C',
+              jsonData.deroulement[jsonData.deroulement.length - 1].time,
+            );
         }
       }
       setArrets(jsonData.deroulement);
-  
+
       // Calcul de la distance
       setDistanceTotale(jsonData.distance);
-  
+
       // Durée estimée
       setDureeEstimee(jsonData.duree);
-  
+
       // Extraction des lignes utilisées avec leur couleur (sans doublons et sans valeurs null)
       const lignesSansDoublons = jsonData.deroulement.reduce((acc, current) => {
         if (!current.ligne) return acc;
-        const existeDeja = acc.some((item) => 
-          item.ligne === current.ligne && item.color === current.color
+        const existeDeja = acc.some(
+          (item) =>
+            item.ligne === current.ligne && item.color === current.color,
         );
-        if (!existeDeja) acc.push({ligne: current.ligne, color: current.color});
+        if (!existeDeja)
+          acc.push({ ligne: current.ligne, color: current.color });
         return acc;
       }, [] as { ligne: string | null; color: string | null }[]);
-      
+
       setLignesUtilisees(lignesSansDoublons);
     } catch (err) {
-      setError(err instanceof Error ? err : new Error('Une erreur inconnue est survenue'));
+      setError(
+        err instanceof Error
+          ? err
+          : new Error('Une erreur inconnue est survenue'),
+      );
     } finally {
       setLoading(false);
     }
