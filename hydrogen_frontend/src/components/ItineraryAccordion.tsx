@@ -70,56 +70,26 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
 
       // Premier arrêt
       if (i === 0) {
-        currentSegment = {
-          type: 'departure',
-          ligne: currentArret.ligne,
-          color: currentArret.color,
-          stops: [
-            {
-              stop: currentArret.stop,
-              time: currentArret.time,
-              nextscheduletime: currentArret.nextscheduletime,
-            },
-          ],
-          departureTime: currentArret.time,
-          arrivalTime: null,
-        };
-        result.push(currentSegment);
-        continue;
+        if (currentArret.ligne === 'Marche à pied') {
+          currentSegment = {
+            type: 'departure',
+            ligne: currentArret.ligne,
+            color: currentArret.color,
+            stops: [
+              {
+                stop: currentArret.stop,
+                time: currentArret.time,
+                nextscheduletime: currentArret.nextscheduletime,
+              },
+            ],
+            departureTime: currentArret.time,
+            arrivalTime: null,
+          };
+          result.push(currentSegment);
+        }
       }
 
       const prevArret = arrets[i - 1];
-
-      if (currentArret.ligne === 'Arrivée') {
-        if (
-          result[result.length - 1] &&
-          result[result.length - 1].type === 'walking'
-        ) {
-          // Si le dernier segment est une marche à pied, on l'affiche ici
-          result[result.length - 1].stops.push({
-            stop: currentArret.stop,
-            time: currentArret.time,
-            nextscheduletime: currentArret.nextscheduletime,
-          });
-        }
-
-        currentSegment = {
-          type: 'arrival',
-          ligne: null,
-          color: currentArret.color,
-          stops: [
-            {
-              stop: currentArret.stop,
-              time: currentArret.time,
-              nextscheduletime: currentArret.nextscheduletime,
-            },
-          ],
-          departureTime: null,
-          arrivalTime: currentArret.time,
-        };
-        result.push(currentSegment);
-        break;
-      }
 
       // Si la ligne change, créer un nouveau segment
       if (prevArret && prevArret.ligne !== currentArret.ligne) {
@@ -291,7 +261,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
         // Departure point
         if (segment.type === 'departure') {
           const stop = segment.stops[0];
-          const nextIsWalking = nextSegment?.type === 'walking';
+          const nextIsWalking = true;
 
           return (
             <div
@@ -324,11 +294,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                     <div className="flex items-center gap-1 text-xs text-gray-500">
                       <Footprints size={12} />
                       <span>
-                        Marche à pied vers{' '}
-                        {
-                          nextSegment.stops[nextSegment.stops.length - 1].stop
-                            .nomArret
-                        }
+                        Marche à pied vers {nextSegment.stops[0].stop.nomArret}
                       </span>
                     </div>
                     {nextSegment.departureTime && nextSegment.arrivalTime && (
@@ -378,6 +344,9 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                     <span className="font-medium">
                       {firstStop.stop.nomArret}
                     </span>
+                    {segmentIndex === 0 && (
+                      <span className="text-xs text-gray-500">Départ</span>
+                    )}
                     <div className="flex items-center gap-1 text-xs text-gray-500">
                       {renderLineIcon(segment.ligne, 12)}
                       <span>{segment.ligne}</span>
@@ -411,6 +380,9 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                     <span className="font-medium">
                       {lastStop.stop.nomArret}
                     </span>
+                    {nextSegment === null && (
+                      <span className="text-xs text-gray-500">Arrivée</span>
+                    )}
                     {nextSegment?.type != 'walking' &&
                       renderTimeInfo(
                         lastStop.time,
@@ -483,6 +455,16 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                           <span className="font-medium">
                             {firstStop.stop.nomArret}
                           </span>
+                          {segmentIndex === 0 && (
+                            <span className="text-xs text-gray-500">
+                              Départ
+                            </span>
+                          )}
+                          {nextSegment === null && (
+                            <span className="text-xs text-gray-500">
+                              Arrivée
+                            </span>
+                          )}
                           <div className="flex items-center gap-2 pt-1">
                             <div
                               className="flex items-center gap-1 rounded-full px-3 py-1"
@@ -521,9 +503,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                       </AccordionTrigger>
 
                       <AccordionContent>
-                        <div
-                          className="ml-2 pl-2 py-2"
-                        >
+                        <div className="ml-2 pl-2 py-2">
                           {segment.stops.map((stop, index) => (
                             <div key={index} className="flex flex-col py-1">
                               <div className="flex items-center gap-2">
