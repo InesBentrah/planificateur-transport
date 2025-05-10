@@ -56,9 +56,9 @@ function Layout() {
     }
   };
 
-  const handleSearchItinerary = (departureTime?: string) => {
+  const handleSearchItinerary = (departureTime?: string, stationsToAvoid?: string[], linesToAvoid?: string[]) => {
     if (position && destination) {
-      fetchItineraire(position, destination, departureTime);
+      fetchItineraire(position, destination, departureTime, stationsToAvoid, linesToAvoid);
     }
   };
 

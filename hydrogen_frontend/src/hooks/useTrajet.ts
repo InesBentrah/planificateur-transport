@@ -26,6 +26,8 @@ const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
     position: StopRep,
     destination: StopRep,
     departureTime?: string, // Format HH:mm
+    stationsToAvoid?: string[],
+    linesToAvoid?: string[]
   ) => {
     try {
       setLoading(true);
@@ -37,6 +39,8 @@ const useTrajet = (position: StopRep | null, destination: StopRep | null) => {
         endLat: destination.latitude,
         endLon: destination.longitude,
         departureTime: departureTime, // Peut être undefined
+        stationsToAvoid: stationsToAvoid || [],
+        linesToAvoid: linesToAvoid || []
       };
 
       // URL de l'API

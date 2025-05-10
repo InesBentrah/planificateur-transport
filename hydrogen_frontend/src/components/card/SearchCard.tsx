@@ -5,15 +5,25 @@ import { AutoComplete } from '@/components/autocomplete';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, ArrowDownUp, Clock, MapPin, X } from 'lucide-react';
+import { Search, ArrowDownUp, Clock, MapPin, X, Ban } from 'lucide-react';
 import { StopRep } from '@/types/StopRep';
+import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose
+} from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface SearchCardProps {
   position: StopRep | null;
   destination: StopRep | null;
   onPositionChange: (value: StopRep | null) => void;
   onDestinationChange: (value: StopRep | null) => void;
-  onSearchItinerary: (departureTime?: string) => void;
+  onSearchItinerary: (departureTime?: string, stationsToAvoid?: string[], linesToAvoid?: string[]) => void;
   loading?: boolean;
 }
 
@@ -48,6 +58,9 @@ const SearchCard: React.FC<SearchCardProps> = ({
   const [departureTime, setDepartureTime] = useState<string>('');
   const [useCustomTime, setUseCustomTime] = useState<boolean>(false);
   const [geolocLoading, setGeolocLoading] = useState<boolean>(false);
+  const [stationsToAvoid, setStationsToAvoid] = useState<StopRep[]>([]);
+  const [linesToAvoid, setLinesToAvoid] = useState<string[]>([]);
+  const [lineSearchQuery, setLineSearchQuery] = useState<string>('');
 
   const switchPositionAndDestination = () => {
     const temp = position;
@@ -56,7 +69,11 @@ const SearchCard: React.FC<SearchCardProps> = ({
   };
 
   const handleSearch = () => {
-    onSearchItinerary(useCustomTime ? departureTime : undefined);
+    onSearchItinerary(
+      useCustomTime ? departureTime : undefined,
+      stationsToAvoid.map(station => station.lname),
+      linesToAvoid
+    );
   };
 
   const handleGeolocation = () => {
@@ -181,6 +198,27 @@ const SearchCard: React.FC<SearchCardProps> = ({
     }
   };
 
+  const addStationToAvoid = (station: StopRep) => {
+    if (!stationsToAvoid.some(s => s.lname === station.lname)) {
+      setStationsToAvoid([...stationsToAvoid, station]);
+    }
+  };
+
+  const removeStationToAvoid = (stationName: string) => {
+    setStationsToAvoid(stationsToAvoid.filter(s => s.lname !== stationName));
+  };
+
+  const addLineToAvoid = (line: string) => {
+    if (!linesToAvoid.includes(line) && line.trim() !== '') {
+      setLinesToAvoid([...linesToAvoid, line]);
+    }
+    setLineSearchQuery('');
+  };
+
+  const removeLineToAvoid = (line: string) => {
+    setLinesToAvoid(linesToAvoid.filter(l => l !== line));
+  };
+
   const isSearchDisabled =
     !position || !destination || loading || (useCustomTime && !departureTime);
 
@@ -281,6 +319,111 @@ const SearchCard: React.FC<SearchCardProps> = ({
               />
             </div>
           )}
+        </div>
+
+        {/* Section pour éviter des lignes/stations */}
+        <div className="flex items-center justify-between mb-2">
+          <div className="text-sm font-medium">Préférences d&apos;itinéraire</div>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" className="flex items-center gap-1">
+                <Ban size={16} />
+                <span>Éviter</span>
+                {(stationsToAvoid.length > 0 || linesToAvoid.length > 0) && (
+                  <Badge variant="secondary" className="ml-1">
+                    {stationsToAvoid.length + linesToAvoid.length}
+                  </Badge>
+                )}
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Éviter des lignes ou des stations</DialogTitle>
+              </DialogHeader>
+              <Tabs defaultValue="stations" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="stations">Stations</TabsTrigger>
+                  <TabsTrigger value="lines">Lignes</TabsTrigger>
+                </TabsList>
+                <TabsContent value="stations" className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="stationToAvoid">Stations à éviter</Label>
+                    <AutoComplete
+                      fetchOptions={fetchStops}
+                      emptyMessage="Aucun résultat."
+                      placeholder="Rechercher une station"
+                      onValueChange={(value) => value && addStationToAvoid(value)}
+                      value={null}
+                    />
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {stationsToAvoid.map((station) => (
+                        <Badge key={station.lname} variant="secondary" className="flex items-center gap-1">
+                          {station.lname}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-4 w-4 p-0 ml-1"
+                            onClick={() => removeStationToAvoid(station.lname)}
+                          >
+                            <X size={10} />
+                          </Button>
+                        </Badge>
+                      ))}
+                      {stationsToAvoid.length === 0 && (
+                        <div className="text-sm text-muted-foreground">
+                          Aucune station à éviter sélectionnée
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </TabsContent>
+                <TabsContent value="lines" className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="lineToAvoid">Lignes à éviter</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="lineToAvoid"
+                        placeholder="Exemple: RER A, Ligne 1"
+                        value={lineSearchQuery}
+                        onChange={(e) => setLineSearchQuery(e.target.value)}
+                      />
+                      <Button 
+                        onClick={() => addLineToAvoid(lineSearchQuery.trim())}
+                        size="sm"
+                      >
+                        Ajouter
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {linesToAvoid.map((line) => (
+                        <Badge key={line} variant="secondary" className="flex items-center gap-1">
+                          {line}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-4 w-4 p-0 ml-1"
+                            onClick={() => removeLineToAvoid(line)}
+                          >
+                            <X size={10} />
+                          </Button>
+                        </Badge>
+                      ))}
+                      {linesToAvoid.length === 0 && (
+                        <div className="text-sm text-muted-foreground">
+                          Aucune ligne à éviter sélectionnée
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </TabsContent>
+              </Tabs>
+              <div className="flex justify-end">
+                <DialogClose asChild>
+                  <Button>Fermer</Button>
+                </DialogClose>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
 
         <Button

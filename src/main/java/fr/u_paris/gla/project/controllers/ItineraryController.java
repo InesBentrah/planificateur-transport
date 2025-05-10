@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Contrôleur pour gérer les requêtes API liées aux itinéraires.
@@ -48,6 +50,15 @@ public class ItineraryController {
             
             boolean isDijkstra = request.getAlgorithm() == null || "dijkstra".equalsIgnoreCase(request.getAlgorithm());
             
+            // Récupérer les stations et lignes à éviter
+            ArrayList<String> stationsToAvoid = request.getStationsToAvoid() != null ? 
+                new ArrayList<>(request.getStationsToAvoid()) : 
+                new ArrayList<>();
+                
+            ArrayList<String> linesToAvoid = request.getLinesToAvoid() != null ? 
+                new ArrayList<>(request.getLinesToAvoid()) : 
+                new ArrayList<>();
+            
             Trajet trajet = calculateItinerary(
                 request.getStartLat(),
                 request.getStartLon(),
@@ -55,7 +66,9 @@ public class ItineraryController {
                 request.getEndLon(),
                 isDijkstra,
                 departureTime,
-                request.isTimeOptimized()
+                request.isTimeOptimized(),
+                stationsToAvoid,
+                linesToAvoid
             );
             
             return ResponseEntity.ok(trajet);
@@ -71,7 +84,9 @@ public class ItineraryController {
         double endLon,
         boolean isDijkstra,
         String departureTime,
-        boolean timeOptimized
+        boolean timeOptimized,
+        ArrayList<String> stationsToAvoid,
+        ArrayList<String> linesToAvoid
     ) {
         // Création des coordonnées de départ et d'arrivée
         Coordonnees startCoord = new Coordonnees(startLat, startLon);
@@ -79,7 +94,7 @@ public class ItineraryController {
         
         // Calcul du plus court chemin
         this.recherche = isDijkstra ? this.dijkstraAlgorithm : this.aStarAlgorithm;
-        this.recherche.plusCourtChemin(startCoord, endCoord, timeOptimized, departureTime);
+        this.recherche.plusCourtChemin(startCoord, endCoord, timeOptimized, departureTime, stationsToAvoid, linesToAvoid);
         return this.recherche.getTrajet();
     }
 }
@@ -95,4 +110,6 @@ class ItineraryRequest {
     private String algorithm;
     private String departureTime;
     private boolean timeOptimized = false;
+    private List<String> stationsToAvoid;
+    private List<String> linesToAvoid;
 }
