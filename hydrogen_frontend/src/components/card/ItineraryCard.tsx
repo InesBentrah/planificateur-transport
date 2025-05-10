@@ -49,15 +49,17 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
     return (
       <Card>
         <CardContent className="flex w-full min-h-10 justify-center items-center">
-          <p className="text-gray-500">Recherchez un itinéraire pour voir les détails</p>
+          <p className="text-gray-500">
+            Recherchez un itinéraire pour voir les détails
+          </p>
         </CardContent>
       </Card>
     );
   }
 
   // Trouver les heures de départ et d'arrivée
-  const departureTime = arrets[0]?.time ?? "N/A";
-  const arrivalTime = arrets[arrets.length - 1]?.time ?? "N/A";
+  const departureTime = arrets[0]?.time ?? 'N/A';
+  const arrivalTime = arrets[arrets.length - 1]?.time ?? 'N/A';
 
   return (
     <Card>
@@ -65,7 +67,9 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <Timer size={18} />
-            <span>{dureeEstimee > 0 ? `${dureeEstimee} min` : 'Durée inconnue'}</span>
+            <span>
+              {dureeEstimee > 0 ? `${dureeEstimee} min` : 'Durée inconnue'}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <Route size={18} />
@@ -92,18 +96,22 @@ const IntineraryCard: React.FC<IntineraryCardProps> = ({
             <div className="flex flex-wrap gap-2">
               {lignesUtilisees.map((ligne, index) => (
                 <React.Fragment key={index}>
-                  {(ligne.ligne !== "Marche à pied" && ligne.ligne !== "Départ" && ligne.ligne !== "Arrivée")
-                    && (
-                    <div 
-                      className="flex items-center gap-1 text-primary rounded-full px-3 py-1"
-                      style={{
-                        backgroundColor: `#${ligne.color}`
-                      }}
-                    >
+                  {ligne.ligne !== 'Marche à pied' &&
+                    ligne.ligne !== 'Départ' &&
+                    ligne.ligne !== 'Arrivée' && (
+                      <div
+                        className="flex items-center gap-1 text-primary rounded-full px-3 py-1"
+                        style={{
+                          backgroundColor: ligne.color
+                            ? `#${ligne.color}20`
+                            : 'rgba(0, 0, 0, 0.1)',
+                          color: ligne.color ? `#${ligne.color}` : 'inherit',
+                        }}
+                      >
                         <Bus size={14} />
-                        <span className="text-sm">{ligne.ligne}</span>
-                    </div>
-                  )}
+                        <span className="text-sm ">{ligne.ligne}</span>
+                      </div>
+                    )}
                 </React.Fragment>
               ))}
             </div>

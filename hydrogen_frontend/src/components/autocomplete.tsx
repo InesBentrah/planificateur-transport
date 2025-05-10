@@ -160,17 +160,17 @@ export const AutoComplete = ({
             }}
             placeholder={placeholder}
             disabled={disabled}
-            className={cn("text-base", inputClassName)}
+            className={cn('text-base', inputClassName)}
           />
         </div>
         <div className="relative mt-1">
           <div
             className={cn(
-              'animate-in fade-in-0 zoom-in-95 absolute top-0 z-20 w-full rounded-xl bg-white outline-none',
+              'animate-in fade-in-0 zoom-in-95 absolute top-0 z-20 w-full rounded-xl bg-popover outline-none',
               isOpen ? 'block' : 'hidden',
             )}
           >
-            <CommandList className="rounded-lg ring-1 ring-slate-200">
+            <CommandList className="rounded-lg border shadow-md">
               {loading ? (
                 <CommandPrimitive.Loading>
                   <div className="p-1">
@@ -196,7 +196,7 @@ export const AutoComplete = ({
                       ) : null}
                       {option.lname}
                       {(option.connections ?? []).length > 0 ? (
-                        <span className="ml-auto text-xs text-gray-500">
+                        <span className="ml-auto text-xs text-muted-foreground">
                           {option.connections?.join(', ') ?? ''}
                         </span>
                       ) : null}

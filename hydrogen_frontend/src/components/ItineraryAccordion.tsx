@@ -483,7 +483,7 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
                           <span className="font-medium">
                             {firstStop.stop.nomArret}
                           </span>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 pt-1">
                             <div
                               className="flex items-center gap-1 rounded-full px-3 py-1"
                               style={{

@@ -12,6 +12,8 @@ import { StopRep } from '@/types/StopRep';
 
 import useTrajet from './hooks/useTrajet';
 import useLines from './hooks/useLines';
+import { ThemeProvider } from './components/theme-provider';
+import { ModeToggle } from './components/mode-toggle';
 
 function Layout() {
   const location = useLocation();
@@ -54,9 +56,7 @@ function Layout() {
     }
   };
 
-  const handleSearchItinerary = (
-    departureTime?: string,
-  ) => {
+  const handleSearchItinerary = (departureTime?: string) => {
     if (position && destination) {
       fetchItineraire(position, destination, departureTime);
     }
@@ -82,65 +82,70 @@ function Layout() {
   };
 
   return (
-    <SidebarProvider>
-      <AppSidebar
-        position={position}
-        destination={destination}
-        handlePositionChange={handlePositionChange}
-        handleDestinationChange={handleDestinationChange}
-        currentRoute={getCurrentRouteName()}
-        onSearchItinerary={handleSearchItinerary}
-        loading={trajetLoading}
-        error={trajetError}
-        arrets={arrets}
-        distanceTotale={distanceTotale}
-        dureeEstimee={dureeEstimee}
-        lignesUtilisees={lignesUtilisees}
-        lines={lines}
-        selectedLine={selectedLine}
-        linesLoading={linesLoading}
-        linesError={linesError}
-        lineDetails={lineDetails}
-        resetSelectedLine={resetSelectedLine}
-        resetItineraire={resetItineraire}
-        onLineSelect={handleLineSelect}
-      />
-      <main className="flex flex-col w-full relative">
-        <SidebarTrigger
-          size="lg"
-          className="absolute top-4 left-4 z-50"
-          variant="outline"
+    <ThemeProvider>
+      <SidebarProvider>
+        <AppSidebar
+          position={position}
+          destination={destination}
+          handlePositionChange={handlePositionChange}
+          handleDestinationChange={handleDestinationChange}
+          currentRoute={getCurrentRouteName()}
+          onSearchItinerary={handleSearchItinerary}
+          loading={trajetLoading}
+          error={trajetError}
+          arrets={arrets}
+          distanceTotale={distanceTotale}
+          dureeEstimee={dureeEstimee}
+          lignesUtilisees={lignesUtilisees}
+          lines={lines}
+          selectedLine={selectedLine}
+          linesLoading={linesLoading}
+          linesError={linesError}
+          lineDetails={lineDetails}
+          resetSelectedLine={resetSelectedLine}
+          resetItineraire={resetItineraire}
+          onLineSelect={handleLineSelect}
         />
-        <AnimatePresence mode="wait" initial={false}>
-          <Routes location={location} key={location.pathname}>
-            <Route
-              path="/"
-              element={
-                <Home
-                  arrets={arrets}
-                  setPosition={handlePositionChange}
-                  setDestination={handleDestinationChange}
-                  disableMapClicks={false}
-                />
-              }
-            />
-            <Route
-              path="/lines"
-              element={
-                <Home
-                  arrets={arrets}
-                  setPosition={handlePositionChange}
-                  setDestination={handleDestinationChange}
-                  lineDetails={lineDetails}
-                  disableMapClicks={true}
-                />
-              }
-            />
-            <Route path="/info" element={<Info />} />
-          </Routes>
-        </AnimatePresence>
-      </main>
-    </SidebarProvider>
+        <main className="flex flex-col w-full relative">
+          <SidebarTrigger
+            size="lg"
+            className="absolute top-4 left-4 z-50"
+            variant="outline"
+          />
+          <div className="absolute top-4 right-12 z-50">
+            <ModeToggle />
+          </div>
+          <AnimatePresence mode="wait" initial={false}>
+            <Routes location={location} key={location.pathname}>
+              <Route
+                path="/"
+                element={
+                  <Home
+                    arrets={arrets}
+                    setPosition={handlePositionChange}
+                    setDestination={handleDestinationChange}
+                    disableMapClicks={false}
+                  />
+                }
+              />
+              <Route
+                path="/lines"
+                element={
+                  <Home
+                    arrets={arrets}
+                    setPosition={handlePositionChange}
+                    setDestination={handleDestinationChange}
+                    lineDetails={lineDetails}
+                    disableMapClicks={true}
+                  />
+                }
+              />
+              <Route path="/info" element={<Info />} />
+            </Routes>
+          </AnimatePresence>
+        </main>
+      </SidebarProvider>
+    </ThemeProvider>
   );
 }
 
