@@ -31,7 +31,7 @@ public class Parcours_Dijkstra extends Parcours {
             Parcours_Dijkstra recherche = new Parcours_Dijkstra(this.embeddedNeo4j,this.stopServices);
             boolean trajetTemps = false;
             String currenttime =  "11:00";//LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
-            ArrayList<Coordonnees> stationsAEviter = new ArrayList<>();
+            ArrayList<String> stationsAEviter = new ArrayList<>();
             ArrayList<String> lignesAEviter = new ArrayList<>();
 
             recherche.plusCourtChemin(c1, c2, trajetTemps, currenttime, stationsAEviter, lignesAEviter);

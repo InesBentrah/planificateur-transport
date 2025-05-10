@@ -89,7 +89,7 @@ public abstract class Parcours {
      * @param  end Coordonnées d'arrivée
      * @param distance Algo en mode distance ou temps
      */
-    public void plusCourtChemin(Coordonnees start, Coordonnees end, boolean distance, String time, ArrayList<Coordonnees> stationsAEviter, ArrayList<String> lignesAEviter){
+    public void plusCourtChemin(Coordonnees start, Coordonnees end, boolean distance, String time, ArrayList<String> stationsAEviter, ArrayList<String> lignesAEviter){
          this.startStop = start;
          this.endStop = end;
          this.startTime = time;
@@ -108,7 +108,7 @@ public abstract class Parcours {
         plusCourtCheminAlgo(this.startStop,this.endStop, distance,time, stationsAEviter, lignesAEviter);
     }
 
-    private void plusCourtCheminAlgo(Coordonnees startStop, Coordonnees endStop, boolean distance, String time, ArrayList<Coordonnees> stationsAEviter, ArrayList<String> lignesAEviter) {
+    private void plusCourtCheminAlgo(Coordonnees startStop, Coordonnees endStop, boolean distance, String time, ArrayList<String> stationsAEviter, ArrayList<String> lignesAEviter) {
         duree.put(startStop, 0);
         distances.put(startStop, 0.0);
         queue = new PriorityQueue<>(getComparator(endStop, distance));
@@ -142,8 +142,8 @@ public abstract class Parcours {
                     String type="";
                     Node neighborNode = rel.getOtherNode(currentNode);
                     Coordonnees neighbor = new Coordonnees((double) neighborNode.getProperty("lat"), (double) neighborNode.getProperty("lon"));
-
-                    if(stationsAEviter.contains(neighbor)) continue;
+                    String name = (String) neighborNode.getProperty("name");
+                    if(stationsAEviter.contains(name)) continue;
 
                     double weight = (double) rel.getProperty("distance");
                     double newDist = distances.get(current) + weight;
