@@ -17,6 +17,18 @@ import {
   DialogClose
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList
+} from '@/components/ui/command';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import useLines from '@/hooks/useLines';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { getTransportIcon } from '@/utils/getTransportIcon'; // Assurez-vous que le chemin est correct
 
 interface SearchCardProps {
   position: StopRep | null;
@@ -47,6 +59,15 @@ const idfBounds: [[number, number], [number, number]] = [
   [49.153, 3.16], // Coin nord-est (lat, lng)
 ];
 
+// Configuration des types de transport
+const transportTypesConfig = [
+  { id: 'Rail', label: 'RER/Train' },
+  { id: 'Subway', label: 'Métro' },
+  { id: 'Bus', label: 'Bus' },
+  { id: 'Tram', label: 'Tramway' },
+  { id: 'Funicular', label: 'Funiculaire' }
+];
+
 const SearchCard: React.FC<SearchCardProps> = ({
   position,
   destination,
@@ -61,6 +82,11 @@ const SearchCard: React.FC<SearchCardProps> = ({
   const [stationsToAvoid, setStationsToAvoid] = useState<StopRep[]>([]);
   const [linesToAvoid, setLinesToAvoid] = useState<string[]>([]);
   const [lineSearchQuery, setLineSearchQuery] = useState<string>('');
+  const [selectedTransportTypes, setSelectedTransportTypes] = useState<string[]>(
+    []
+  );
+  
+  const { lines } = useLines();
 
   const switchPositionAndDestination = () => {
     const temp = position;
@@ -208,9 +234,9 @@ const SearchCard: React.FC<SearchCardProps> = ({
     setStationsToAvoid(stationsToAvoid.filter(s => s.lname !== stationName));
   };
 
-  const addLineToAvoid = (line: string) => {
-    if (!linesToAvoid.includes(line) && line.trim() !== '') {
-      setLinesToAvoid([...linesToAvoid, line]);
+  const addLineToAvoid = (lineName: string) => {
+    if (!linesToAvoid.includes(lineName) && lineName.trim() !== '') {
+      setLinesToAvoid([...linesToAvoid, lineName]);
     }
     setLineSearchQuery('');
   };
@@ -219,8 +245,18 @@ const SearchCard: React.FC<SearchCardProps> = ({
     setLinesToAvoid(linesToAvoid.filter(l => l !== line));
   };
 
+  const handleTransportTypeChange = (types: string[]) => {
+      setSelectedTransportTypes(types);
+  };
+
   const isSearchDisabled =
     !position || !destination || loading || (useCustomTime && !departureTime);
+
+  // Fonction pour traduire le type de ligne
+  const translateLineType = (typeId: string): string => {
+    const foundType = transportTypesConfig.find(t => t.id === typeId);
+    return foundType ? foundType.label : typeId;
+  };
 
   return (
     <Card className="flex w-full justify-center items-center">
@@ -379,21 +415,69 @@ const SearchCard: React.FC<SearchCardProps> = ({
                 </TabsContent>
                 <TabsContent value="lines" className="space-y-4">
                   <div className="space-y-2">
+                    <Label>Types de transport</Label>
+                    <ToggleGroup 
+                      type="multiple" 
+                      variant="outline"
+                      value={selectedTransportTypes}
+                      onValueChange={handleTransportTypeChange}
+                      className='w-full'
+                    >
+                      {transportTypesConfig.map(type => (
+                        <ToggleGroupItem 
+                          key={type.id} 
+                          value={type.id}
+                          aria-label={type.label}
+                          className='flex items-center'
+                        >
+                          {getTransportIcon(type.id)}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                  <div className="space-y-2">
                     <Label htmlFor="lineToAvoid">Lignes à éviter</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="lineToAvoid"
-                        placeholder="Exemple: RER A, Ligne 1"
+                    <Command className="rounded-lg border shadow-md">
+                      <CommandInput 
+                        placeholder="Rechercher une ligne..." 
                         value={lineSearchQuery}
-                        onChange={(e) => setLineSearchQuery(e.target.value)}
+                        onValueChange={setLineSearchQuery}
                       />
-                      <Button 
-                        onClick={() => addLineToAvoid(lineSearchQuery.trim())}
-                        size="sm"
-                      >
-                        Ajouter
-                      </Button>
-                    </div>
+                      <CommandList>
+                        <CommandEmpty>Aucune ligne trouvée pour les types sélectionnés.</CommandEmpty>
+                        <ScrollArea className="h-[150px]">
+                          {Object.entries(lines)
+                            .filter(([typeId]) => selectedTransportTypes.includes(typeId))
+                            .map(([typeId, linesOfType]) => {
+                            if (!linesOfType) return null;
+                            
+                            const matchingLines = Object.entries(linesOfType).filter(
+                              ([, lineInfo]) => lineInfo.name.toLowerCase().includes(lineSearchQuery.toLowerCase())
+                            );
+                            
+                            if (matchingLines.length === 0) return null;
+                            
+                            return (
+                              <CommandGroup key={typeId} heading={translateLineType(typeId)}>
+                                {matchingLines.map(([id, lineInfo]) => (
+                                  <CommandItem
+                                    key={id}
+                                    onSelect={() => addLineToAvoid(lineInfo.name)}
+                                    className="flex items-center gap-2"
+                                  >
+                                    <div 
+                                      className="w-3 h-3 rounded-full" 
+                                      style={{ backgroundColor: `#${lineInfo.color}` }}
+                                    />
+                                    <span>{lineInfo.name}</span>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            );
+                          })}
+                        </ScrollArea>
+                      </CommandList>
+                    </Command>
                     <div className="flex flex-wrap gap-2 mt-2">
                       {linesToAvoid.map((line) => (
                         <Badge key={line} variant="secondary" className="flex items-center gap-1">

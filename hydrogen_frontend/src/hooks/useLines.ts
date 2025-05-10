@@ -34,9 +34,13 @@ export default function useLines() {
   const [lineDetails, setLineDetails] = useState<LineDetails | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [lineDetailsCache, setLineDetailsCache] = useState<Record<string, LineDetails>>({});
 
   // Fonction pour récupérer toutes les lignes
   const fetchLines = async () => {
+    // Si nous avons déjà des lignes, ne pas refetch
+    if (Object.keys(lines).length > 0) return;
+    
     setLoading(true);
     try {
       const response = await fetch('/api/lines');
@@ -54,6 +58,13 @@ export default function useLines() {
 
   // Fonction pour récupérer les détails d'une ligne
   const fetchLineDetails = async (lineId: string) => {
+    // Vérifier si les détails sont déjà en cache
+    if (lineDetailsCache[lineId]) {
+      setLineDetails(lineDetailsCache[lineId]);
+      setSelectedLine(lineId);
+      return;
+    }
+    
     try {
       setLoading(true);
       const response = await fetch(`/api/lines/${lineId}`);
@@ -63,6 +74,13 @@ export default function useLines() {
         );
       }
       const data = await response.json();
+      
+      // Mettre à jour le cache
+      setLineDetailsCache(prev => ({
+        ...prev,
+        [lineId]: data
+      }));
+      
       setLineDetails(data);
       setSelectedLine(lineId);
     } catch (err) {
