@@ -50,27 +50,141 @@ public class IDFMNetworkDataService {
         this.scheduleMap = schedule.getScheduleMap();
     }
 
+    /**
+     * Returns a list of all lines in the network.
+     *
+     * @return A list of all lines
+     */
+    public Set<List<String>> removeShortcutEdges(String lineId) {
+        Set<List<String>> removedEdges = new HashSet<>();
 
+        if (lineId == null || !lineGraphs.containsKey(lineId)) {
+            return removedEdges;
+        }
 
-//
+        Graph<String, CustomWeightedEdge> graph = lineGraphs.get(lineId);
+        if (graph == null) {
+            return removedEdges;
+        }
+
+        // Create a copy of the graph that we can modify
+        Set<CustomWeightedEdge> edges = new HashSet<>(graph.edgeSet());
+
+        // For each edge, check if removing it would still allow all nodes to be connected
+        for (CustomWeightedEdge edge : edges) {
+            String source = graph.getEdgeSource(edge);
+            String target = graph.getEdgeTarget(edge);
+
+            // Skip if source or target is null
+            if (source == null || target == null) {
+                continue;
+            }
+
+            // Temporarily remove the edge
+            graph.removeEdge(edge);
+
+            // Check if there is still a path from source to target
+            List<String> path = findPath(graph, source, target);
+
+            if (path != null && path.size() > 2) {
+                // A path exists without this edge and it's longer than a direct connection
+                // (path.size() > 2 means there are intermediate nodes)
+                List<String> removedEdge = source.compareTo(target) < 0
+                        ? Arrays.asList(source, target)
+                        : Arrays.asList(target, source);
+                removedEdges.add(removedEdge);
+            } else {
+                // No alternative path exists, so add the edge back
+                graph.addEdge(source, target);
+                // If we need to restore the edge weight:
+                // double weight = edge.getWeight();
+                // graph.setEdgeWeight(graph.getEdge(source, target), weight);
+            }
+        }
+
+        return removedEdges;
+    }
+
+    /**
+     * Finds a path between two nodes in the graph using BFS.
+     *
+     * @param graph The graph to search
+     * @param start The starting node
+     * @param end The ending node
+     * @return A list of nodes forming a path from start to end, or null if no path exists
+     */
+    private List<String> findPath(Graph<String, CustomWeightedEdge> graph, String start, String end) {
+        if (start.equals(end)) {
+            return Arrays.asList(start);
+        }
+
+        Queue<String> queue = new LinkedList<>();
+        Map<String, String> parentMap = new HashMap<>();
+        Set<String> visited = new HashSet<>();
+
+        queue.add(start);
+        visited.add(start);
+
+        while (!queue.isEmpty()) {
+            String current = queue.poll();
+
+            for (CustomWeightedEdge edge : graph.edgesOf(current)) {
+                String neighbor = graph.getEdgeSource(edge).equals(current)
+                        ? graph.getEdgeTarget(edge)
+                        : graph.getEdgeSource(edge);
+
+                if (!visited.contains(neighbor)) {
+                    visited.add(neighbor);
+                    parentMap.put(neighbor, current);
+                    queue.add(neighbor);
+
+                    if (neighbor.equals(end)) {
+                        // Found the end, reconstruct path
+                        List<String> path = new ArrayList<>();
+                        String node = end;
+
+                        while (node != null) {
+                            path.add(0, node);
+                            node = parentMap.get(node);
+                        }
+
+                        return path;
+                    }
+                }
+            }
+        }
+
+        // No path found
+        return null;
+    }
+
+    /**
+     * Gets the set of undirected links after removing shortcut edges.
+     *
+     * @param lineId The ID of the line graph to process
+     * @return Set of undirected links with shortcut edges removed
+     */
+    public Set<List<String>> getUndirectedLinksWithoutShortcuts(String lineId) {
+        // First remove the shortcut edges
+        removeShortcutEdges(lineId);
+
+        // Then get the remaining edges
+        return getUndirectedLinks(lineId);
+    }
     public Set<List<String>> getUndirectedLinks(String lineId) {
         Set<List<String>> allLinks = new HashSet<>();
-
         if (lineId == null || !lineGraphs.containsKey(lineId)) {
             return allLinks;
         }
 
-        Graph<String, CustomWeightedEdge> originalGraph = lineGraphs.get(lineId);
-        if (originalGraph == null) {
+        Graph<String, CustomWeightedEdge> graph = lineGraphs.get(lineId);
+        if (graph == null) {
             return allLinks;
         }
-        Graph<String, CustomWeightedEdge> copiedGraph = copyGraph(originalGraph);
 
-        removeDetours(copiedGraph);
-
-        for (CustomWeightedEdge edge : copiedGraph.edgeSet()) {
-            String source = copiedGraph.getEdgeSource(edge);
-            String target = copiedGraph.getEdgeTarget(edge);
+        for (CustomWeightedEdge edge : graph.edgeSet()) {
+            String source = graph.getEdgeSource(edge);
+            String target = graph.getEdgeTarget(edge);
             if (source == null || target == null) {
                 continue;
             }
@@ -78,74 +192,23 @@ public class IDFMNetworkDataService {
             List<String> link = source.compareTo(target) < 0
                     ? Arrays.asList(source, target)
                     : Arrays.asList(target, source);
-
             allLinks.add(link);
         }
 
         return allLinks;
     }
 
-    private Graph<String, CustomWeightedEdge> copyGraph(Graph<String, CustomWeightedEdge> originalGraph) {
-        Graph<String, CustomWeightedEdge> copiedGraph = new DefaultDirectedWeightedGraph<>(CustomWeightedEdge.class);
 
 
-        for (String vertex : originalGraph.vertexSet()) {
-            copiedGraph.addVertex(vertex);
-        }
 
-        for (CustomWeightedEdge edge : originalGraph.edgeSet()) {
-            String source = originalGraph.getEdgeSource(edge);
-            String target = originalGraph.getEdgeTarget(edge);
-            CustomWeightedEdge newEdge = copiedGraph.addEdge(source, target);
-
-            if (newEdge != null) {
-                copiedGraph.setEdgeWeight(newEdge, originalGraph.getEdgeWeight(edge));
-            }
-        }
-
-        return copiedGraph;
-    }
-
-    private void removeDetours(Graph<String, CustomWeightedEdge> graph) {
-        Set<String> visited = new HashSet<>();
-        Map<String, String> parent = new HashMap<>();
-        Set<CustomWeightedEdge> edgesToRemove = new HashSet<>();
-
-
-        String startNode = graph.vertexSet().iterator().next();
-        dfsRemoveDetours(graph, startNode, visited, parent, edgesToRemove);
-
-
-        for (CustomWeightedEdge edge : edgesToRemove) {
-            graph.removeEdge(edge);
-        }
-    }
-
-    private void dfsRemoveDetours(Graph<String, CustomWeightedEdge> graph, String current,
-                                  Set<String> visited, Map<String, String> parent,
-                                  Set<CustomWeightedEdge> edgesToRemove) {
-        visited.add(current);
-
-        for (CustomWeightedEdge edge : graph.edgesOf(current)) {
-            String neighbor = Graphs.getOppositeVertex(graph, edge, current);
-
-            if (!visited.contains(neighbor)) {
-                parent.put(neighbor, current);
-                dfsRemoveDetours(graph, neighbor, visited, parent, edgesToRemove);
-            } else if (!neighbor.equals(parent.get(current))) {
-                // Cycle détecté (raccourci), on marque l’arête à supprimer
-                edgesToRemove.add(edge);
-            }
-        }
-    }
 
 
     /**
-     * Returns a JSON object containing details of a specific line.
-     *
-     * @param lineId The ID of the line
-     * @return A JSON object with line details
-     */
+             * Returns a JSON object containing details of a specific line.
+             *
+             * @param lineId The ID of the line
+             * @return A JSON object with line details
+             */
 
 
     public ObjectNode getDetailsJson(String lineId) {
@@ -182,7 +245,7 @@ public class IDFMNetworkDataService {
         result.put("color", trace.color);
         result.put("type", trace.getType());
         result.put("stops", stopsMap);
-        result.put("graph", new ArrayList<>(getUndirectedLinks(lineId)));
+        result.put("graph", new ArrayList<>(getUndirectedLinksWithoutShortcuts(lineId)));
 
         // Convert Map → ObjectNode directly
         return mapper.valueToTree(result);
@@ -219,155 +282,4 @@ public class IDFMNetworkDataService {
         return mapper.valueToTree(grouped);
     }
 
-//    /**
-//     * Removes cycles from the graph by identifying and removing shortcut edges.
-//     * A shortcut edge is one that creates a cycle while connecting nodes that are
-//     * already connected through a longer path.
-//     *
-//     * @param lineId The ID of the line graph to process
-//     * @return Set of edges that were removed from the graph
-//     */
-//    public Set<List<String>> removeShortcutEdges(String lineId) {
-//        Set<List<String>> removedEdges = new HashSet<>();
-//
-//        if (lineId == null || !lineGraphs.containsKey(lineId)) {
-//            return removedEdges;
-//        }
-//
-//        Graph<String, CustomWeightedEdge> graph = lineGraphs.get(lineId);
-//        if (graph == null) {
-//            return removedEdges;
-//        }
-//
-//        // Create a copy of the graph that we can modify
-//        Set<CustomWeightedEdge> edges = new HashSet<>(graph.edgeSet());
-//
-//        // For each edge, check if removing it would still allow all nodes to be connected
-//        for (CustomWeightedEdge edge : edges) {
-//            String source = graph.getEdgeSource(edge);
-//            String target = graph.getEdgeTarget(edge);
-//
-//            // Skip if source or target is null
-//            if (source == null || target == null) {
-//                continue;
-//            }
-//
-//            // Temporarily remove the edge
-//            graph.removeEdge(edge);
-//
-//            // Check if there is still a path from source to target
-//            List<String> path = findPath(graph, source, target);
-//
-//            if (path != null && path.size() > 2) {
-//                // A path exists without this edge and it's longer than a direct connection
-//                // (path.size() > 2 means there are intermediate nodes)
-//                List<String> removedEdge = source.compareTo(target) < 0
-//                        ? Arrays.asList(source, target)
-//                        : Arrays.asList(target, source);
-//                removedEdges.add(removedEdge);
-//            } else {
-//                // No alternative path exists, so add the edge back
-//                graph.addEdge(source, target);
-//
-//            }
-//        }
-//
-//        return removedEdges;
-//    }
-//
-//    /**
-//     * Finds a path between two nodes in the graph using BFS.
-//     *
-//     * @param graph The graph to search
-//     * @param start The starting node
-//     * @param end The ending node
-//     * @return A list of nodes forming a path from start to end, or null if no path exists
-//     */
-//    private List<String> findPath(Graph<String, CustomWeightedEdge> graph, String start, String end) {
-//        if (start.equals(end)) {
-//            return Arrays.asList(start);
-//        }
-//
-//        Queue<String> queue = new LinkedList<>();
-//        Map<String, String> parentMap = new HashMap<>();
-//        Set<String> visited = new HashSet<>();
-//
-//        queue.add(start);
-//        visited.add(start);
-//
-//        while (!queue.isEmpty()) {
-//            String current = queue.poll();
-//
-//            for (CustomWeightedEdge edge : graph.edgesOf(current)) {
-//                String neighbor = graph.getEdgeSource(edge).equals(current)
-//                        ? graph.getEdgeTarget(edge)
-//                        : graph.getEdgeSource(edge);
-//
-//                if (!visited.contains(neighbor)) {
-//                    visited.add(neighbor);
-//                    parentMap.put(neighbor, current);
-//                    queue.add(neighbor);
-//
-//                    if (neighbor.equals(end)) {
-//                        // Found the end, reconstruct path
-//                        List<String> path = new ArrayList<>();
-//                        String node = end;
-//
-//                        while (node != null) {
-//                            path.add(0, node);
-//                            node = parentMap.get(node);
-//                        }
-//
-//                        return path;
-//                    }
-//                }
-//            }
-//        }
-//
-//        // No path found
-//        return null;
-//    }
-//
-//    /**
-//     * Gets the set of undirected links after removing shortcut edges.
-//     *
-//     * @param lineId The ID of the line graph to process
-//     * @return Set of undirected links with shortcut edges removed
-//     */
-//    public Set<List<String>> getUndirectedLinksWithoutShortcuts(String lineId) {
-//        // First remove the shortcut edges
-//        removeShortcutEdges(lineId);
-//
-//        // Then get the remaining edges
-//        return getUndirectedLinks(lineId);
-//    }
-//
-//    public Set<List<String>> getUndirectedLinks(String lineId) {
-//        Set<List<String>> allLinks = new HashSet<>();
-//
-//        if (lineId == null || !lineGraphs.containsKey(lineId)) {
-//            return allLinks;
-//        }
-//
-//        Graph<String, CustomWeightedEdge> graph = lineGraphs.get(lineId);
-//        if (graph == null) {
-//            return allLinks;
-//        }
-//
-//        for (CustomWeightedEdge edge : graph.edgeSet()) {
-//            String source = graph.getEdgeSource(edge);
-//            String target = graph.getEdgeTarget(edge);
-//            if (source == null || target == null) {
-//                continue;
-//            }
-//
-//            List<String> link = source.compareTo(target) < 0
-//                    ? Arrays.asList(source, target)
-//                    : Arrays.asList(target, source);
-//
-//            allLinks.add(link);
-//        }
-//
-//        return allLinks;
-//    }
 }
