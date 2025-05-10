@@ -15,6 +15,13 @@ import useLines from './hooks/useLines';
 import { ThemeProvider } from './components/theme-provider';
 import { ModeToggle } from './components/mode-toggle';
 
+/**
+ * Composant principal de la mise en page de l'application.
+ * Gère l'état global lié à la recherche d'itinéraire, à l'affichage des lignes
+ * et à la navigation entre les pages.
+ *
+ * @returns Le composant `Layout` avec la barre latérale, le contenu principal et les routes.
+ */
 function Layout() {
   const location = useLocation();
 
@@ -42,6 +49,11 @@ function Layout() {
     resetSelectedLine,
   } = useLines();
 
+  /**
+   * Met à jour la position de départ et réinitialise l'itinéraire
+   * si la position ou la destination est nulle.
+   * @param value - La nouvelle position de départ ou `null`.
+   */
   const handlePositionChange = (value: StopRep | null) => {
     setPosition(value);
     if (value === null || destination === null) {
@@ -49,6 +61,11 @@ function Layout() {
     }
   };
 
+  /**
+   * Met à jour la destination et réinitialise l'itinéraire
+   * si la destination ou la position est nulle.
+   * @param value - La nouvelle destination ou `null`.
+   */
   const handleDestinationChange = (value: StopRep | null) => {
     setDestination(value);
     if (value === null || position === null) {
@@ -56,18 +73,42 @@ function Layout() {
     }
   };
 
-  const handleSearchItinerary = (departureTime?: string, stationsToAvoid?: string[], linesToAvoid?: string[]) => {
+  /**
+   * Lance la recherche d'itinéraire si une position et une destination sont définies.
+   * @param departureTime - Heure de départ optionnelle.
+   * @param stationsToAvoid - Liste optionnelle des identifiants des stations à éviter.
+   * @param linesToAvoid - Liste optionnelle des identifiants des lignes à éviter.
+   */
+  const handleSearchItinerary = (
+    departureTime?: string,
+    stationsToAvoid?: string[],
+    linesToAvoid?: string[],
+  ) => {
     if (position && destination) {
-      fetchItineraire(position, destination, departureTime, stationsToAvoid, linesToAvoid);
+      fetchItineraire(
+        position,
+        destination,
+        departureTime,
+        stationsToAvoid,
+        linesToAvoid,
+      );
     }
   };
 
+  /**
+   * Récupère les détails d'une ligne sélectionnée.
+   * Réinitialise d'abord la ligne précédemment sélectionnée.
+   * @param lineId - L'identifiant de la ligne à charger.
+   */
   const handleLineSelect = (lineId: string) => {
     resetSelectedLine();
     fetchLineDetails(lineId);
   };
 
-  // Déterminer le nom de la route actuelle pour l'affichage
+  /**
+   * Détermine le nom de la route actuelle en fonction du chemin de l'URL.
+   * @returns Le nom de la route actuelle.
+   */
   const getCurrentRouteName = () => {
     switch (location.pathname) {
       case '/':

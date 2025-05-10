@@ -6,6 +6,15 @@ import { Etape } from '@/types/Etape';
 import ItineraryAccordion from '@/components/ItineraryAccordion';
 import { LineColor } from '@/types/LineColor';
 
+/**
+ * Interface pour les propriétés du composant IntineraryCard.
+ * @property loading - Indique si les données de l'itinéraire sont en cours de chargement.
+ * @property error - Contient une erreur si le chargement a échoué, sinon null.
+ * @property arrets - Tableau des étapes de l'itinéraire.
+ * @property distanceTotale - Distance totale de l'itinéraire en kilomètres.
+ * @property dureeEstimee - Durée estimée de l'itinéraire en minutes.
+ * @property lignesUtilisees - Tableau des lignes de transport utilisées pour l'itinéraire.
+ */
 interface IntineraryCardProps {
   loading: boolean;
   error: Error | null;
@@ -15,6 +24,12 @@ interface IntineraryCardProps {
   lignesUtilisees: LineColor[];
 }
 
+/**
+ * Composant `IntineraryCard` pour afficher les détails d'un itinéraire.
+ *
+ * @param props - Les propriétés du composant IntineraryCard.
+ * @returns Le composant JSX affichant la carte de l'itinéraire.
+ */
 const IntineraryCard: React.FC<IntineraryCardProps> = ({
   loading,
   error,

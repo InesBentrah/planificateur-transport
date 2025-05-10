@@ -7,19 +7,34 @@ import { Button } from '@/components/ui/button';
 import { X, MapPin, ArrowRight } from 'lucide-react';
 import { getContrastColor } from '@/utils/colorUtils';
 
+/**
+ * Propriétés pour le composant `LineCardDetailed`.
+ */
 interface LineCardDetailedProps {
+  /** Les détails complets de la ligne à afficher, ou `null` si aucune ligne n'est sélectionnée. */
   lineDetails: LineDetails | null;
+  /** Fonction de rappel appelée lorsque l'utilisateur souhaite fermer la vue détaillée. */
   onClose: () => void;
 }
 
+/**
+ * Composant `LineCardDetailed` qui affiche les informations détaillées d'une ligne de transport.
+ * Cela inclut le nom, le type, la couleur, la liste des arrêts, et les différentes branches de la ligne.
+ *
+ * @param props - Les propriétés du composant.
+ * @returns Le composant carte affichant les détails de la ligne, ou `null` si `lineDetails` est `null`.
+ */
 const LineCardDetailed: React.FC<LineCardDetailedProps> = ({
   lineDetails,
   onClose,
 }) => {
-  
   if (!lineDetails) return null;
 
-  // Calculer le nombre de connexions pour chaque arrêt
+  /**
+   * Calcule le nombre de connexions (segments de ligne) pour chaque arrêt.
+   * Un arrêt est connecté à un autre s'il existe un segment de ligne entre eux.
+   * @returns Une `Map` où la clé est le nom de l'arrêt et la valeur est le nombre de connexions.
+   */
   const getStopConnections = () => {
     const connections = new Map<string, number>();
 
@@ -35,12 +50,19 @@ const LineCardDetailed: React.FC<LineCardDetailedProps> = ({
 
   const stopConnections = getStopConnections();
 
-  // Trouver les arrêts de départ et de fin (ceux qui n'ont qu'une seule connexion)
+  /**
+   * Identifie les arrêts terminaux de la ligne.
+   * Un arrêt terminal est défini comme un arrêt n'ayant qu'une seule connexion.
+   */
   const terminalStops = Object.entries(lineDetails.stops)
     .filter(([name]) => stopConnections.get(name) === 1)
     .map(([name]) => name);
 
-  // Construire le graphe pour trouver les différentes branches
+  /**
+   * Construit une représentation sous forme de graphe (liste d'adjacence) des arrêts de la ligne.
+   * Utilisé pour faciliter la traversée et la recherche de chemins.
+   * @returns Une `Map` où la clé est le nom d'un arrêt et la valeur est un tableau des arrêts directement connectés.
+   */
   const buildGraph = () => {
     const graph = new Map<string, string[]>();
 
@@ -50,7 +72,7 @@ const LineCardDetailed: React.FC<LineCardDetailedProps> = ({
       }
       graph.get(from)!.push(to);
 
-      // Ajouter aussi la connexion inverse pour faciliter la navigation
+      // Ajoute aussi la connexion inverse pour faciliter la navigation bidirectionnelle
       if (!graph.has(to)) {
         graph.set(to, []);
       }
@@ -60,67 +82,75 @@ const LineCardDetailed: React.FC<LineCardDetailedProps> = ({
     return graph;
   };
 
-  // Trouver les différentes branches de la ligne
+  /**
+   * Tente de trouver les différentes branches (chemins entre arrêts terminaux) de la ligne.
+   * Une branche est un chemin simple entre deux arrêts terminaux distincts.
+   * @returns Un tableau de tableaux de chaînes, où chaque tableau interne représente une branche (liste d'arrêts).
+   */
   const findBranches = () => {
     const graph = buildGraph();
     const branches: string[][] = [];
-    const visited = new Set<string>();
+    const visitedInBranch = new Set<string>(); // Pour éviter de réutiliser un arrêt terminal déjà dans une branche trouvée
 
-    // Pour chaque arrêt terminal, trouver un chemin jusqu'à un autre arrêt terminal
     for (let i = 0; i < terminalStops.length; i++) {
       const start = terminalStops[i];
-
-      // Si cet arrêt terminal a déjà été visité dans une branche, passer au suivant
-      if (visited.has(start)) continue;
+      if (visitedInBranch.has(start)) continue;
 
       for (let j = i + 1; j < terminalStops.length; j++) {
         const end = terminalStops[j];
+        if (visitedInBranch.has(end)) continue;
 
-        // Trouver un chemin entre ces deux arrêts terminaux
-        const path = findPath(graph, start, end, new Set());
+        const path = findPath(graph, start, end, new Set([start])); // Visited set pour le chemin actuel
 
         if (path.length > 0) {
-          branches.push(path);
-          // Marquer tous les arrêts de cette branche comme visités
-          path.forEach((stop) => visited.add(stop));
-          break;
+          branches.push([start, ...path]);
+          // Marquer les arrêts de cette branche comme utilisés pour ne pas les réutiliser comme début/fin d'une autre branche principale
+          // Cela est une simplification, des logiques plus complexes pourraient être nécessaires pour des graphes très ramifiés.
+          [start, ...path].forEach((stop) => visitedInBranch.add(stop));
+          break; // On a trouvé une branche pour ce 'start', on passe au suivant
         }
       }
     }
-
     return branches;
   };
 
-  // Trouver un chemin entre deux arrêts
+  /**
+   * Recherche un chemin entre un arrêt `current` et un arrêt `target` dans le graphe.
+   * Utilise un algorithme de parcours en profondeur (DFS).
+   * @param graph - Le graphe des arrêts.
+   * @param current - L'arrêt de départ actuel pour la recherche.
+   * @param target - L'arrêt de destination à atteindre.
+   * @param visited - Un ensemble des arrêts déjà visités dans le chemin actuel pour éviter les cycles.
+   * @returns Un tableau de chaînes représentant le chemin trouvé (sans l'arrêt `current` initial), ou un tableau vide si aucun chemin n'est trouvé.
+   */
   const findPath = (
     graph: Map<string, string[]>,
     current: string,
     target: string,
     visited: Set<string>,
   ): string[] => {
-    if (current === target) {
-      return [current];
-    }
-
-    visited.add(current);
-
     const neighbors = graph.get(current) || [];
 
     for (const neighbor of neighbors) {
+      if (neighbor === target) {
+        return [target]; // Chemin trouvé
+      }
       if (!visited.has(neighbor)) {
+        visited.add(neighbor);
         const path = findPath(graph, neighbor, target, visited);
         if (path.length > 0) {
-          return [current, ...path];
+          return [neighbor, ...path];
         }
+        // Backtrack: si on ne veut pas marquer 'neighbor' comme visité globalement pour d'autres chemins
+        // visited.delete(neighbor); // Dépend de la stratégie de visite souhaitée
       }
     }
-
-    return [];
+    return []; // Aucun chemin trouvé à partir de ce point
   };
 
   const branches = findBranches();
 
-  // Si nous n'avons pas pu trouver de branches, utiliser tous les arrêts
+  /** Liste de tous les noms d'arrêts de la ligne. */
   const allStops = Object.keys(lineDetails.stops);
 
   return (

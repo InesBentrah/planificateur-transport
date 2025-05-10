@@ -6,6 +6,11 @@ interface InfoData {
   version: string;
 }
 
+/**
+ * Affiche des informations (nom, description, version) récupérées depuis `/api/info`.
+ *
+ * @returns Le composant Info ou un message de chargement.
+ */
 const Info = () => {
   const [info, setInfo] = useState<InfoData | null>(null);
 
@@ -23,7 +28,7 @@ const Info = () => {
   }
 
   return (
-    <div className='flex justify-center items-center w-full h-full'>
+    <div className="flex justify-center items-center w-full h-full">
       <h1>{info.name}</h1>
       <p>{info.description}</p>
       <p>Version: {info.version}</p>

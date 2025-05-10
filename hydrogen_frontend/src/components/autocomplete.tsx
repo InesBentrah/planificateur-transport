@@ -28,6 +28,13 @@ type AutoCompleteProps = {
   inputClassName?: string;
 };
 
+/**
+ * Composant d'auto-complétion permettant à l'utilisateur de rechercher et de sélectionner
+ * un arrêt parmi une liste d'options récupérées dynamiquement, ou de saisir des coordonnées.
+ * Il affiche des suggestions basées sur la saisie de l'utilisateur et gère la sélection.
+ * @param props - Les propriétés du composant.
+ * @returns Le composant d'auto-complétion.
+ */
 export const AutoComplete = ({
   fetchOptions,
   placeholder,

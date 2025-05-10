@@ -1,18 +1,10 @@
 /**
- * Analyse une chaîne de caractères contenant des coordonnées géographiques
- * et retourne un objet contenant la latitude et la longitude, ou `null` si
- * l'entrée est invalide.
+ * Analyse une chaîne de caractères pour en extraire des coordonnées de latitude et longitude.
+ * Accepte les formats "lat, lng", "lat; lng" ou "lat lng".
+ * Valide que la latitude est entre -90 et 90, et la longitude entre -180 et 180.
  *
- * @param input - Une chaîne de caractères représentant les coordonnées
- * géographiques. Les formats acceptés sont :
- * - "latitude, longitude"
- * - "latitude; longitude"
- * - "latitude longitude"
- *
- * @returns Un objet contenant les propriétés `latitude` et `longitude` si
- * l'entrée est valide, ou `null` si l'entrée est invalide. Les valeurs de
- * latitude doivent être comprises entre -90 et 90, et celles de longitude
- * entre -180 et 180.
+ * @param input - La chaîne de caractères contenant les coordonnées.
+ * @returns Un objet avec les propriétés `latitude` et `longitude`, ou `null` si l'analyse échoue ou si les coordonnées sont invalides.
  */
 export default function parseCoordinates(
   input: string,
