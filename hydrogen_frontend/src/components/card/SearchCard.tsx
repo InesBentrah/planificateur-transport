@@ -144,9 +144,9 @@ const SearchCard: React.FC<SearchCardProps> = ({
   /** État pour la requête de recherche de ligne à éviter. */
   const [lineSearchQuery, setLineSearchQuery] = useState<string>('');
   /** État pour les types de transport sélectionnés à éviter ou à privilégier. Type Rail par défaut */
-  const [selectedTransportTypes, setSelectedTransportTypes] = useState<
-    string[]
-  >(['Rail']);
+  const [selectedTransportTypes, setSelectedTransportTypes] = useState<string[]>(
+    [transportTypesConfig[0].id]
+  );
 
   /** Récupère la liste des lignes disponibles via le hook `useLines`. */
   const { lines } = useLines();
@@ -356,28 +356,8 @@ const SearchCard: React.FC<SearchCardProps> = ({
    * par le type cliqué, ou en vidant la sélection si on clique sur le type déjà sélectionné
    * @param types - Un tableau des identifiants des types de transport sélectionnés.
    */
-  const handleTransportTypeChange = (types: string[]) => {
-    if (types.length === 0) {
-      setSelectedTransportTypes([]);
-      return;
-    }
-
-    const lastClickedType = types[types.length - 1];
-
-    if (types.length === 1) {
-      setSelectedTransportTypes(types);
-      return;
-    }
-
-    const newType = types.find(
-      (type) => !selectedTransportTypes.includes(type),
-    );
-
-    if (newType) {
-      setSelectedTransportTypes([newType]);
-    } else {
-      setSelectedTransportTypes([lastClickedType]);
-    }
+  const handleTransportTypeChange = (type: string) => {
+    setSelectedTransportTypes(type ? [type] : []);
   };
 
   /**
@@ -572,9 +552,9 @@ const SearchCard: React.FC<SearchCardProps> = ({
                   <div className="space-y-2">
                     <Label>Types de transport</Label>
                     <ToggleGroup
-                      type="multiple"
+                      type="single"
                       variant="outline"
-                      value={selectedTransportTypes}
+                      value={selectedTransportTypes[0] || ""}
                       onValueChange={handleTransportTypeChange}
                       className="w-full"
                     >
