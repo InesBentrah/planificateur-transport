@@ -143,9 +143,9 @@ const SearchCard: React.FC<SearchCardProps> = ({
   const [linesToAvoid, setLinesToAvoid] = useState<string[]>([]);
   /** État pour la requête de recherche de ligne à éviter. */
   const [lineSearchQuery, setLineSearchQuery] = useState<string>('');
-  /** État pour les types de transport sélectionnés à éviter ou à privilégier (non utilisé dans le code fourni pour éviter). */
+  /** État pour les types de transport sélectionnés à éviter ou à privilégier. Type Rail par défaut */
   const [selectedTransportTypes, setSelectedTransportTypes] = useState<string[]>(
-    transportTypesConfig.map((type) => type.id),
+    [transportTypesConfig[0].id]
   );
 
   /** Récupère la liste des lignes disponibles via le hook `useLines`. */
@@ -352,11 +352,12 @@ const SearchCard: React.FC<SearchCardProps> = ({
   };
 
   /**
-   * Met à jour la liste des types de transport sélectionnés.
+   * Met à jour la liste des types de transport sélectionnés en remplaçant la sélection actuelle
+   * par le type cliqué, ou en vidant la sélection si on clique sur le type déjà sélectionné
    * @param types - Un tableau des identifiants des types de transport sélectionnés.
    */
-  const handleTransportTypeChange = (types: string[]) => {
-    setSelectedTransportTypes(types);
+  const handleTransportTypeChange = (type: string) => {
+    setSelectedTransportTypes(type ? [type] : []);
   };
 
   /**
@@ -551,9 +552,9 @@ const SearchCard: React.FC<SearchCardProps> = ({
                   <div className="space-y-2">
                     <Label>Types de transport</Label>
                     <ToggleGroup
-                      type="multiple"
+                      type="single"
                       variant="outline"
-                      value={selectedTransportTypes}
+                      value={selectedTransportTypes[0] || ""}
                       onValueChange={handleTransportTypeChange}
                       className="w-full"
                     >
@@ -619,6 +620,9 @@ const SearchCard: React.FC<SearchCardProps> = ({
                                         }}
                                       />
                                       <span>{lineInfo.name}</span>
+                                      <span className="text-sm text-muted-foreground ml-auto">
+                                        {id}
+                                      </span>
                                     </CommandItem>
                                   ))}
                                 </CommandGroup>
