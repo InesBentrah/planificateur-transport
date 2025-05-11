@@ -107,7 +107,6 @@ public final class CSVStreamProvider {
      * Passe au prochain segment non encore traité.
      * Met à jour les arrêts de départ et d'arrivée.
      */
-
     private void skipToNextNewSegment() {
         do {
             this.start = this.currentSegmentStart.next();
@@ -222,12 +221,6 @@ public final class CSVStreamProvider {
                 MINUTES_SECOND_FORMATTER.format(time / SECONDS_IN_MINUTES), MINUTES_SECOND_FORMATTER.format(time % SECONDS_IN_MINUTES));
     }
 
-    //ancienne version du prof
-  //  private static double distanceToTime(double distance) {
-  //      return Math.max(0, distance - TWO_ACCELERATION_DISTANCE) / MAX_SPEED
-  //              + Math.pow(Math.min(distance, TWO_ACCELERATION_DISTANCE) / MAX_SPEED, 2);//0.2 , 5
- //   }
-
 
     /**
      * Calcule le temps nécessaire pour parcourir une distance donnée.
@@ -236,6 +229,7 @@ public final class CSVStreamProvider {
      * et vitesse constante entre les deux.
      *
      * @param distanceKm la distance à parcourir en kilomètres
+     * @param linetype le type de ligne (Subway, Bus, Tram, Rail)
      * @return la durée du trajet en heures
      */
     protected static double distanceToTime(double distanceKm, String linetype) {

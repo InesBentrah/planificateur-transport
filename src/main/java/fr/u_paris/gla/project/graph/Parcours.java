@@ -9,38 +9,57 @@ import fr.u_paris.gla.project.utils.GPS;
 
 import java.util.*;
 
+/**
+ * Classe abstraite représentant un parcours dans le réseau de transport.
+ */
 public abstract class Parcours {
 
+    /** Couleur utilisée pour la marche à pied. */
     private final String walking_color = "C1D95C";
+
+    /** Libellé pour la marche à pied. */
     private final String walking = "Marche à pied";
 
+    /** Temps de changement entre deux lignes. */
     private final int temps_de_changement = 2;
 
+    /** Temps entre deux stations. */
     private final int time_between_station = 1;
 
-    /* Base de données Neo4j embarquée */
+    /** Base de données Neo4j embarquée. */
     protected final EmbeddedNeo4j embeddedNeo4j;
+
+    /** Service de données IDFM. */
     private IDFMNetworkDataService provider;
 
-    /* classe utilitaire pour des algo sur le graphe*/
+    /** Services utilitaires pour les arrêts. */
     protected final StopServices stopServices;
-    /* Map contenant les distances minimales pour chaques arrêts */
+
+    /** Map des distances minimales pour chaque arrêt. */
     protected Map<Coordonnees, Double> distances = new HashMap<>();
-    /* Map contenant les durées de trajet pour chaques arrêts */
+
+    /** Map des durées de trajet pour chaque arrêt. */
     protected Map<Coordonnees, Integer> duree = new HashMap<>();
-    /* horaire */
+
+    /** Map des horaires pour chaque arrêt. */
     protected Map<Coordonnees, String> timeMap = new HashMap<>();
-    /* Map contenant le précedent du chemin calculé */
+
+    /** Map du précédent dans le chemin calculé. */
     protected Map<Coordonnees, Coordonnees> previous = new HashMap<>();
-    /* Map contenant l'heure à un arrêt a */
+
+    /** Map de l'heure courante à chaque arrêt. */
     protected Map<Coordonnees, String> cur_time = new HashMap<>();
-    /* Lignes empruntés dans le chemin calculé */
+
+    /** Map des lignes empruntées dans le chemin. */
     protected Map<Coordonnees, String> lineMap = new HashMap<>();
-    /* Couleurs des lignes */
+
+    /** Map des couleurs des lignes. */
     protected Map<Coordonnees, String> lineColorMap = new HashMap<>();
-    /* Plus efficace qu'une LinkedList */
+
+    /** File de priorité pour le parcours. */
     protected PriorityQueue<Coordonnees> queue;
-    /* Map de tout les sommets-Stop du graphe */
+
+    /** Map de tous les arrêts du graphe. */
     protected Map<Coordonnees, Stop> stopMap = new HashMap<>();
 
     private Coordonnees start;
@@ -51,6 +70,11 @@ public abstract class Parcours {
 
     private String startTime;
 
+    /**
+     * Constructeur de Parcours.
+     * @param embeddedNeo4j Base de données Neo4j
+     * @param stopservices Services des arrêts
+     */
     public Parcours(EmbeddedNeo4j embeddedNeo4j, StopServices stopservices) {
         this.embeddedNeo4j = embeddedNeo4j;
         this.stopServices = stopservices;
@@ -73,6 +97,11 @@ public abstract class Parcours {
         }
     }
 
+    /**
+     * Convertit une heure au format HH:mm en minutes.
+     * @param time Heure au format HH:mm
+     * @return Minutes
+     */
     public static int parseTime(String time) {
         String[] parts = time.split(":");
         int minutes = Integer.parseInt(parts[0]);
@@ -81,13 +110,22 @@ public abstract class Parcours {
         return minutes;
     }
 
+    /**
+     * Retourne le comparateur utilisé pour le parcours.
+     * @param endStop Arrêt d'arrivée
+     * @param distance Si vrai, compare par distance
+     * @return Comparateur
+     */
     public abstract Comparator<Coordonnees> getComparator(Coordonnees endStop, boolean distance);
 
     /**
-     * Fonction qui gère le cas ou la coordonnées ne correspond pas à un arrêt
-     * @param  start Coordonnées de départ
-     * @param  end Coordonnées d'arrivée
-     * @param distance Algo en mode distance ou temps
+     * Lance le calcul du plus court chemin.
+     * @param start Coordonnées de départ
+     * @param end Coordonnées d'arrivée
+     * @param distance Si vrai, optimise la distance
+     * @param time Heure de départ
+     * @param stationsAEviter Liste des stations à éviter
+     * @param lignesAEviter Liste des lignes à éviter
      */
     public void plusCourtChemin(Coordonnees start, Coordonnees end, boolean distance, String time, ArrayList<String> stationsAEviter, ArrayList<String> lignesAEviter){
          this.startStop = start;
@@ -108,6 +146,15 @@ public abstract class Parcours {
         plusCourtCheminAlgo(this.startStop,this.endStop, distance,time, stationsAEviter, lignesAEviter);
     }
 
+    /**
+     * Calcul du plus court chemin entre deux arrêts.
+     * @param start Coordonnées de départ
+     * @param end Coordonnées d'arrivée
+     * @param distance Si vrai, optimise la distance
+     * @param time Heure de départ
+     * @param stationsAEviter Liste des stations à éviter
+     * @param lignesAEviter Liste des lignes à éviter
+     */
     private void plusCourtCheminAlgo(Coordonnees startStop, Coordonnees endStop, boolean distance, String time, ArrayList<String> stationsAEviter, ArrayList<String> lignesAEviter) {
         duree.put(startStop, 0);
         distances.put(startStop, 0.0);
@@ -246,6 +293,10 @@ public abstract class Parcours {
        return ret;
     }
 
+    /**
+     * Retourne le trajet calculé.
+     * @return Trajet
+     */
     public Trajet getTrajet() {
         Trajet res = new Trajet();
         Coordonnees tmp = this.endStop;
@@ -266,9 +317,10 @@ public abstract class Parcours {
             String time = timeMap.get(tmp);
 
 
-            if (stop != null)
+            if (stop != null){
                 res.addTransport(stop, line, distances.get(tmp) - distances.get(prevStop), duree.get(tmp) - duree.get(prevStop), color,time,cur_time.get(tmp));
                 System.out.println("arret : "+ stop.getNomArret() + " coordinates: "+ stop.getCoordonnees().getLatitude() + "," + stop.getCoordonnees().getLongitude()+  " line: "+ line+ " nextschedule: "+ time+ " cur_time: "+ cur_time.get(tmp));
+            }
             tmp = prevStop;
         }
 
@@ -300,6 +352,9 @@ public abstract class Parcours {
         return res;
     }
 
+    /**
+     * Réinitialise les maps internes.
+     */
     public void clearMaps() {
         this.end = null;
         this.start = null;

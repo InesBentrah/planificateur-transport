@@ -3,18 +3,15 @@ package fr.u_paris.gla.project.idfm;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import fr.u_paris.gla.project.graph.Stop;
-import fr.u_paris.gla.project.io.NetworkFormat;
 import lombok.Getter;
 import org.jgrapht.Graph;
-import org.jgrapht.Graphs;
 import org.jgrapht.alg.util.Pair;
-import org.jgrapht.graph.DefaultDirectedWeightedGraph;
-import org.jgrapht.graph.DefaultWeightedEdge;
-
 import java.util.*;
 import java.util.stream.Stream;
 
+/**
+ * Service pour la gestion des données du réseau IDFM.
+ */
 @Getter
 public class IDFMNetworkDataService {
     private final Map<String, TraceEntry> traces;
@@ -27,6 +24,10 @@ public class IDFMNetworkDataService {
     private final List<String[]> linesSchedules;
     private final Map<String, List<Pair<List<Integer> ,Path>>> bifurcations;
 
+    /**
+     * Constructeur de IDFMNetworkDataService.
+     * @param traces Map des traces
+     */
     public IDFMNetworkDataService(Map<String, TraceEntry> traces) {
         this.traces = traces;
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
@@ -51,9 +52,9 @@ public class IDFMNetworkDataService {
     }
 
     /**
-     * Returns a list of all lines in the network.
-     *
-     * @return A list of all lines
+     * Supprime les arêtes raccourcies d'une ligne.
+     * @param lineId Identifiant de la ligne
+     * @return Ensemble des arêtes supprimées
      */
     public Set<List<String>> removeShortcutEdges(String lineId) {
         Set<List<String>> removedEdges = new HashSet<>();
@@ -106,12 +107,11 @@ public class IDFMNetworkDataService {
     }
 
     /**
-     * Finds a path between two nodes in the graph using BFS.
-     *
-     * @param graph The graph to search
-     * @param start The starting node
-     * @param end The ending node
-     * @return A list of nodes forming a path from start to end, or null if no path exists
+     * Cherche un chemin entre deux noeuds dans le graphe.
+     * @param graph Graphe
+     * @param start Noeud de départ
+     * @param end Noeud d'arrivée
+     * @return Liste des noeuds du chemin ou null
      */
     private List<String> findPath(Graph<String, CustomWeightedEdge> graph, String start, String end) {
         if (start.equals(end)) {
@@ -159,18 +159,22 @@ public class IDFMNetworkDataService {
     }
 
     /**
-     * Gets the set of undirected links after removing shortcut edges.
-     *
-     * @param lineId The ID of the line graph to process
-     * @return Set of undirected links with shortcut edges removed
+     * Retourne les liens non orientés sans raccourcis pour une ligne.
+     * @param lineId Identifiant de la ligne
+     * @return Ensemble des liens
      */
     public Set<List<String>> getUndirectedLinksWithoutShortcuts(String lineId) {
         // First remove the shortcut edges
         removeShortcutEdges(lineId);
-
         // Then get the remaining edges
         return getUndirectedLinks(lineId);
     }
+
+    /**
+     * Retourne tous les liens non orientés pour une ligne.
+     * @param lineId Identifiant de la ligne
+     * @return Ensemble des liens
+     */
     public Set<List<String>> getUndirectedLinks(String lineId) {
         Set<List<String>> allLinks = new HashSet<>();
         if (lineId == null || !lineGraphs.containsKey(lineId)) {
@@ -204,13 +208,10 @@ public class IDFMNetworkDataService {
 
 
     /**
-             * Returns a JSON object containing details of a specific line.
-             *
-             * @param lineId The ID of the line
-             * @return A JSON object with line details
-             */
-
-
+     * Retourne un objet JSON avec les détails d'une ligne.
+     * @param lineId Identifiant de la ligne
+     * @return Objet JSON avec les détails
+     */
     public ObjectNode getDetailsJson(String lineId) {
         ObjectMapper mapper = new ObjectMapper();
         mapper.enable(SerializationFeature.INDENT_OUTPUT);
@@ -250,10 +251,10 @@ public class IDFMNetworkDataService {
         // Convert Map → ObjectNode directly
         return mapper.valueToTree(result);
     }
+
     /**
-     * Returns a JSON object containing lines grouped by their type.
-     *
-     * @return A JSON object with lines grouped by type
+     * Retourne un objet JSON avec les lignes groupées par type.
+     * @return Objet JSON groupé par type
      */
     public ObjectNode getLinesGroupedByType() {
         ObjectMapper mapper = new ObjectMapper();
@@ -281,5 +282,4 @@ public class IDFMNetworkDataService {
         // Convert to ObjectNode JSON
         return mapper.valueToTree(grouped);
     }
-
 }

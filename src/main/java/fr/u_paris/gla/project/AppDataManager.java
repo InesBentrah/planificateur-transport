@@ -16,6 +16,9 @@ import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 
+/**
+ * Classe de gestion des données de l'application (fichiers, dossiers, extraction IDFM, etc.).
+ */
 @Component
 public final class AppDataManager {
 
@@ -24,18 +27,34 @@ public final class AppDataManager {
     /** URL de l'API IDFM pour les arrêts */
     public static final String STOPS_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets-lignes/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
 
+    /** Répertoire principal des données de l'application.*/
     @Getter private final Path appDataDirectory;
+
+    /** Répertoire de la base de données.*/
     @Getter private final Path databaseDirectory;
-    /** Le fichier CSV utilisé pour l'extraction des données IDFM. Il est créé dans le répertoire de la base de données. */
+
+    /** Fichier CSV d'extraction des données IDFM.*/
     @Getter private final Path csvExtractPath;
+
+    /** Fichier CSV des arrêts.*/
     private final Path csvStopsPath;
+
+    /** Fichier CSV des traces.*/
     private final Path csvTracesPath;
+
+    /** Fichier CSV des horaires.*/
     private final Path csvSchedulePath;
-    
+
+    /** Propriétés de l'application.*/
     private final AppProperties appProperties;
 
+    /** Service de données réseau IDFM.*/
     @Getter private IDFMNetworkDataService idfmNetworkDataService;
 
+    /**
+     * Constructeur de AppDataManager.
+     * @param appProperties Propriétés de l'application
+     */
     @Autowired
     public AppDataManager(AppProperties appProperties) {
         this.appProperties = appProperties;
@@ -55,6 +74,9 @@ public final class AppDataManager {
         }
     }
 
+    /**
+     * Initialise le service de données réseau IDFM.
+     */
     @PostConstruct
     public void initialize() {
         this.idfmNetworkDataService = extract();
@@ -128,7 +150,7 @@ public final class AppDataManager {
      * <li> Etape 3 : Si l'extraction échoue, cela veut dire que la machine n'a pas accès à Internet, on va donc se servir des versions offline des stops et traces </li>
      * <li> Etape 4 : On va copier les fichiers CSV offline dans le répertoire de l'application puis s'en servir </li>
      * </ul>
-     * @return true si l'extraction a réussi, false sinon
+     * @return IDFMNetworkDataService si l'extraction a réussi, null sinon
      */
     public IDFMNetworkDataService extract() {
         // Mettre à jour les fichiers de traces et de stops
@@ -150,7 +172,8 @@ public final class AppDataManager {
     }
     
     /**
-     * Returns an appropriate application data directory based on OS
+     * Détermine le répertoire de données de l'application selon l'OS.
+     * @return Chemin du dossier de données
      */
     private Path determineAppDataDirectory() {
         String appName = this.appProperties.getAppName();
@@ -234,6 +257,8 @@ public final class AppDataManager {
      * @param x la coordonnée x de la tuile
      * @param y la coordonnée y de la tuile
      * @return la tuile demandée sous forme de Resource
+     * 
+     * @throws IOException si la tuile n'existe pas ou si une erreur d'entrée/sortie se produit
      */
     public Resource getTileResource(int z, int x, int y) throws IOException {
         String tilePath = String.format("static/tiles/%d/%d/%d.png", z, x, y);

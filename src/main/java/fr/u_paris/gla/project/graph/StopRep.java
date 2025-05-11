@@ -5,16 +5,26 @@ import fr.u_paris.gla.project.utils.GPS;
 
 import java.util.*;
 
+/**
+ * Classe représentant un arrêt enrichi avec gestion des correspondances.
+ */
 public class StopRep extends StopEntry {
 
-    private static final double MAX_DISTANCE      = 300;
-    private HashSet<String> connections;
     /**
-     * Create the stop
-     *
-     * @param lname
-     * @param longitude
-     * @param latitude
+     * Distance maximale pour considérer deux arrêts comme identiques (en mètres).
+     */
+    private static final double MAX_DISTANCE = 300;
+
+    /**
+     * Ensemble des lignes en correspondance à cet arrêt.
+     */
+    private HashSet<String> connections;
+
+    /**
+     * Constructeur de StopRep.
+     * @param lname Nom de l'arrêt
+     * @param longitude Longitude
+     * @param latitude Latitude
      */
     public StopRep(String lname, double longitude, double latitude) {
         super(lname, longitude, latitude);
@@ -22,22 +32,27 @@ public class StopRep extends StopEntry {
     }
 
     /**
-     * rajoute une correspondance à l'arrêt
+     * Ajoute une correspondance à l'arrêt.
+     * @param line Ligne à ajouter
      */
     public void addConnection (String line){
         connections.add(line);
     }
 
+    /**
+     * Ajoute toutes les correspondances d'un autre arrêt.
+     * @param stop Autre arrêt
+     */
     public void addConnection (StopRep stop){
-
        for (String connect : stop.connections ){
            this.addConnection(connect);
        }
     }
 
     /**
-     * compare les deux arrêts et regarde si ils sont les mêmes juste l'équivalent dans l'autre sens (donc seul différence les coordonnées)
-     * @param other le stop que l'on souhaite comparer
+     * Vérifie si deux arrêts sont considérés comme identiques.
+     * @param other Autre arrêt à comparer
+     * @return true si identiques, false sinon
      */
     public boolean isSameStop (StopRep other){
 
@@ -56,6 +71,11 @@ public class StopRep extends StopEntry {
         return true;
     }
 
+    /**
+     * Vérifie l'égalité entre deux objets StopRep.
+     * @param obj Objet à comparer
+     * @return true si égal, false sinon
+     */
     @Override
     public boolean equals(Object obj) {
         if (this == obj)
@@ -68,6 +88,10 @@ public class StopRep extends StopEntry {
         return this.isSameStop(other);
     }
 
+    /**
+     * Retourne une représentation textuelle de l'arrêt.
+     * @return Chaîne de caractères
+     */
     @Override
     public String toString() {
         String res = this.lname + ", lat: " + this.latitude + " lon: " + this.longitude;
@@ -75,18 +99,27 @@ public class StopRep extends StopEntry {
         return res;
     }
 
+    /**
+     * Retourne le nom de l'arrêt.
+     * @return Nom de l'arrêt
+     */
     public String getLname() {
         return this.lname;
     }
 
+    /**
+     * Retourne les correspondances de l'arrêt.
+     * @return Ensemble des lignes
+     */
     public Set<String> getConnections() {
         return connections;
     }
 
 
     /**
-     * Fusionne les duplicas d'une liste de StopRep
-     * @param stops liste de stop
+     * Supprime les doublons d'une liste d'arrêts.
+     * @param stops Liste d'arrêts
+     * @return Liste sans doublons
      */
     public static List<StopRep> removeDuplicata(List<StopRep> stops){
         List<StopRep> res = new ArrayList<>(stops.size());

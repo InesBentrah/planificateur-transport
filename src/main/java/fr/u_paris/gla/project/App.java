@@ -9,20 +9,13 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
-import fr.u_paris.gla.project.graph.EmbeddedNeo4j;
-import fr.u_paris.gla.project.graph.Parcours_Dijkstra;
-import fr.u_paris.gla.project.graph.StopServices;
-import fr.u_paris.gla.project.graph.Parcours_A_Star;
-import fr.u_paris.gla.project.idfm.IDFMNetworkExtractor;
-
 
 /**
  * Classe principale de l'application Spring Boot.
  * Cette classe sert de point d'entrée et gère les arguments de la ligne de commande
- * pour soit afficher les informations de l'application, soit démarrer l'application Spring Boot.
  *
  * @author Équipe Hydrogene
- * @version 1.0
+ * @version 5.0
  */
 @SpringBootApplication
 public class App {
@@ -30,8 +23,8 @@ public class App {
     /**
      * Point d'entrée principal de l'application.
      * Traite les arguments de la ligne de commande pour déterminer le mode d'exécution :
-     * --info : Affiche les informations de l'application
      * --spring : Démarre l'application Spring Boot
+     * --delete-appdata : Supprime les données de l'application
      *
      * @param args Arguments de la ligne de commande passés à l'application
      */
@@ -49,46 +42,7 @@ public class App {
                     System.out.println("Usage: java -jar project.jar [option]");
                     System.out.println("Options:");
                     System.out.println("  --spring\tDémarrer l'application Spring Boot");
-                    System.out.println("  --c\tExtraction des données IDFM");
-                    System.out.println("  --parcours-djk\tLancer le parcours Dijkstra");
-                    System.out.println("  --parcours-a-star\tLancer le parcours A*");
-                    System.out.println("  --db\tLancer la base de données");
                     System.out.println("  --delete-appdata\tSupprimer les données de l'application");
-                    break;
-                case "--parcours-djk":
-                    System.out.println("Parcours Application");
-                    ConfigurableApplicationContext appDJK = new SpringApplicationBuilder(App.class)
-                        .web(WebApplicationType.NONE)
-                        .profiles("database")
-                        .run(args);
-                    EmbeddedNeo4j embeddedNeo4j = appDJK.getBean(EmbeddedNeo4j.class);
-                    StopServices stopServices = appDJK.getBean(StopServices.class);
-                    Parcours_Dijkstra recherche = new Parcours_Dijkstra(embeddedNeo4j, stopServices);
-                    recherche.parcours();
-                    appDJK.close();
-                    break;
-                case "--parcours-a-star":
-                    System.out.println("Parcours Application");
-                    ConfigurableApplicationContext appAStar = new SpringApplicationBuilder(App.class)
-                        .web(WebApplicationType.NONE)
-                        .profiles("database")
-                        .run(args);
-                    EmbeddedNeo4j embeddedNeo4jA = appAStar.getBean(EmbeddedNeo4j.class);
-                    StopServices stopServicesA = appAStar.getBean(StopServices.class);
-                    Parcours_A_Star rechercheA = new Parcours_A_Star(embeddedNeo4jA, stopServicesA);
-                    rechercheA.parcours();
-                    appAStar.close();
-                    break;
-                case "--c":
-                    IDFMNetworkExtractor.extract("output.csv", "scheduleMaker.csv", AppDataManager.TRACE_FILE_URL, AppDataManager.STOPS_FILE_URL);
-                    break;
-                case "--db":
-                    System.out.println("Database Application");
-                    new SpringApplicationBuilder(App.class)
-                        .web(WebApplicationType.NONE)
-                        .profiles("database")
-                        .run(args);
-                    // On ne coupe pas le contexte ici, car on veut garder la base de données ouverte
                     break;
                 case "--delete-appdata":
                     ConfigurableApplicationContext appDelete = new SpringApplicationBuilder(App.class)

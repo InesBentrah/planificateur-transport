@@ -5,7 +5,20 @@ import org.jgrapht.alg.util.Pair;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Classe utilitaire pour calculer les prochains horaires programmés entre deux arrêts.
+ */
 public class UpcomingScheduledTimeStop {
+
+    /**
+     * Calcule les prochains horaires programmés pour un arrêt donné.
+     * @param provider Service de données réseau
+     * @param lineId Identifiant de la ligne
+     * @param originalStop Arrêt de départ
+     * @param nextStop Arrêt suivant
+     * @param date Heure de référence
+     * @return Liste des horaires à venir
+     */
     public static List<String> calculateUpcomingScheduledTimeStop(IDFMNetworkDataService provider, String lineId,
                                                                   String originalStop, String nextStop, String date) {
 
@@ -72,7 +85,12 @@ public class UpcomingScheduledTimeStop {
                 .collect(Collectors.toList());
     }
 
-
+    /**
+     * Vérifie si un ensemble de bifurcations contient au moins une bifurcation valide.
+     * @param stopBifurcations Ensemble de bifurcations de l'arrêt
+     * @param validBifurcations Liste des bifurcations valides
+     * @return true si au moins une bifurcation est présente
+     */
     private static boolean containsAnyBifurcation(Set<List<Integer>> stopBifurcations,
                                                   List<List<Integer>> validBifurcations) {
         for (List<Integer> validBif : validBifurcations) {
@@ -83,6 +101,14 @@ public class UpcomingScheduledTimeStop {
         return false;
     }
 
+    /**
+     * Récupère les bifurcations valides entre deux arrêts.
+     * @param provider Service de données réseau
+     * @param lineId Identifiant de la ligne
+     * @param originalStop Arrêt de départ
+     * @param nextStop Arrêt suivant
+     * @return Liste des bifurcations valides
+     */
     private static List<List<Integer>> getValidBifurcation(IDFMNetworkDataService provider, String lineId, String originalStop, String nextStop){
         Map<String, List<Pair<List<Integer> ,Path>>> bifurcations = provider.getBifurcations();
         List<Pair<List<Integer> ,Path>> bif = bifurcations.get(lineId);

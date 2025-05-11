@@ -18,6 +18,12 @@ Toutes les instructions pour installer, configurer et exécuter le programme son
 🔗 Ou accédez directement à l'application via :  
 👉 [https://hydrogen-gla.com/](https://hydrogen-gla.com/)
 
+## 📺 Vidéo de présentation
+
+Une vidéo de présentation de l'application est également disponible sur notre chaîne Youtube, dont vous retrouverez le lien sur notre [Wiki de projet](https://moule.informatique.univ-paris-diderot.fr/abiyoune/hydrogene-genie-logiciel/-/wikis/home), ou directement ici :
+
+[HydrogeneGPS - Vidéo sur Youtube](https://youtu.be/Bvk_Y6mRIlM)
+
 ## Contribution
 
 Avant de contribuer, merci de lire le fichier [CONTRIBUTING.md](CONTRIBUTING.md), qui détaille les bonnes pratiques et la configuration de l’environnement de développement.
