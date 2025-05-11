@@ -14,6 +14,9 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import fr.u_paris.gla.project.AppDataManager;
 
+/**
+ * Contrôleur pour gérer les requêtes liées aux tuiles de la carte.
+ */
 @Controller
 @Profile({"default"})
 public class TileController {
@@ -31,6 +34,13 @@ public class TileController {
         this.appDataManager = appDataManager;
     }
 
+    /**
+     * Retourne une tuile de la carte selon les coordonnées.
+     * @param z Niveau de zoom
+     * @param x Coordonnée X
+     * @param y Coordonnée Y
+     * @return La ressource de la tuile ou une erreur si non trouvée
+     */
     @GetMapping(value = "/api/tiles/{z}/{x}/{y}.png", produces = MediaType.IMAGE_PNG_VALUE)
     @ResponseBody
     public ResponseEntity<Resource> getTile(

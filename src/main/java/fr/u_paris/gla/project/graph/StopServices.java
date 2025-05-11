@@ -7,22 +7,32 @@ import org.springframework.stereotype.Component;
 
 import java.util.*;
 
+/**
+ * Classe de services pour la gestion des arrêts dans la base de données.
+ */
 @Component
 @Profile({"default", "database"})
 public class StopServices {
     
+    /**
+     * Instance de la base de données Neo4j.
+     */
     private final EmbeddedNeo4j neo4j;
     
+    /**
+     * Constructeur de StopServices.
+     * @param neo4j Base de données Neo4j
+     */
     @Autowired
     public StopServices(EmbeddedNeo4j neo4j) {
         this.neo4j = neo4j;
     }
 
     /**
-     * Crée Retourne un set de tous les arrêts possibles (dans la limite donnée) qui contiennent like
-     *
-     * @param like string sur lequel sera basé la recherche
-     * @param limit nombre max d'arrêt qui vont être retourné
+     * Retourne une liste d'arrêts correspondant à une recherche textuelle.
+     * @param like Texte recherché
+     * @param limit Nombre maximum de résultats
+     * @return Liste d'arrêts possibles
      */
     public List<StopRep> possibleStop(String like, int limit){
         if(like == null || like.isEmpty()) return new ArrayList<>();
@@ -60,12 +70,11 @@ public class StopServices {
     }
 
 
-
     /**
-     * Donne l'arrêt le plus proche en se basant sur les coordonnées données
-     *
-     * @param targetLat latitude
-     * @param targetLon longitude
+     * Trouve l'arrêt le plus proche à partir de coordonnées.
+     * @param targetLat Latitude
+     * @param targetLon Longitude
+     * @return Coordonnées de l'arrêt le plus proche
      */
     public Coordonnees findClosestNode(double targetLat, double targetLon) {
         Coordonnees res = null;
@@ -97,13 +106,11 @@ public class StopServices {
 
 
     /**
-     * Retourne tous les arrêts avec le même nom que stop dans un
-     * rayon de $radius et null si aucune correspondance
-     *
-     * @param radius rayon
-     * @param stop arrêt sur lequel la recherche sera basé
+     * Retourne les arrêts similaires dans un rayon donné.
+     * @param radius Rayon de recherche
+     * @param stop Arrêt de référence
+     * @return Liste d'arrêts similaires ou null si aucun
      */
-
     public List<StopRep> getSimilarStop (double radius, StopRep stop){
         List<StopRep> res = new ArrayList<>();
 
@@ -125,9 +132,6 @@ public class StopServices {
 
                 current = (Node) result.next().get("s");
 
-                if(current == null){
-                    System.out.println("noeud null pas normal : stop rep : getSimilarStop");
-                }
                 StopRep nstop = new StopRep((String) current.getProperty("name"), (Double) current.getProperty("lon"), (double) current.getProperty("lat"));
                 System.out.println(nstop);
                 res.add(nstop);

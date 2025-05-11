@@ -16,23 +16,45 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Contrôleur pour gérer les requêtes API liées aux itinéraires.
+ * Contrôleur REST pour la gestion des itinéraires.
+ * Permet de calculer un itinéraire entre deux points.
  */
 @RestController
 @RequestMapping("/api/itineraries")
 @Profile({"default"})
 public class ItineraryController {
 
+    /**
+     * Algorithme de Dijkstra pour le calcul d'itinéraire.
+     */
     private final Parcours dijkstraAlgorithm;
+
+    /**
+     * Algorithme A* pour le calcul d'itinéraire.
+     */
     private final Parcours aStarAlgorithm;
+
+    /**
+     * Algorithme de recherche utilisé.
+     */
     private Parcours recherche;
 
+    /**
+     * Constructeur du contrôleur d'itinéraire.
+     * @param embeddedNeo4j Base de données Neo4j embarquée
+     * @param stopServices Services des arrêts
+     */
     @Autowired
     public ItineraryController(EmbeddedNeo4j embeddedNeo4j, StopServices stopServices) {
         this.dijkstraAlgorithm = new Parcours_Dijkstra(embeddedNeo4j, stopServices);
         this.aStarAlgorithm = new Parcours_A_Star(embeddedNeo4j, stopServices);
     }
 
+    /**
+     * Recherche un itinéraire selon les paramètres fournis.
+     * @param request Requête contenant les informations de départ, d'arrivée, etc.
+     * @return L'itinéraire trouvé ou une erreur
+     */
     @PostMapping
     public ResponseEntity<?> findItinerary(@RequestBody ItineraryRequest request) {
         try {
@@ -77,6 +99,19 @@ public class ItineraryController {
         }
     }
 
+    /**
+     * Calcule l'itinéraire entre deux points.
+     * @param startLat Latitude de départ
+     * @param startLon Longitude de départ
+     * @param endLat Latitude d'arrivée
+     * @param endLon Longitude d'arrivée
+     * @param isDijkstra Vrai si Dijkstra, faux si A*
+     * @param departureTime Heure de départ
+     * @param timeOptimized Optimisation du temps
+     * @param stationsToAvoid Stations à éviter
+     * @param linesToAvoid Lignes à éviter
+     * @return Le trajet calculé
+     */
     public Trajet calculateItinerary(
         double startLat,
         double startLon,
@@ -99,7 +134,10 @@ public class ItineraryController {
     }
 }
 
-// Classe pour la requête
+/**
+ * Classe de requête pour l'itinéraire.
+ * Contient les informations nécessaires pour calculer un itinéraire.
+ */
 @Getter
 @Setter
 class ItineraryRequest {

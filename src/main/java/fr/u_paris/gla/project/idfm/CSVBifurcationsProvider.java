@@ -11,19 +11,41 @@ import org.jgrapht.alg.util.Pair;
 import org.jgrapht.graph.*;
 
 
+/**
+ * Classe utilitaire pour gérer les bifurcations et graphes à partir de données CSV.
+ */
 @Getter
 public final class CSVBifurcationsProvider {
+    /** Map des traces par identifiant de ligne.*/
     private final Map<String, TraceEntry> traces;
+
+    /** Liste des segments du réseau.*/
     private final List<String[]> segments;
-    private final  Map<String,List<LineStartStop>> startStops;
+
+    /** Map des arrêts de départ par ligne.*/
+    private final Map<String, List<LineStartStop>> startStops;
+
+    /** Map des segments groupés par ligne.*/
     private final Map<String, List<String[]>> segmentsByLine;
+
+    /** Map des graphes par ligne.*/
     private final Map<String, Graph<String, CustomWeightedEdge>> lineGraphs;
-    private final Map<String ,Set<StopLatitudeLongitude>> stopsLatitudeLongitude;
-    private final Map<String, List<Pair<List<Integer> ,Path>>> bifurcations;
-    private final Map<String, List<Pair<String,String>>> startsendsByLine;
+
+    /** Map des arrêts (nom et coordonnées) par ligne.*/
+    private final Map<String, Set<StopLatitudeLongitude>> stopsLatitudeLongitude;
+
+    /** Map des bifurcations par ligne.*/
+    private final Map<String, List<Pair<List<Integer>, Path>>> bifurcations;
+
+    /** Map des couples (départ, arrivée) par ligne.*/
+    private final Map<String, List<Pair<String, String>>> startsendsByLine;
 
 
-
+    /**
+     * Constructeur de CSVBifurcationsProvider.
+     * @param traces Map des traces
+     * @param segments Liste des segments
+     */
     public CSVBifurcationsProvider(Map<String, TraceEntry> traces , List<String[]> segments) {
         this.startsendsByLine = new HashMap<>();
         this.stopsLatitudeLongitude = new HashMap<>();
@@ -39,7 +61,10 @@ public final class CSVBifurcationsProvider {
     }
 
 
-//creation
+    /**
+     * Crée les segments groupés par ligne.
+     * @return Map des segments par ligne
+     */
     private Map<String, List<String[]>> createSegmentsByLine() {
         return segments.stream()
                 .filter(Objects::nonNull)
@@ -48,8 +73,10 @@ public final class CSVBifurcationsProvider {
                 ));
     }
 
-    //creation du graph pour chaque ligne par id
-
+    /**
+     * Crée les graphes pour chaque ligne.
+     * @return Map des graphes par ligne
+     */
     private Map<String, Graph<String, CustomWeightedEdge>> createLineGraphs() {
         Map<String, Graph<String, CustomWeightedEdge>> graphs = new HashMap<>();
 
@@ -90,7 +117,10 @@ public final class CSVBifurcationsProvider {
         return graphs;
     }
 
-
+    /**
+     * Met à jour les segments avec les variantes.
+     * @return Liste des segments mise à jour
+     */
     public List<String[]> updateStream(){
         for(String[] segment : segments){
             String lineId = segment[NetworkFormat.LINE_ID];
@@ -107,6 +137,9 @@ public final class CSVBifurcationsProvider {
         return this.segments;
     }
 
+    /**
+     * Calcule les bifurcations pour chaque ligne.
+     */
     public void getbifurcation(){
         for(String LineID :traces.keySet()){
             TraceEntry traceEntry = traces.get(LineID);
@@ -130,7 +163,12 @@ public final class CSVBifurcationsProvider {
         }
     }
 
-
+    /**
+     * Marque les bifurcations sur un chemin donné.
+     * @param LineID Identifiant de la ligne
+     * @param path Chemin
+     * @return Liste des poids de bifurcation
+     */
     public List<Integer> markBifurcations(String LineID, Path path) {
         // 1. Get the graph for this line
         // add so that the path has the first and the last stop as a startends by line
@@ -197,7 +235,9 @@ public final class CSVBifurcationsProvider {
         return edgeWeights;
     }
 
-
+    /**
+     * Génère les arrêts de départ pour chaque ligne.
+     */
     public void generateStartStops() {
         for (TraceEntry traceEntry : traces.values()) {
             List<Path> paths = traceEntry.getPaths();
@@ -244,7 +284,12 @@ public final class CSVBifurcationsProvider {
         }
     }
 
-    // Helper method to check if path1 is a sub-path of path2
+    /**
+     * Vérifie si un chemin est un sous-chemin d'un autre.
+     * @param path1 Chemin 1
+     * @param path2 Chemin 2
+     * @return true si path1 est un sous-chemin de path2
+     */
     private static boolean isSubPath(Path path1, Path path2) {
         List<StopEntry> stops1 = path1.getStops();
         List<StopEntry> stops2 = path2.getStops();

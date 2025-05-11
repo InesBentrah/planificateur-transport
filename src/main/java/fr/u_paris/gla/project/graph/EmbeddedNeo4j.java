@@ -50,6 +50,7 @@ public final class EmbeddedNeo4j {
     public enum RelTypes implements RelationshipType {
         /** Relation représentant une connexion entre deux arrêts consécutifs */
         NEXT,
+        /** Relation représentant une connexion entre deux arrêts à pied */
         WALK
     }
 
@@ -68,6 +69,10 @@ public final class EmbeddedNeo4j {
         }
     }
 
+    /**
+     * Effectue une requête simple pour "réchauffer" la base de données.
+     * Cela permet d'éviter un délai lors de la première requête sur la base de données.
+     */
     public void warmUp() {
         try (Transaction tx = graphDb.beginTx()) {
             // On éxecute une requête simple pour "warm up" la BDD, et ainsi ne pas avoir de délai lors de la première requête sur la BDD

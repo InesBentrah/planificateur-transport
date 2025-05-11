@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.Map;
 import java.util.HashMap;
-import java.util.Iterator;
 
 /**
  * Classe de test pour vérifier les fonctionnalités de Trajet.

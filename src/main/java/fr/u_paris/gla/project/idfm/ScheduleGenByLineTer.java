@@ -4,17 +4,31 @@ import org.jgrapht.Graph;
 import org.jgrapht.Graphs;
 import java.util.*;
 
+/**
+ * Classe utilitaire pour générer des horaires par ligne et arrêt.
+ */
 public class ScheduleGenByLineTer {
+    /** Identifiant de la ligne.*/
     private String LineID;
+
+    /** Nom de l'arrêt.*/
     private String StopName;
 
-    // Constructor for the class
+    /**
+     * Constructeur de ScheduleGenByLineTer.
+     * @param LineID Identifiant de la ligne
+     * @param stopName Nom de l'arrêt
+     */
     public ScheduleGenByLineTer(String LineID, String stopName) {
         this.LineID = LineID;
         this.StopName = stopName;
     }
 
-    // Method to create CSV lines for a given LineID and StopName
+    /**
+     * Crée une ligne CSV pour les horaires d'une ligne et d'un arrêt.
+     * @param provider Service de données réseau
+     * @return Ligne CSV générée
+     */
     public String createLinesForStartStops(IDFMNetworkDataService provider) {
         // Retrieve the map of schedules for the given line
         Map<String, Map<String, List<StopScheduleInfo>>> scheduleMap = provider.getScheduleMap();
@@ -55,6 +69,15 @@ public class ScheduleGenByLineTer {
         return csvLine.toString();
 
     }
+
+    /**
+     * Retourne les horaires les plus proches selon une référence.
+     * @param provider Service de données réseau
+     * @param referenceTime Heure de référence
+     * @param bifurcations Liste des bifurcations
+     * @param wantedStopName Arrêt souhaité
+     * @return Liste des horaires les plus proches
+     */
     public List<String> getClosestSchedules(IDFMNetworkDataService provider, String referenceTime, List<List<Integer>> bifurcations,String wantedStopName) {
         // Input validation
         if (provider == null || referenceTime == null || bifurcations == null) {
@@ -157,9 +180,18 @@ public class ScheduleGenByLineTer {
         return closestSchedules;
     }
 
+    /**
+     * Calcule le temps entre deux arrêts pour une bifurcation donnée.
+     * @param provider Service de données réseau
+     * @param startStop Arrêt de départ
+     * @param endStop Arrêt d'arrivée
+     * @param lineId Identifiant de la ligne
+     * @param bifurcation Bifurcation
+     * @return Temps total en secondes ou null
+     */
     private Integer calculateTimeBetween(IDFMNetworkDataService provider , String startStop, String endStop , String lineId ,List<Integer> bifurcation) {
-        Map<String, List<String[]>> segmentsByLine = provider.getSegmentsByLine();
-        List<String[]> segments = segmentsByLine.get(lineId);
+        //Map<String, List<String[]>> segmentsByLine = provider.getSegmentsByLine();
+        //List<String[]> segments = segmentsByLine.get(lineId);
         Map<String, Graph<String, CustomWeightedEdge>> lineGraphs = provider.getLineGraphs();
         Graph<String, CustomWeightedEdge> lineGraphBif = lineGraphs.get(lineId);
         if (lineGraphBif == null) {
@@ -172,6 +204,16 @@ public class ScheduleGenByLineTer {
 
     }
 
+    /**
+     * Recherche récursive du temps total entre deux arrêts dans le graphe.
+     * @param graph Graphe
+     * @param current Arrêt courant
+     * @param target Arrêt cible
+     * @param visited Ensemble des arrêts déjà visités
+     * @param currentTime Temps courant
+     * @param bifurcation Bifurcation
+     * @return Temps total ou null
+     */
     private Integer dfsTotalTime(Graph<String, CustomWeightedEdge> graph, String current, String target, Set<String> visited, double currentTime,
                                  List<Integer> bifurcation) {
         // Base case: reached destination

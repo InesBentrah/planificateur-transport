@@ -14,7 +14,6 @@ import org.json.JSONObject;
 
 import fr.u_paris.gla.project.utils.CSVTools;
 import fr.u_paris.gla.project.utils.GPS;
-import org.neo4j.kernel.impl.api.index.UpdateCountingIndexUpdater;
 
 /**
  * Extracteur de données du réseau de transport IDFM (Île-de-France Mobilités).
@@ -71,8 +70,8 @@ public class IDFMNetworkExtractor {
      * @param scheduleCSV Le chemin du fichier de sortie pour le générateur de planning
      * @param traceFileUrl L'URL de l'API IDFM pour les traces des lignes
      * @param stopsFileUrl L'URL de l'API IDFM pour les arrêts
+     * @return Un objet IDFMNetworkDataService contenant les données du réseau
      */
-
     public static IDFMNetworkDataService extract(String outputFile, String scheduleCSV, String traceFileUrl, String stopsFileUrl) {
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
