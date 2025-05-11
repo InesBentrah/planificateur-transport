@@ -3,10 +3,10 @@
 skinparam packageStyle rectangle
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
-skinparam nodesep 250
-skinparam ranksep 100
+skinparam nodesep 400
+skinparam ranksep 150
 
-title Relation des Controllers & Services - Hydrogene Project
+title Relations des Controllers & Services - Hydrogene Project
 
 package "Controllers" #DDDDDD {
   class HomeController {
@@ -17,8 +17,18 @@ package "Controllers" #DDDDDD {
     + getStops(query : String, limit : int) : Set<StopRep>
   }
   class ItineraryController {
-    + calculateItinerary(startLat : double, startLon : double, endLat : double, endLon : double) : ResponseEntity<Trajet>
-    + calculateItineraryPost(request : ItineraryRequest) : ResponseEntity<Trajet>
+    + ItineraryController(embeddedNeo4j : EmbeddedNeo4j, stopServices : StopServices)
+    + findItinerary(request : ItineraryRequest) : ResponseEntity<?>
+    + calculateItinerary(startLat : double, startLon : double, endLat : double, endLon : double, isDijkstra : boolean, departureTime : String, timeOptimized : boolean) : Trajet
+  }
+  class ItineraryRequest {
+    - startLat : double
+    - startLon : double
+    - endLat : double
+    - endLon : double
+    - isDijkstra : boolean
+    - departureTime : String
+    - timeOptimized : boolean
   }
   class TileController {
     + getTile(int z, int x, int y) : ResponseEntity<Resource>
@@ -27,26 +37,59 @@ package "Controllers" #DDDDDD {
 
 package "Services & Data" #DDFFDD {
   class EmbeddedNeo4j {
+    - graphDb : GraphDatabaseService
     - managementService : GraphDatabaseService
-    - initialize() : void
+    + EmbeddedNeo4j(appDataManager : AppDataManager)
     + getGraphDb() : GraphDatabaseService
-    - databaseHasContent() : boolean
-    - warmUp() : void
+    - initialize() : void
     - createDb() : void
     - loadDataFromCSV(filePath : String, tx : Transaction) : void
+    - databaseHasContent() : boolean
+    - warmUp() : void
+    - creategraphfromCSV() : void
+    - addIndex() : void
+    + createWalkRelationships() : void
     - {static} createStopNode(coord : String, coords : String[], name : String, tx : Transaction) : Node
     + shutdown() : void
   }
+
+class IDFMNetworkDataService {
+    - traces : Map<String, TraceEntry>
+    - segments : List<String[]>
+    - startStops : Map<String, List<LineStartStop>>
+    - scheduleMap : Map<String, Map<String, List<StopScheduleInfo>>>
+    - stopsLatitudeLongitude : Map<String, Set<StopLatitudeLongitude>>
+    - segmentsByLine : Map<String, List<String[]>>
+    - lineGraphs : Map<String, Graph<String, CustomWeightedEdge>>
+    - linesSchedules : List<String[]>
+    - bifurcations : Map<String, List<Pair<List<Integer>, Path>>>
+
+    + IDFMNetworkDataService(traces : Map<String, TraceEntry>)
+    + getUndirectedLinks(lineId : String) : Set<List<String>>
+    + getDetailsJson(lineId : String) : ObjectNode
+    + getLinesGroupedByType() : ObjectNode
+}
+
   abstract class Parcours {
-    - distances : Map<Coordonnees, Double>
-    - previous : Map<Coordonnees, Coordonnees>
-    - lineMap : Map<Coordonnees, String>
-    - lineColorMap : Map<Coordonnees, String>
-    - queue : PriorityQueue<Coordonnees>
-    - stopMap : Map<Coordonnees, Stop>
+    # Map<Coordonnees, Double> distances
+    # Map<Coordonnees, Integer> duree
+    # Map<Coordonnees, String> timeMap
+    # Map<Coordonnees, Coordonnees> previous
+    # Map<Coordonnees, String> cur_time
+    # Map<Coordonnees, String> lineMap
+    # Map<Coordonnees, String> lineColorMap
+    # PriorityQueue<Coordonnees> queue
+    # Map<Coordonnees, Stop> stopMap
+    - Coordonnees start
+    - Coordonnees end
+    - Coordonnees startStop
+    - Coordonnees endStop
+    - String startTime
     + Parcours(embeddedNeo4j : EmbeddedNeo4j)
     + {abstract} getComparator(endStop : Coordonnees, distance : boolean) : Comparator<Coordonnees>
-    + plusCourtChemin(startStop : Coordonnees, endStop : Coordonnees) : void
+    + plusCourtChemin(startStop : Coordonnees, endStop : Coordonnees, distance : boolean, time : String) : void
+    - plusCourtCheminAlgo(startStop : Coordonnees, endStop : Coordonnees, distance : boolean, time : String) : void
+    - getTimeUntilNext(scheduleInMinute : List<Integer>, currentTimeInMinute : int, type : String) : int
     + getTrajet(startStop : Coordonnees, endStop : Coordonnees) : Trajet
     + clearMaps() : void
   }
@@ -64,19 +107,24 @@ package "Services & Data" #DDFFDD {
   class StopServices {
     + possibleStop(like : String, limit : int) : Set<Stop>
     + findClosestNode(targetLat : double, targetLon : double) : StopRep
-    - IterativeDistDSF(start : Node, targetLat : double, targetLon : double) : Node
     + getSimilarStop(radius : double, stop : StopRep) : Set<StopRep>
   }
   class AppDataManager {
+    + {static} TRACE_FILE_URL : String
+    + {static} STOPS_FILE_URL : String
     - appDataDirectory : Path
     - databaseDirectory : Path
     - csvExtractPath : Path
     - csvStopsPath : Path
     - csvTracesPath : Path
+    - csvSchedulePath : Path
+    - idfmNetworkDataService : IDFMNetworkDataService
 
-    + extract(overwrite : boolean) : boolean
+    + AppDataManager(appProperties : AppProperties)
+    - updateTracesAndStopsFiles() : void
+    + extract() : IDFMNetworkDataService
     - determineAppDataDirectory() : Path
-    + deleteAppData() : boolean
+    + deleteAppData(requireConfirmation : boolean) : boolean
     + getTileResource(int z, int x, int y) : ResponseEntity<Resource>
   }
   class AppProperties {
@@ -85,6 +133,7 @@ package "Services & Data" #DDFFDD {
     - csvExtractFileName
     - csvStopsFileName
     - csvTracesFileName
+    - csvScheduleFileName
     - csvOfflineStopsFileName
     - csvOfflineTracesFileName
     - serverPort
@@ -92,11 +141,16 @@ package "Services & Data" #DDFFDD {
 }
 StopServices --> EmbeddedNeo4j : - EmbeddedNeo4j
 Parcours --> EmbeddedNeo4j : # embeddedNeo4j
+Parcours --> StopServices : # stopServices
+Parcours --> IDFMNetworkDataService : - IDFMNetworkDataService
 StopController --> StopServices : - stopServices
 ItineraryController --> Parcours : - recherche
+ItineraryController --> Parcours : - dijkstraAlgorithm
+ItineraryController --> Parcours : - aStarAlgorithm
 TileController --> AppDataManager : - appDataManager
 EmbeddedNeo4j --> AppDataManager : - appDataManager
 AppDataManager --> AppProperties : - appProperties
+AppDataManager --> IDFMNetworkDataService : - idfmNetworkDataService
 
 note right of HomeController
   Permet de gérer les requêtes HTTP

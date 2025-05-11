@@ -11,7 +11,7 @@ skinparam arrowColor #333333
 skinparam arrowThickness 1.5
 skinparam padding 10
 
-title Spring Framework Integration - Hydrogene Project
+title Intégration du framework Springboot - Hydrogene Project
 
 package "Spring Framework" #EEEEFF {
   class "Spring Application Context" as SpringContext {
