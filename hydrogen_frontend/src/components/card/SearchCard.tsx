@@ -144,9 +144,9 @@ const SearchCard: React.FC<SearchCardProps> = ({
   /** État pour la requête de recherche de ligne à éviter. */
   const [lineSearchQuery, setLineSearchQuery] = useState<string>('');
   /** État pour les types de transport sélectionnés à éviter ou à privilégier (non utilisé dans le code fourni pour éviter). */
-  const [selectedTransportTypes, setSelectedTransportTypes] = useState<
-    string[]
-  >([]);
+  const [selectedTransportTypes, setSelectedTransportTypes] = useState<string[]>(
+    transportTypesConfig.map((type) => type.id),
+  );
 
   /** Récupère la liste des lignes disponibles via le hook `useLines`. */
   const { lines } = useLines();
@@ -562,7 +562,7 @@ const SearchCard: React.FC<SearchCardProps> = ({
                           key={type.id}
                           value={type.id}
                           aria-label={type.label}
-                          className="flex items-center"
+                          className="flex items-center hover:bg-transparent hover:cursor-pointer"
                         >
                           {getTransportIcon(type.id)}
                         </ToggleGroupItem>
