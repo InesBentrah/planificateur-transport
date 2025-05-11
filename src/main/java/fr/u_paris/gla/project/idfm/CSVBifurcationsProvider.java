@@ -4,39 +4,67 @@ import fr.u_paris.gla.project.io.NetworkFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import fr.u_paris.gla.project.io.ScheduleFormat;
 import lombok.Getter;
 import org.jgrapht.*;
 import org.jgrapht.alg.util.Pair;
 import org.jgrapht.graph.*;
 
 
-
-public final class CSVScheduleProvider {
+/**
+ * Classe utilitaire pour gérer les bifurcations et graphes à partir de données CSV.
+ */
+@Getter
+public final class CSVBifurcationsProvider {
+    /** Map des traces par identifiant de ligne.*/
     private final Map<String, TraceEntry> traces;
+
+    /** Liste des segments du réseau.*/
     private final List<String[]> segments;
-    @Getter
-    private final  Map<String,List<LineStartStop>> startStops;
-    @Getter
+
+    /** Map des arrêts de départ par ligne.*/
+    private final Map<String, List<LineStartStop>> startStops;
+
+    /** Map des segments groupés par ligne.*/
     private final Map<String, List<String[]>> segmentsByLine;
-    @Getter
-    private final Map<String, Graph<String, DefaultWeightedEdge>> lineGraphs;
-    private final Map<String, List<Pair<String,String>>> startsendsByLine;
+
+    /** Map des graphes par ligne.*/
+    private final Map<String, Graph<String, CustomWeightedEdge>> lineGraphs;
+
+    /** Map des arrêts (nom et coordonnées) par ligne.*/
+    private final Map<String, Set<StopLatitudeLongitude>> stopsLatitudeLongitude;
+
+    /** Map des bifurcations par ligne.*/
+    private final Map<String, List<Pair<List<Integer>, Path>>> bifurcations;
+
+    /** Map des couples (départ, arrivée) par ligne.*/
+    private final Map<String, List<Pair<String, String>>> startsendsByLine;
 
 
-
-    public CSVScheduleProvider( Map<String, TraceEntry> traces , List<String[]> segments) {
+    /**
+     * Constructeur de CSVBifurcationsProvider.
+     * @param traces Map des traces
+     * @param segments Liste des segments
+     */
+    public CSVBifurcationsProvider(Map<String, TraceEntry> traces , List<String[]> segments) {
         this.startsendsByLine = new HashMap<>();
+        this.stopsLatitudeLongitude = new HashMap<>();
+        this.bifurcations = new HashMap<>();
         this.traces = traces;
         this.segments = segments;
         this.segmentsByLine = createSegmentsByLine();
         this.lineGraphs = createLineGraphs();
         this.startStops = new HashMap<>();
+
         generateStartStops();
 
     }
 
 
-//creation
+    /**
+     * Crée les segments groupés par ligne.
+     * @return Map des segments par ligne
+     */
     private Map<String, List<String[]>> createSegmentsByLine() {
         return segments.stream()
                 .filter(Objects::nonNull)
@@ -45,31 +73,40 @@ public final class CSVScheduleProvider {
                 ));
     }
 
-    //creation du graph pour chaque ligne par id
-
-    private Map<String, Graph<String, DefaultWeightedEdge>> createLineGraphs() {
-        Map<String, Graph<String, DefaultWeightedEdge>> graphs = new HashMap<>();
+    /**
+     * Crée les graphes pour chaque ligne.
+     * @return Map des graphes par ligne
+     */
+    private Map<String, Graph<String, CustomWeightedEdge>> createLineGraphs() {
+        Map<String, Graph<String, CustomWeightedEdge>> graphs = new HashMap<>();
 
         segmentsByLine.forEach((lineId, lineSegments) -> {
+            stopsLatitudeLongitude.put(lineId, new HashSet<>());
+            Graph<String, CustomWeightedEdge> lineGraph = new DefaultDirectedWeightedGraph<>(CustomWeightedEdge.class);
 
-            // Create weighted graph
-            Graph<String, DefaultWeightedEdge> lineGraph =
-                    new DefaultDirectedWeightedGraph<>(DefaultWeightedEdge.class);
             lineSegments.stream()
                     .filter(segment -> segment.length > NetworkFormat.STOP_INDEX + 1)
                     .forEach(segment -> {
-
-
                         String startStop = segment[NetworkFormat.START_INDEX];
-                        String endStop = segment[NetworkFormat.STOP_INDEX];
+                        String startStopLatLong = segment[NetworkFormat.START_INDEX+1];
+                        StopLatitudeLongitude start = new StopLatitudeLongitude(startStop, startStopLatLong);
 
-                        // Add vertices
+                        String endStop = segment[NetworkFormat.STOP_INDEX];
+                        String endStopLatLong = segment[NetworkFormat.STOP_INDEX+1];
+                        StopLatitudeLongitude end = new StopLatitudeLongitude(endStop, endStopLatLong);
+
+                        stopsLatitudeLongitude.get(lineId).add(start);
+                        stopsLatitudeLongitude.get(lineId).add(end);
+
                         lineGraph.addVertex(startStop);
                         lineGraph.addVertex(endStop);
 
-                        // Add edge and set weight to 0
-                        DefaultWeightedEdge edge = lineGraph.addEdge(startStop, endStop);
-                        if (edge != null) { // Edge was successfully added
+                        double time = ScheduleFormat.convertToSeconds(segment[NetworkFormat.DURATION_INDEX]);
+                        CustomWeightedEdge edge = lineGraph.addEdge(startStop, endStop);
+                        if (edge != null) {
+                            edge.setTime(time);
+                            edge.setBifurcation(0);
+                            // Also set the graph's edge weight if needed
                             lineGraph.setEdgeWeight(edge, 0);
                         }
                     });
@@ -80,6 +117,10 @@ public final class CSVScheduleProvider {
         return graphs;
     }
 
+    /**
+     * Met à jour les segments avec les variantes.
+     * @return Liste des segments mise à jour
+     */
     public List<String[]> updateStream(){
         for(String[] segment : segments){
             String lineId = segment[NetworkFormat.LINE_ID];
@@ -87,7 +128,7 @@ public final class CSVScheduleProvider {
             String endStop = segment[NetworkFormat.STOP_INDEX];
 
             // Add vertices
-            Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(lineId);
+            Graph<String, CustomWeightedEdge> graph = lineGraphs.get(lineId);
             if(graph!=null){
                 segment[NetworkFormat.VARIANT_INDEX]= (int) graph.getEdgeWeight(graph.getEdge(startStop,endStop)) + "";
             }
@@ -96,29 +137,43 @@ public final class CSVScheduleProvider {
         return this.segments;
     }
 
+    /**
+     * Calcule les bifurcations pour chaque ligne.
+     */
     public void getbifurcation(){
         for(String LineID :traces.keySet()){
             TraceEntry traceEntry = traces.get(LineID);
             List<Path> paths = traceEntry.getPaths();
+            List<Pair<List<Integer> ,Path>> bifurcation_lazy = new ArrayList<>();
             for (Path path : paths) {
                 if(this.startsendsByLine.get(LineID) != null)
                     if(this.startsendsByLine.get(LineID).contains(new Pair<>(path.getStart().lname, path.getEnd().lname))){
                         for (LineStartStop lineStartStop : this.startStops.get(LineID) ) {
                             if(lineStartStop.getStartStopName().equals(path.getStart().lname)){
-                                lineStartStop.addBifurcation(markBifurcations(LineID, path));
+                                List<Integer> edgeWeights = markBifurcations(LineID, path);
+                                edgeWeights = lineStartStop.normaliseBifurcations(edgeWeights);
+                                lineStartStop.addBifurcation(edgeWeights);
+                                bifurcation_lazy.add(new Pair<>(edgeWeights, path));
+
                             }
                         }
+                    }
             }
-            }
+            this.bifurcations.put(LineID, bifurcation_lazy);
         }
     }
 
-
+    /**
+     * Marque les bifurcations sur un chemin donné.
+     * @param LineID Identifiant de la ligne
+     * @param path Chemin
+     * @return Liste des poids de bifurcation
+     */
     public List<Integer> markBifurcations(String LineID, Path path) {
         // 1. Get the graph for this line
         // add so that the path has the first and the last stop as a startends by line
         List<Integer> edgeWeights = new ArrayList<>();
-        Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(LineID);
+        Graph<String, CustomWeightedEdge> graph = lineGraphs.get(LineID);
         if (graph == null) return edgeWeights;
 //        System.out.println(LineID + " " + path);
 
@@ -131,15 +186,15 @@ public final class CSVScheduleProvider {
             String previousStop = (i > 0) ? path.getStops().get(i-1).lname : null;
 
             // 4. Get all outgoing edges
-            Set<DefaultWeightedEdge> edges = new HashSet<>(graph.outgoingEdgesOf(currentStop));
+            Set<CustomWeightedEdge> edges = new HashSet<>(graph.outgoingEdgesOf(currentStop));
 
             // 5. Skip if no bifurcation (only 1 or 0 edges)
             if (edges.size() <= 1) continue;
 
             // 6. Find the highest existing weight
             int maxWeight = 0;
-            Set<DefaultWeightedEdge> edgesToRemove = new HashSet<>();
-            for (DefaultWeightedEdge edge : edges) {
+            Set<CustomWeightedEdge> edgesToRemove = new HashSet<>();
+            for (CustomWeightedEdge edge : edges) {
                 double weight = graph.getEdgeWeight(edge);
                 String nextStop = graph.getEdgeTarget(edge);
                 if (weight > maxWeight) {
@@ -155,9 +210,10 @@ public final class CSVScheduleProvider {
             int nextWeight = maxWeight + 1;
             if(edges.size()>=2){
                 // 8. Assign weights to unweighted edges
-                for (DefaultWeightedEdge edge : edges) {
+                for (CustomWeightedEdge edge : edges) {
                         if (graph.getEdgeWeight(edge) == 0) {
                             graph.setEdgeWeight(edge, nextWeight);
+                            edge.setBifurcation(nextWeight);
                             nextWeight++;
                         }
                 }
@@ -167,7 +223,7 @@ public final class CSVScheduleProvider {
             String currentStop = path.getStops().get(i).lname;
             String nextStop = path.getStops().get(i + 1).lname;
 
-            DefaultWeightedEdge edge = graph.getEdge(currentStop, nextStop);
+            CustomWeightedEdge edge = graph.getEdge(currentStop, nextStop);
             if (edge != null) {
                 double weight = graph.getEdgeWeight(edge);
                 edgeWeights.add((int) weight);
@@ -179,7 +235,9 @@ public final class CSVScheduleProvider {
         return edgeWeights;
     }
 
-
+    /**
+     * Génère les arrêts de départ pour chaque ligne.
+     */
     public void generateStartStops() {
         for (TraceEntry traceEntry : traces.values()) {
             List<Path> paths = traceEntry.getPaths();
@@ -204,6 +262,7 @@ public final class CSVScheduleProvider {
                 if(!this.startsendsByLine.get(traceEntry.id).contains(current_case)){
                     this.startsendsByLine.get(traceEntry.id).add(current_case);
                 }
+
             }
             // Collect unique start stops
             Set<StopEntry> startStops = fullPaths.stream()
@@ -225,9 +284,12 @@ public final class CSVScheduleProvider {
         }
     }
 
-
-
-    // Helper method to check if path1 is a sub-path of path2
+    /**
+     * Vérifie si un chemin est un sous-chemin d'un autre.
+     * @param path1 Chemin 1
+     * @param path2 Chemin 2
+     * @return true si path1 est un sous-chemin de path2
+     */
     private static boolean isSubPath(Path path1, Path path2) {
         List<StopEntry> stops1 = path1.getStops();
         List<StopEntry> stops2 = path2.getStops();
@@ -252,45 +314,5 @@ public final class CSVScheduleProvider {
         }
         return false;
     }
-//
-//    public List<String[]> writeStartStopsToCSV() {
-//        List<List<LineStartStop>> data_list = this.startStops.values().stream().toList();
-//        List<String[]> csvData = new ArrayList<>();
-//        csvData.add(new String[]{"Line Name","Line ID", "bifurcations","Start Stop Name", "Type"});
-//        for (List<LineStartStop> data :data_list){
-//            data.forEach(stop ->
-//                    csvData.add(new String[]{stop.getLineName(), stop.getLineId(),stop.getBifurcations().toString(), stop.getStartStopName(), stop.getType()})
-//            );
-//        }
-//        return csvData;
-//    }
-//
-//
-//    public void printWeightedGraph(String lineName) {
-//        // Get the graph for the requested line
-//        Graph<String, DefaultWeightedEdge> graph = lineGraphs.get(lineName);
-//        if (graph == null) {
-//            System.out.println("No graph found for line: " + lineName);
-//            return;
-//        }
-//
-//        System.out.println("\n--- Weighted Graph for Line " + lineName + " ---");
-//
-//        // Print all vertices
-//        System.out.println("Stops (" + graph.vertexSet().size() + "):");
-//        for (String stop : graph.vertexSet()) {
-//            System.out.println("- " + stop);
-//        }
-//
-//        // Print all edges with weights
-//        System.out.println("\nConnections (" + graph.edgeSet().size() + "):");
-//        for (DefaultWeightedEdge edge : graph.edgeSet()) {
-//            String from = graph.getEdgeSource(edge);
-//            String to = graph.getEdgeTarget(edge);
-//            double weight = graph.getEdgeWeight(edge);
-//            System.out.printf("%s -> %s (weight: %.0f)\n", from, to, weight);
-//        }
-//
-//        System.out.println("----------------------------\n");
-//    }
+
 }

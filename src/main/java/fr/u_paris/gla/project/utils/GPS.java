@@ -9,8 +9,9 @@ import fr.u_paris.gla.project.graph.Coordonnees;
 public final class GPS {
 
     /** Rayon terrestre approximatif en kilomètres */
-    private static final double EARTH_RADIUS      = 6_370.0;
-    private static final double ONE_KM_IN_MINUTE      = 15.0;
+    protected static final double EARTH_RADIUS      = 6_370.0;
+    /** Coefficient de conversion pour la distance à pied (1 km = 30 min) */
+    protected static final double ONE_KM_IN_MINUTE      = 30.0;
 
     /** Constructeur privé pour classe utilitaire */
     private GPS() {
@@ -45,7 +46,13 @@ public final class GPS {
         return EARTH_RADIUS * c;
     }
 
-    /* Fonction calculant la distance entre 2 objets Coordonnees à l'aide de la fonction distane de la classe GPS */
+    /**
+     * Calcule la distance à vol d'oiseau entre deux objets Coordonnees.
+     * 
+     * @param a Le premier point de coordonnées
+     * @param b Le deuxième point de coordonnées
+     * @return La distance en kilomètres entre les deux points
+     */
     public static double distance(Coordonnees a, Coordonnees b) {
         return distance(a.getLatitude(), a.getLongitude(), b.getLatitude(), b.getLongitude());
     }
@@ -57,10 +64,7 @@ public final class GPS {
      * @return une durée en minute que prendrait la distance à pied
      */
     public static int distanceInMinute(double distance){
-        return (int) Math.round(distance*ONE_KM_IN_MINUTE);
-    }
-
-    public static void main(String[] args){
-        System.out.println(distanceInMinute(0.050));
+        int res = (int) Math.round(distance*ONE_KM_IN_MINUTE);
+        return res == 0 ? 1 : res; //pas possible de prendre moins d'1min
     }
 }

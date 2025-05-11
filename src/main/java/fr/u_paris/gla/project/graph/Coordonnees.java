@@ -9,17 +9,33 @@ import lombok.Getter;
  */
 public class Coordonnees {
     
+    /**
+     * Latitude du point.
+     */
     @Getter
     protected final double latitude;
+
+    /**
+     * Longitude du point.
+     */
     @Getter
     protected final double longitude;
 
+    /**
+     * Constructeur de Coordonnees.
+     * @param lat Latitude
+     * @param lon Longitude
+     */
     public Coordonnees(double lat, double lon) {
         this.latitude = lat;
         this.longitude = lon;
     }
 
-    /* Fonction d'égalité entre deux coordonnees */
+    /**
+     * Vérifie l'égalité entre deux objets Coordonnees.
+     * @param o Objet à comparer
+     * @return true si égal, false sinon
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -29,6 +45,10 @@ public class Coordonnees {
             Double.compare(that.longitude, longitude) == 0;
     }
 
+    /**
+     * Retourne le hashcode des coordonnées.
+     * @return hashcode
+     */
     @Override
     public int hashCode() {
         return Objects.hash(latitude, longitude);

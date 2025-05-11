@@ -67,4 +67,39 @@ public final class ScheduleFormat {
          */
         return DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.LENIENT);
     }
+
+    /**
+     * Convertit un temps au format "mm:ss" en secondes.
+     * @param time Temps au format "mm:ss"
+     * @return Nombre total de secondes
+     */
+    public static int convertToMinutes(String time) {
+        String[] timeParts = time.split(":");
+        int hours = Integer.parseInt(timeParts[0]);
+        int minutes = Integer.parseInt(timeParts[1]);
+        return hours * 60 + minutes;
+    }
+
+    /**
+     * Convertit un temps en minutes au format "HH:mm".
+     * @param timeInMinutes Temps en minutes
+     * @return Heure au format "HH:mm"
+     */
+    public static String convertToTimeFormat(int timeInMinutes) {
+        int hours = timeInMinutes / 60;
+        int minutes = timeInMinutes % 60;
+        return String.format("%02d:%02d", hours, minutes);
+    }
+
+    /**
+     * Convertit un temps au format "mm:ss" en secondes.
+     * @param time Temps au format "mm:ss"
+     * @return Nombre total de secondes
+     */
+    public static int convertToSeconds(String time) {
+        String[] timeParts = time.split(":");
+        int minutes = Integer.parseInt(timeParts[0]);
+        int seconds = Integer.parseInt(timeParts[1]);
+        return minutes * 60 + seconds;
+    }
 }

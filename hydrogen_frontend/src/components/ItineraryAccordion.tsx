@@ -1,58 +1,171 @@
 import React, { useMemo } from 'react';
-import { Etape } from '@/types/Etape';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Bus, ChevronRight, Circle, Footprints } from 'lucide-react';
+import {
+  Bus,
+  ChevronRight,
+  Circle,
+  Footprints,
+  Clock,
+  MapPin,
+} from 'lucide-react';
+import { Stop } from '@/types/Stop';
+import { Etape } from '@/types/Etape';
 
+/**
+ * Représente un segment d'un itinéraire, qui peut être un trajet en transport,
+ * une section de marche, le point de départ ou le point d'arrivée.
+ */
+interface Segment {
+  type: 'transport' | 'walking' | 'departure' | 'arrival';
+  ligne: string | null;
+  color: string | null;
+  stops: {
+    stop: Stop;
+    time: string | null;
+    nextscheduletime: string | null;
+  }[];
+  departureTime: string | null;
+  arrivalTime: string | null;
+}
+
+/**
+ * Propriétés pour le composant ItineraryAccordion.
+ */
 interface ItineraryAccordionProps {
   arrets: Etape[];
 }
 
-interface GroupedEtape {
-  type: 'single' | 'group';
-  ligne: string | null;
-  etapes: Etape[];
-}
-
+/**
+ * Composant qui affiche les détails d'un itinéraire sous forme d'accordéon.
+ * Chaque section de l'accordéon peut représenter une étape ou un segment de l'itinéraire.
+ * @param props - Les propriétés du composant.
+ * @param props.arrets - La liste des étapes de l'itinéraire à afficher.
+ * @returns Le composant accordéon de l'itinéraire.
+ */
 const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
-  // Group consecutive stops by line
-  const groupedArrets = useMemo(() => {
-    const result: GroupedEtape[] = [];
-    let currentGroup: Etape[] = [];
-    let currentLigne: string | null = null;
+  // Convertir les étapes en segments
+  const segments = useMemo(() => {
+    const result: Segment[] = [];
 
-    arrets.forEach((arret, index) => {
-      // Start a new group if this is the first stop or the line changes
-      if (index === 0 || arret.ligne !== currentLigne) {
-        // Save the previous group if it exists
-        if (currentGroup.length > 0) {
-          result.push({
-            type: currentGroup.length > 1 ? 'group' : 'single',
-            ligne: currentLigne,
-            etapes: [...currentGroup],
-          });
-        }
-        
-        // Start a new group
-        currentGroup = [arret];
-        currentLigne = arret.ligne;
-      } else {
-        // Add to the current group
-        currentGroup.push(arret);
-      }
-    });
+    // Cas particulier : aucun arrêt
+    if (arrets.length === 0) {
+      return result;
+    }
 
-    // Add the last group
-    if (currentGroup.length > 0) {
+    // Cas particulier : un seul arrêt
+    if (arrets.length === 1) {
       result.push({
-        type: currentGroup.length > 1 ? 'group' : 'single',
-        ligne: currentLigne,
-        etapes: [...currentGroup],
+        type: 'departure',
+        ligne: arrets[0].ligne,
+        color: arrets[0].color,
+        stops: [
+          {
+            stop: arrets[0].stop,
+            time: arrets[0].time,
+            nextscheduletime: arrets[0].nextscheduletime,
+          },
+        ],
+        departureTime: arrets[0].time,
+        arrivalTime: null,
       });
+      return result;
+    }
+
+    // Traiter les segments
+    let currentSegment: Segment | null = null;
+
+    for (let i = 0; i < arrets.length; i++) {
+      const currentArret = arrets[i];
+
+      // Premier arrêt
+      if (i === 0) {
+        if (currentArret.ligne === 'Marche à pied') {
+          currentSegment = {
+            type: 'departure',
+            ligne: currentArret.ligne,
+            color: currentArret.color,
+            stops: [
+              {
+                stop: currentArret.stop,
+                time: currentArret.time,
+                nextscheduletime: currentArret.nextscheduletime,
+              },
+            ],
+            departureTime: currentArret.time,
+            arrivalTime: null,
+          };
+          result.push(currentSegment);
+        }
+      }
+
+      const prevArret = arrets[i - 1];
+
+      // Si la ligne change, créer un nouveau segment
+      if (prevArret && prevArret.ligne !== currentArret.ligne) {
+        // Créer un nouveau segment
+        currentSegment = {
+          type:
+            currentArret.ligne === 'Marche à pied' ? 'walking' : 'transport',
+          ligne: currentArret.ligne,
+          color: currentArret.color,
+          stops: [
+            {
+              stop: prevArret.stop,
+              time: prevArret.time,
+              nextscheduletime: prevArret.nextscheduletime,
+            },
+            {
+              stop: currentArret.stop,
+              time: currentArret.time,
+              nextscheduletime: currentArret.nextscheduletime,
+            },
+          ],
+          departureTime: prevArret.time,
+          arrivalTime: currentArret.time,
+        };
+        result.push(currentSegment);
+      } else if (
+        currentSegment &&
+        currentSegment.type !== 'departure' &&
+        currentSegment.type !== 'arrival'
+      ) {
+        // Ajouter l'arrêt au segment courant
+        currentSegment.stops.push({
+          stop: currentArret.stop,
+          time: currentArret.time,
+          nextscheduletime: currentArret.nextscheduletime,
+        });
+
+        // Mettre à jour l'heure d'arrivée du segment
+        currentSegment.arrivalTime = currentArret.time;
+      }
+    }
+
+    // Après avoir traité tous les segments
+    if (result.length > 0 && arrets.length > 0) {
+      const lastArret = arrets[arrets.length - 1];
+      const lastSegment = result[result.length - 1];
+
+      // Si le dernier segment est une marche à pied avec plus d'un arrêt
+      if (lastSegment.type === 'walking' && lastSegment.stops.length > 1) {
+        // Récupérer le dernier arrêt du segment de marche à pied
+        const lastStop = lastSegment.stops[lastSegment.stops.length - 1];
+
+        // Ajouter un segment d'arrivée pour le dernier arrêt
+        result.push({
+          type: 'arrival',
+          ligne: null,
+          color: lastArret.color,
+          stops: [lastStop],
+          departureTime: null,
+          arrivalTime: lastStop.time,
+        });
+      }
     }
 
     return result;
@@ -64,162 +177,490 @@ const ItineraryAccordion: React.FC<ItineraryAccordionProps> = ({ arrets }) => {
 
   // Helper function to render the appropriate icon based on line type
   const renderLineIcon = (ligne: string | null, size: number = 12) => {
-    if (ligne === "Marche à pied") {
+    if (!ligne || ligne === 'Départ' || ligne === 'Arrivée') {
+      return null;
+    }
+    if (ligne === 'Marche à pied') {
       return <Footprints size={size} />;
     }
     return <Bus size={size} />;
   };
 
+  // Helper function to render time information
+  const renderTimeInfo = (
+    time: string | null,
+    nextscheduletime: string | null,
+    isWalking: boolean = false,
+    stop: Stop | null = null,
+    nextStop: Stop | null = null,
+    nextLine: string | null = null,
+  ) => {
+    if ((!time && !nextscheduletime) || isWalking) {
+      return null;
+    }
+
+    if (
+      stop?.nomArret === nextStop?.nomArret &&
+      !isWalking &&
+      stop &&
+      nextStop &&
+      nextLine
+    ) {
+      return (
+        <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+          <span>Marche à pied vers la ligne {nextLine}</span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex gap-2 text-xs text-gray-500 mt-1">
+        {time && (
+          <div className="flex items-center gap-1">
+            <MapPin size={12} />
+            <span>Arrivée: {time}</span>
+          </div>
+        )}
+        {nextscheduletime && (
+          <>
+            {time && '-'}
+            <div className="flex items-center gap-1">
+              <Clock size={12} />
+              <span>Prochain passage: {nextscheduletime}</span>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  // Helper function to render a line segment between stops
+  const renderLineSegment = (
+    color: string | null,
+    isWalking: boolean = false,
+    stop: Stop | null = null,
+    nextStop: Stop | null = null,
+  ) => {
+    const lineStyle = {
+      backgroundColor: isWalking
+        ? 'transparent'
+        : color
+        ? `#${color}`
+        : '#9CA3AF',
+      borderLeft: isWalking ? '2px dashed #9CA3AF' : 'none',
+    };
+
+    if (stop?.nomArret === nextStop?.nomArret && !isWalking) {
+      lineStyle.borderLeft = '2px dotted #9CA3AF';
+      lineStyle.backgroundColor = 'transparent';
+    }
+
+    return (
+      <div
+        className="absolute left-[5px] top-6 bottom-[-4px] w-0.5"
+        style={lineStyle}
+      ></div>
+    );
+  };
+
   return (
     <div className="flex flex-col relative">
-      {/* Vertical dashed line that runs through the entire itinerary */}
-      <div className="absolute left-[6px] top-3 bottom-3 w-0.5 bg-gray-300"></div>
-      
-      {groupedArrets.map((group, groupIndex) => {
-        const isLast = groupIndex === groupedArrets.length - 1;
-        
-        if (group.type === 'single') {
-          // Single stop
-          const arret = group.etapes[0];
+      {segments.map((segment, segmentIndex) => {
+        const isLast = segmentIndex === segments.length - 1;
+
+        const lineColor = segment.color;
+        const stopsCount = segment.stops.length;
+        const nextSegment = !isLast ? segments[segmentIndex + 1] : null;
+
+        // Departure point
+        if (segment.type === 'departure') {
+          const stop = segment.stops[0];
+          const nextIsWalking = true;
+
           return (
-            <div key={`single-${groupIndex}`} className={`flex ${isLast ? 'items-end' : 'items-start' } gap-2 py-2 relative z-10 `}>
-              <div className="flex flex-col items-center">
-                <div 
+            <div
+              key={`departure-${segmentIndex}`}
+              className="flex gap-2 py-2 relative"
+            >
+              {/* Line segment to next stop */}
+              {renderLineSegment(
+                nextSegment?.color || lineColor,
+                nextIsWalking,
+                stop.stop,
+                nextSegment?.stops[0]?.stop,
+              )}
+
+              <div className="flex flex-col items-center z-10">
+                <div
                   className="w-3 h-3 rounded-full"
-                  style={{backgroundColor: arret.color ? `#${arret.color}` : '#000'}}
+                  style={{
+                    backgroundColor: lineColor ? `#${lineColor}` : '#000',
+                  }}
                 ></div>
               </div>
               <div className="flex flex-col">
-                <span className="font-medium">{arret.stop.nomArret}</span>
-                {arret.ligne && (
-                  <span className="text-xs text-gray-500">
-                    <div className="flex items-center gap-1">
-                      {renderLineIcon(arret.ligne, 12)}
-                      <span>{arret.ligne}</span>
+                <span className="font-medium">{stop.stop.nomArret}</span>
+                <span className="text-xs text-gray-500">Départ</span>
+
+                {/* Si le segment suivant est une marche à pied, on l'affiche ici */}
+                {nextIsWalking && nextSegment && (
+                  <div className="flex flex-col mt-1">
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <Footprints size={12} />
+                      <span>
+                        Marche à pied vers {nextSegment.stops[0].stop.nomArret}
+                      </span>
                     </div>
-                  </span>
+                    {nextSegment.departureTime && nextSegment.arrivalTime && (
+                      <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+                        <Clock size={12} />
+                        <span>
+                          {nextSegment.departureTime} →{' '}
+                          {nextSegment.arrivalTime}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
           );
-        } else {
-          // Group of stops on the same line
-          const firstStop = group.etapes[0];
-          const lastStop = group.etapes[group.etapes.length - 1];
-          const stopsCount = group.etapes.length;
-          
-          // Special case for exactly 2 stops
+        }
+
+        // Transport segment
+        if (segment.type === 'transport') {
+          const firstStop = segment.stops[0];
+          const lastStop = segment.stops[stopsCount - 1];
+
+          // Transport segment with exactly 2 stops
           if (stopsCount === 2) {
             return (
-              <React.Fragment key={`group-${groupIndex}`}>
+              <React.Fragment key={`transport-simple-${segmentIndex}`}>
                 {/* First stop */}
-                <div className="flex items-start gap-2 py-2 relative z-10">
-                  <div className="flex flex-col items-center">
-                    <div 
-                    className="w-3 h-3 rounded-full"
-                    style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'}}
+                <div className="flex gap-2 py-2 relative">
+                  {/* Line segment connecting to next stop */}
+                  {renderLineSegment(
+                    lineColor,
+                    false,
+                    firstStop.stop,
+                    lastStop.stop,
+                  )}
+
+                  <div className="flex flex-col items-center z-10">
+                    <div
+                      className="w-3 h-3 rounded-full"
+                      style={{
+                        backgroundColor: lineColor ? `#${lineColor}` : '#000',
+                      }}
                     ></div>
                   </div>
                   <div className="flex flex-col">
-                    <span className="font-medium">{firstStop.stop.nomArret}</span>
+                    <span className="font-medium">
+                      {firstStop.stop.nomArret}
+                    </span>
+                    {segmentIndex === 0 && (
+                      <span className="text-xs text-gray-500">Départ</span>
+                    )}
                     <div className="flex items-center gap-1 text-xs text-gray-500">
-                      {renderLineIcon(group.ligne, 12)}
-                      <span>{group.ligne}</span>
+                      {renderLineIcon(segment.ligne, 12)}
+                      <span>{segment.ligne}</span>
                     </div>
+                    {renderTimeInfo(firstStop.time, firstStop.nextscheduletime)}
                   </div>
                 </div>
-                
+
                 {/* Last stop */}
-                <div className="flex items-start gap-2 py-2 relative z-10">
-                  <div className="flex flex-col items-center">
-                    <div 
+                <div className="flex gap-2 py-2 relative">
+                  {/* Line segment to next segment */}
+                  {!isLast &&
+                    renderLineSegment(
+                      nextSegment?.color || null,
+                      nextSegment?.type === 'walking',
+                      lastStop.stop,
+                      nextSegment?.stops[0]?.stop,
+                    )}
+
+                  <div className="flex flex-col items-center z-10">
+                    <div
                       className="w-3 h-3 rounded-full"
-                      style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : '#0FF'}}
+                      style={{
+                        backgroundColor: segment.color
+                          ? `#${segment.color}`
+                          : '#0FF',
+                      }}
                     ></div>
                   </div>
                   <div className="flex flex-col">
-                    <span className="font-medium">{lastStop.stop.nomArret}</span>
+                    <span className="font-medium">
+                      {lastStop.stop.nomArret}
+                    </span>
+                    {nextSegment === null && (
+                      <span className="text-xs text-gray-500">Arrivée</span>
+                    )}
+                    {nextSegment?.type != 'walking' &&
+                      renderTimeInfo(
+                        lastStop.time,
+                        lastStop.nextscheduletime,
+                        false,
+                        lastStop.stop,
+                        nextSegment?.stops[0]?.stop,
+                        nextSegment?.ligne,
+                      )}
+
+                    {/* Si le segment suivant est une marche à pied, on l'affiche ici */}
+                    {nextSegment?.type === 'walking' && (
+                      <div className="flex flex-col mt-1">
+                        <div className="flex items-center gap-1 text-xs text-gray-500">
+                          <Footprints size={12} />
+                          <span>
+                            Marche à pied vers{' '}
+                            {
+                              nextSegment.stops[nextSegment.stops.length - 1]
+                                .stop.nomArret
+                            }
+                          </span>
+                        </div>
+                        {nextSegment.departureTime &&
+                          nextSegment.arrivalTime && (
+                            <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+                              <Clock size={12} />
+                              <span>
+                                {nextSegment.departureTime} →{' '}
+                                {nextSegment.arrivalTime}
+                              </span>
+                            </div>
+                          )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </React.Fragment>
             );
           }
-          
+
+          // Transport segment with more than 2 stops (use accordion)
           return (
-            <Accordion
-              key={`group-${groupIndex}`}
-              type="single"
-              collapsible
-              className="w-full"
-            >
-              <AccordionItem value={`item-${groupIndex}`} className="border-0">
-                <div className="flex items-start gap-2 relative z-10">
-                  <div className="flex flex-col items-center">
-                    <div 
-                    className="w-3 h-3 rounded-full"
-                    style={{backgroundColor: firstStop.color ? `#${firstStop.color}` : '#000'}}
-                  ></div>
-                  </div>
-                  <div className="flex-1">
-                    <AccordionTrigger className="py-2 hover:no-underline">
-                      <div className="flex flex-col items-start text-left">
-                        <span className="font-medium">
-                          {firstStop.stop.nomArret}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-1 bg-primary/10 text-primary rounded-full px-3 py-1">
-                            {renderLineIcon(group.ligne, 14)}
-                            <span className="text-sm">{group.ligne}</span>
-                          </div>
-                          <span className="text-sm text-gray-500">
-                            {stopsCount} arrêts
+            <React.Fragment key={`transport-group-${segmentIndex}`}>
+              <Accordion type="single" collapsible className="w-full">
+                <AccordionItem
+                  value={`item-${segmentIndex}`}
+                  className="border-0"
+                >
+                  <div className="flex gap-2 py-2 relative">
+                    {/* Line segment connecting to accordion content */}
+                    {renderLineSegment(
+                      lineColor,
+                      false,
+                      firstStop.stop,
+                      lastStop.stop,
+                    )}
+
+                    <div className="flex flex-col items-center z-10">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{
+                          backgroundColor: lineColor ? `#${lineColor}` : '#000',
+                        }}
+                      ></div>
+                    </div>
+                    <div className="flex-1">
+                      <AccordionTrigger className="py-2 hover:no-underline">
+                        <div className="flex flex-col items-start text-left">
+                          <span className="font-medium">
+                            {firstStop.stop.nomArret}
                           </span>
-                        </div>
-                        <div className="flex items-center gap-1 mt-1">
-                          <span className="font-medium">{firstStop.stop.nomArret}</span>
-                          <ChevronRight size={14} className="text-gray-400" />
-                          <span className="font-medium">{lastStop.stop.nomArret}</span>
-                        </div>
-                      </div>
-                    </AccordionTrigger>
-                    
-                    <AccordionContent>
-                      <div className="ml-2 border-l-2 border-dashed border-gray-300 pl-4 py-2">
-                        {group.etapes.map((arret, index) => (
-                          <div key={index} className="flex items-center gap-2 py-1">
-                            {index > 0 && index < group.etapes.length - 1 ? (
-                              <Circle size={8} className="text-gray-400" />
-                            ) : (
-                              <div className="w-2 h-2 rounded-full bg-primary"></div>
-                            )}
-                            <span className={index === 0 || index === group.etapes.length - 1 ? "font-medium" : ""}>
-                              {arret.stop.nomArret}
+                          {segmentIndex === 0 && (
+                            <span className="text-xs text-gray-500">
+                              Départ
+                            </span>
+                          )}
+                          {nextSegment === null && (
+                            <span className="text-xs text-gray-500">
+                              Arrivée
+                            </span>
+                          )}
+                          <div className="flex items-center gap-2 pt-1">
+                            <div
+                              className="flex items-center gap-1 rounded-full px-3 py-1"
+                              style={{
+                                backgroundColor: lineColor
+                                  ? `#${lineColor}20`
+                                  : 'rgba(0, 0, 0, 0.1)',
+                                color: lineColor ? `#${lineColor}` : 'inherit',
+                              }}
+                            >
+                              {renderLineIcon(segment.ligne, 14)}
+                              <span className="text-sm">{segment.ligne}</span>
+                            </div>
+                            <span className="text-sm text-gray-500">
+                              {stopsCount} arrêts
                             </span>
                           </div>
-                        ))}
-                      </div>
-                    </AccordionContent>
+                          <div className="flex items-center gap-1 mt-1">
+                            <span className="font-medium">
+                              {firstStop.stop.nomArret}
+                            </span>
+                            <ChevronRight size={14} className="text-gray-400" />
+                            <span className="font-medium">
+                              {lastStop.stop.nomArret}
+                            </span>
+                          </div>
+                          {segment.departureTime && segment.arrivalTime && (
+                            <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+                              <Clock size={12} />
+                              <span>Départ: {segment.departureTime}</span>
+                              <span className="mx-1">→</span>
+                              <span>Arrivée: {segment.arrivalTime}</span>
+                            </div>
+                          )}
+                        </div>
+                      </AccordionTrigger>
+
+                      <AccordionContent>
+                        <div className="ml-2 pl-2 py-2">
+                          {segment.stops.map((stop, index) => (
+                            <div key={index} className="flex flex-col py-1">
+                              <div className="flex items-center gap-2">
+                                {index > 0 &&
+                                index < segment.stops.length - 1 ? (
+                                  <Circle
+                                    size={8}
+                                    style={{
+                                      color: lineColor
+                                        ? `#${lineColor}`
+                                        : '#9CA3AF',
+                                    }}
+                                  />
+                                ) : (
+                                  <div
+                                    className="w-2 h-2 rounded-full"
+                                    style={{
+                                      backgroundColor: lineColor
+                                        ? `#${lineColor}`
+                                        : '#000',
+                                    }}
+                                  ></div>
+                                )}
+                                <span
+                                  className={
+                                    index === 0 ||
+                                    index === segment.stops.length - 1
+                                      ? 'font-medium'
+                                      : ''
+                                  }
+                                >
+                                  {stop.stop.nomArret}
+                                </span>
+                                {stop.time && (
+                                  <span className="text-xs text-gray-500">
+                                    {stop.time}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </div>
                   </div>
-                </div>
-              </AccordionItem>
-              
+                </AccordionItem>
+              </Accordion>
+
               {/* Last stop of the group */}
-              <div className="flex items-end gap-2 relative z-10">
-                <div className="flex flex-col items-center">
-                  <div 
+              <div className="flex gap-2 py-2 relative">
+                {/* Line segment to next group */}
+                {!isLast &&
+                  renderLineSegment(
+                    nextSegment?.color || null,
+                    nextSegment?.type === 'walking',
+                    lastStop.stop,
+                    nextSegment?.stops[0]?.stop,
+                  )}
+
+                <div className="flex flex-col items-center z-10">
+                  <div
                     className="w-3 h-3 rounded-full"
-                    style={{backgroundColor: lastStop.color ? `#${lastStop.color}` : '#000'}}
+                    style={{
+                      backgroundColor: segment?.color
+                        ? `#${segment.color}`
+                        : lineColor
+                        ? `#${lineColor}`
+                        : '#000',
+                    }}
                   ></div>
                 </div>
                 <div className="flex-1">
                   <div className="py-2">
-                    <span className="font-medium">{lastStop.stop.nomArret}</span>
+                    <span className="font-medium">
+                      {lastStop.stop.nomArret}
+                    </span>
+                    {nextSegment?.type != 'walking' &&
+                      renderTimeInfo(
+                        lastStop.time,
+                        lastStop.nextscheduletime,
+                        false,
+                        lastStop.stop,
+                        nextSegment?.stops[0]?.stop,
+                        nextSegment?.ligne,
+                      )}
+
+                    {/* Si le segment suivant est une marche à pied, on l'affiche ici */}
+                    {nextSegment?.type === 'walking' && (
+                      <div className="flex flex-col mt-1">
+                        <div className="flex items-center gap-1 text-xs text-gray-500">
+                          <Footprints size={12} />
+                          <span>
+                            Marche à pied vers{' '}
+                            {
+                              nextSegment.stops[nextSegment.stops.length - 1]
+                                .stop.nomArret
+                            }
+                          </span>
+                        </div>
+                        {nextSegment.departureTime &&
+                          nextSegment.arrivalTime && (
+                            <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+                              <Clock size={12} />
+                              <span>
+                                {nextSegment.departureTime} →{' '}
+                                {nextSegment.arrivalTime}
+                              </span>
+                            </div>
+                          )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
-            </Accordion>
+            </React.Fragment>
           );
         }
+
+        if (segment.type === 'arrival') {
+          const stop = segment.stops[segment.stops.length - 1];
+          return (
+            <div
+              key={`arrival-${segmentIndex}`}
+              className="flex gap-2 py-2 relative"
+            >
+              <div className="flex flex-col items-center z-10">
+                <div
+                  className="w-3 h-3 rounded-full"
+                  style={{
+                    backgroundColor: lineColor ? `#${lineColor}` : '#000',
+                  }}
+                ></div>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-medium">{stop.stop.nomArret}</span>
+                <span className="text-xs text-gray-500">Arrivée</span>
+                {renderTimeInfo(stop.time, stop.nextscheduletime)}
+              </div>
+            </div>
+          );
+        }
+
+        return null;
       })}
     </div>
   );

@@ -1,25 +1,42 @@
 package fr.u_paris.gla.project.idfm;
-import lombok.Getter;
 
 import java.time.LocalTime;
 import java.util.*;
 
 import fr.u_paris.gla.project.io.ScheduleFormat;
+import lombok.Getter;
 
+/**
+ * Classe utilitaire pour générer les horaires des arrêts du réseau.
+ */
+public class StopsScheduleGenerator {
 
-public class StopsScheduleGen {
+    /** Temps de base pour le métro (en minutes).*/
+    private static final int SUBWAY_TIME = 5;
 
-    private static final int SUBWAY_TIME = 6;
-    private static final int TRAM_TIME = 8;
+    /** Temps de base pour le tram (en minutes).*/
+    private static final int TRAM_TIME = 7;
+
+    /** Temps de base pour le bus (en minutes).*/
     private static final int BUS_TIME = 12;
+
+    /** Temps de base pour le train (en minutes).*/
     private static final int RAIL_TIME = 10;
+
+    /** Temps de base pour le bus de nuit (en minutes).*/
     private static final int BUS_NIGHT_TIME = 20;
+
+    /** Map des départs de ligne.*/
     private final Map<String, List<LineStartStop>> startStops;
-    @Getter
-    private final Map<String, Map<String, StopScheduleInfo>> scheduleMap = new HashMap<>();
 
+    /** Map des horaires générés pour chaque arrêt et ligne.*/
+    @Getter private final Map<String, Map<String, List<StopScheduleInfo>>> scheduleMap = new HashMap<>();
 
-    public StopsScheduleGen(IDFMNetworkDataService provider) {
+    /**
+     * Constructeur de StopsScheduleGenerator.
+     * @param provider Service de données réseau
+     */
+    public StopsScheduleGenerator(IDFMNetworkDataService provider) {
         this.startStops = provider.getStartStops();
     }
 
@@ -41,6 +58,10 @@ public class StopsScheduleGen {
         put("funicular", LocalTime.of(20, 0));
     }};
 
+    /**
+     * Crée les horaires pour tous les arrêts et lignes.
+     * @return Liste des lignes horaires générées
+     */
     public List<String[]> createStopScheduleLines() {
         List<String[]> lines = new ArrayList<>();
 
@@ -57,6 +78,7 @@ public class StopsScheduleGen {
                 String endHourFormatted = endHour.format(ScheduleFormat.getTimeFormatter());
 
                 LocalTime currentStart = startHour;
+                List<StopScheduleInfo> scheduleInfos = new ArrayList<>();
 
                 for (List<Integer> bifurcation : bifurcations) {
                     String currentStartFormatted = currentStart.format(ScheduleFormat.getTimeFormatter());
@@ -65,27 +87,35 @@ public class StopsScheduleGen {
                             startStop.getLineName(),
                             bifurcation.toString(),
                             startStop.getStartStopName(),
-                            String.valueOf(adjustedTime),
+                            String.valueOf(adjustedTime*bifurcations.size()),
                             currentStartFormatted,
                             endHourFormatted
                     });
-                    scheduleMap
-                            .computeIfAbsent(startStop.getLineId(), k -> new HashMap<>())
-                            .put(startStop.getStartStopName(), new StopScheduleInfo(
-                                    bifurcation,
-                                    adjustedTime,
-                                    currentStartFormatted,
-                                    endHourFormatted
-                            ));
+                    scheduleInfos.add(new StopScheduleInfo(
+                            bifurcation,
+                            adjustedTime*bifurcations.size(),
+                            currentStartFormatted,
+                            endHourFormatted
+                    ));
+
 
                     currentStart = currentStart.plusMinutes(adjustedTime);
                 }
+                scheduleMap
+                        .computeIfAbsent(startStop.getLineId(), k -> new HashMap<>())
+                        .put(startStop.getStartStopName(), scheduleInfos);
             }
         }
 
         return lines;
     }
 
+    /**
+     * Calcule l'intervalle ajusté selon le type de transport et le nombre de bifurcations.
+     * @param bifurcationsCount Nombre de bifurcations
+     * @param type Type de transport
+     * @return Intervalle ajusté en minutes
+     */
     private int getAdjustedInterval(int bifurcationsCount, String type) {
         int baseTime = switch (type.toLowerCase()) {
             case "subway" -> SUBWAY_TIME;
@@ -97,7 +127,7 @@ public class StopsScheduleGen {
             default -> throw new IllegalArgumentException("Unknown transport type: " + type);
         };
 
-        double adjusted = baseTime / Math.sqrt(bifurcationsCount);
-        return Math.max((int) Math.floor(adjusted), 2);
+        double adjusted = (double) baseTime / bifurcationsCount;
+        return Math.max((int) Math.floor(adjusted), 1);
     }
 }

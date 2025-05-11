@@ -7,22 +7,32 @@ import org.springframework.stereotype.Component;
 
 import java.util.*;
 
+/**
+ * Classe de services pour la gestion des arrêts dans la base de données.
+ */
 @Component
 @Profile({"default", "database"})
 public class StopServices {
     
+    /**
+     * Instance de la base de données Neo4j.
+     */
     private final EmbeddedNeo4j neo4j;
     
+    /**
+     * Constructeur de StopServices.
+     * @param neo4j Base de données Neo4j
+     */
     @Autowired
     public StopServices(EmbeddedNeo4j neo4j) {
         this.neo4j = neo4j;
     }
 
     /**
-     * Crée Retourne un set de tous les arrêts possibles (dans la limite donnée) qui contiennent like
-     *
-     * @param like string sur lequel sera basé la recherche
-     * @param limit nombre max d'arrêt qui vont être retourné
+     * Retourne une liste d'arrêts correspondant à une recherche textuelle.
+     * @param like Texte recherché
+     * @param limit Nombre maximum de résultats
+     * @return Liste d'arrêts possibles
      */
     public List<StopRep> possibleStop(String like, int limit){
         if(like == null || like.isEmpty()) return new ArrayList<>();
@@ -61,47 +71,19 @@ public class StopServices {
 
 
     /**
-     * Donne l'arrêt le plus proche en se basant sur les coordonnées données
-     *
-     * @param targetLat latitude
-     * @param targetLon longitude
+     * Trouve l'arrêt le plus proche à partir de coordonnées.
+     * @param targetLat Latitude
+     * @param targetLon Longitude
+     * @return Coordonnées de l'arrêt le plus proche
      */
-    public StopRep findClosestNode(double targetLat, double targetLon) {
-        StopRep res = null;
-        try (Transaction tx = neo4j.getGraphDb().beginTx()) {
-            Node startNode = null;
-
-            Result result = tx.execute("MATCH (n:Stop) RETURN n LIMIT 1");
-            if (result.hasNext()) {
-                startNode = (Node) result.next().get("n");
-            }
-
-            if (startNode == null) return null;
-
-
-            Node closest =  IterativeDistDSF(startNode, targetLat, targetLon);
-            if(closest != null){
-                res = new StopRep((String) closest.getProperty("name"), (Double) closest.getProperty("lon"), (Double) closest.getProperty("lat"));
-            }
-        }
-        return res;
-    }
-
-    /**
-     * Donne l'arrêt le plus proche en se basant sur les coordonnées données
-     *
-     * @param targetLat latitude
-     * @param targetLon longitude
-     */
-    public StopRep findClosestNode2(double targetLat, double targetLon) {
-        StopRep res = null;
+    public Coordonnees findClosestNode(double targetLat, double targetLon) {
+        Coordonnees res = null;
         try (Transaction tx = neo4j.getGraphDb().beginTx()) {
             Map<String, Object> params = Map.of(
                 "targetLat", targetLat,
                 "targetLon", targetLon
             );
-            
-            // Utilise les fonctions spatiales de Neo4j pour trouver directement le nœud le plus proche
+
             String query = "WITH point({latitude: $targetLat, longitude: $targetLon}) AS targetPoint " +
                         "MATCH (s:Stop) " +
                         "WITH s, point.distance(point({latitude: s.lat, longitude: s.lon}), targetPoint) AS distance " +
@@ -113,76 +95,22 @@ public class StopServices {
             
             if (result.hasNext()) {
                 Node closest = (Node) result.next().get("s");
-                res = new StopRep(
-                    (String) closest.getProperty("name"), 
-                    (Double) closest.getProperty("lon"), 
-                    (Double) closest.getProperty("lat")
+                res = new Coordonnees(
+                    (Double) closest.getProperty("lat"),
+                    (Double) closest.getProperty("lon")
                 );
             }
         }
         return res;
     }
 
-    /**
-     * Fonction qui parcours le graphe en profondeur et retourne le noeud avec les coordonnées les plus proches du target
-     *
-     * @param targetLat latitude
-     * @param targetLon longitude
-     * @param start le noeud de départ
-     */
-    private Node IterativeDistDSF(Node start, double targetLat, double targetLon) {
-        Stack<Node> stack = new Stack<>();
-        Set<Node> visited = new HashSet<>(); //pour vérifier que le noeud n'a pas déjà été visité et du coup éviter les boucles
-        stack.push(start);
-
-        Node closest = start;
-        double minDist = distance(targetLat, targetLon, (double) start.getProperty("lat"), (double) start.getProperty("lon"));
-
-        while (!stack.isEmpty()) {
-            //on récupère le dernier noeud empilé dans la pile
-            Node current = stack.pop();
-            if (visited.contains(current)) continue;
-            visited.add(current);
-
-            double currentDist = distance(targetLat, targetLon, (double) current.getProperty("lat"), (double) current.getProperty("lon"));
-            if (currentDist < minDist) {
-                closest = current;
-                minDist = currentDist;
-            }
-            //on calcul la distance et on maj min dist et closest si nécéssaire
-
-            for (Relationship rel : current.getRelationships(RelationshipType.withName("NEXT"))) { //parcours des relations du noeuds
-                Node nextNode = rel.getOtherNode(current); //donne le noeud de l'autre côté de la relation ((current) [NEXT]-> (nextNode)
-                if (!visited.contains(nextNode)) {
-                    stack.push(nextNode); //rajoute le noeud à la pile
-                }
-            }
-        }
-
-        return closest;
-    }
 
     /**
-     * calcul de la distance entre deux coordonnées
-     *
-     * @param lat1 latitude premier arrêt
-     * @param lon1 longitude premier arrêt
-     * @param lat2 latitude second arrêt
-     * @param lon2 longitude second arrêt
+     * Retourne les arrêts similaires dans un rayon donné.
+     * @param radius Rayon de recherche
+     * @param stop Arrêt de référence
+     * @return Liste d'arrêts similaires ou null si aucun
      */
-    private double distance(double lat1, double lon1, double lat2, double lon2) {
-        return Math.sqrt(Math.pow(lat1 - lat2, 2) + Math.pow(lon1 - lon2, 2));
-    }
-
-
-    /**
-     * Retourne tous les arrêts avec le même nom que stop dans un
-     * rayon de $radius et null si aucune correspondance
-     *
-     * @param radius rayon
-     * @param stop arrêt sur lequel la recherche sera basé
-     */
-
     public List<StopRep> getSimilarStop (double radius, StopRep stop){
         List<StopRep> res = new ArrayList<>();
 
@@ -204,9 +132,6 @@ public class StopServices {
 
                 current = (Node) result.next().get("s");
 
-                if(current == null){
-                    System.out.println("noeud null pas normal : stop rep : getSimilarStop");
-                }
                 StopRep nstop = new StopRep((String) current.getProperty("name"), (Double) current.getProperty("lon"), (double) current.getProperty("lat"));
                 System.out.println(nstop);
                 res.add(nstop);

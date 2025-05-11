@@ -99,6 +99,13 @@ public class Path implements Iterable<StopEntry> {
     public int size() {
         return stops.size();
     }
+
+    /**
+     * Retourne une représentation textuelle de ce chemin.
+     * 
+     * @return Une chaîne de caractères représentant le chemin
+     */
+    @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();
         builder.append("Path[");

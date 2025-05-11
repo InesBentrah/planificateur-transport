@@ -25,8 +25,16 @@ type AutoCompleteProps = {
   onValueChange?: (value: StopRep | null) => void;
   disabled?: boolean;
   placeholder?: string;
+  inputClassName?: string;
 };
 
+/**
+ * Composant d'auto-complétion permettant à l'utilisateur de rechercher et de sélectionner
+ * un arrêt parmi une liste d'options récupérées dynamiquement, ou de saisir des coordonnées.
+ * Il affiche des suggestions basées sur la saisie de l'utilisateur et gère la sélection.
+ * @param props - Les propriétés du composant.
+ * @returns Le composant d'auto-complétion.
+ */
 export const AutoComplete = ({
   fetchOptions,
   placeholder,
@@ -34,6 +42,7 @@ export const AutoComplete = ({
   value,
   onValueChange,
   disabled,
+  inputClassName,
 }: AutoCompleteProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -158,17 +167,17 @@ export const AutoComplete = ({
             }}
             placeholder={placeholder}
             disabled={disabled}
-            className="text-base"
+            className={cn('text-base', inputClassName)}
           />
         </div>
         <div className="relative mt-1">
           <div
             className={cn(
-              'animate-in fade-in-0 zoom-in-95 absolute top-0 z-20 w-full rounded-xl bg-white outline-none',
+              'animate-in fade-in-0 zoom-in-95 absolute top-0 z-20 w-full rounded-xl bg-popover outline-none',
               isOpen ? 'block' : 'hidden',
             )}
           >
-            <CommandList className="rounded-lg ring-1 ring-slate-200">
+            <CommandList className="rounded-lg border shadow-md">
               {loading ? (
                 <CommandPrimitive.Loading>
                   <div className="p-1">
@@ -194,7 +203,7 @@ export const AutoComplete = ({
                       ) : null}
                       {option.lname}
                       {(option.connections ?? []).length > 0 ? (
-                        <span className="ml-auto text-xs text-gray-500">
+                        <span className="ml-auto text-xs text-muted-foreground">
                           {option.connections?.join(', ') ?? ''}
                         </span>
                       ) : null}

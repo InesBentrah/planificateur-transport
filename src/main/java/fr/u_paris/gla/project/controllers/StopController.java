@@ -26,6 +26,8 @@ public class StopController {
     /**
      * Constructeur de StopController.
      * Initialise l'instance de StopServices.
+     * 
+     * @param stopServices le service d'arrêts à utiliser
      */
     @Autowired
     public StopController(StopServices stopServices) {

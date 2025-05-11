@@ -8,6 +8,13 @@ type ConnectionProps = {
   stop : StopRep
 };
 
+/**
+ * Affiche les correspondances (connexions) pour un arrêt donné.
+ * Les correspondances sont présentées sous forme de badges dans une zone de défilement.
+ * @param props - Les propriétés du composant.
+ * @param props.stop - L'objet représentant l'arrêt et ses connexions.
+ * @returns Le composant affichant les connexions de l'arrêt.
+ */
 export const Connection = ({
   stop
 }: ConnectionProps) => {

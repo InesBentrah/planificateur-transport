@@ -1,6 +1,7 @@
 package fr.u_paris.gla.project.idfm;
 
 import java.text.MessageFormat;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -41,8 +42,8 @@ public class StopEntry implements Comparable<StopEntry> {
      */
     @Override
     public String toString() {
-        return MessageFormat.format("{0} [{1}, {2}]", this.lname, this.longitude, //$NON-NLS-1$
-                this.latitude);
+        return new MessageFormat("{0} [{1}, {2}]", Locale.US)
+        .format(new Object[]{this.lname, this.longitude, this.latitude});
     }
 
     /**

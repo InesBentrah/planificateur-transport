@@ -3,13 +3,8 @@ package fr.u_paris.gla.project.idfm;
 import java.io.IOException;
 import java.net.UnknownHostException;
 import java.text.MessageFormat;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.Map.Entry;
-import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -75,8 +70,8 @@ public class IDFMNetworkExtractor {
      * @param scheduleCSV Le chemin du fichier de sortie pour le générateur de planning
      * @param traceFileUrl L'URL de l'API IDFM pour les traces des lignes
      * @param stopsFileUrl L'URL de l'API IDFM pour les arrêts
+     * @return Un objet IDFMNetworkDataService contenant les données du réseau
      */
-
     public static IDFMNetworkDataService extract(String outputFile, String scheduleCSV, String traceFileUrl, String stopsFileUrl) {
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
@@ -108,7 +103,6 @@ public class IDFMNetworkExtractor {
 
         // Initialize the ScheduleDataProvider
         IDFMNetworkDataService provider = new IDFMNetworkDataService(traces);
-
         try {
             CSVTools.writeCSVToFile(outputFile, provider.getSegments().stream());
         } catch (IOException e) {
@@ -116,7 +110,7 @@ public class IDFMNetworkExtractor {
             return null;
         }
         try {
-            CSVTools.writeCSVToFile(scheduleCSV, provider.getLines().stream());
+            CSVTools.writeCSVToFile(scheduleCSV, provider.getLinesSchedules().stream());
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error writing start stops to CSV Schedule", e);
         }

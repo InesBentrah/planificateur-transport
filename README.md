@@ -1,28 +1,30 @@
-# Projet de GLA
-Version 2024
+# HydrogeneGPS – Planificateur d’Itinéraire pour l’Île-de-France
 
-## Description
-Ceci est l'archetype de projet de Génie Logiciel Avancé (GLA).
+Ce dépôt contient le projet réalisé dans le cadre du cours de **Génie Logiciel Avancé** à l’Université Paris Cité.
 
-Il s'agit d'un projet Java. Ce dépôt définit un système de build et une application simple. Il est nécéssaire de consulter le fichier [CONTRIBUTING.md](CONTRIBUTING.md) pour utiliser ce dépôt.
+Il s'agit d'une application permettant de planifier des trajets dans la région Île-de-France.
 
-## Lancement du programme
-Ce projet utilise [maven](https://maven.apache.org/) de Apache pour la gestion de construction.
+## 📦 Technologies
 
-Afin de compiler et lancer les tests, éxecutez simplement
-```
-mvn verify
-```
+- **Langages :** Java, TypeScript  
+- **Type de projet :** Application de planification d'itinéraire  
+- **Région ciblée :** Île-de-France
 
-Dans sa version initiale, le programme fournit est un simple code qui se lance en terminal ou en application graphique.
 
-Une fois le programme compilé, vous trouverez un jar executable dans le dossier target. Au nom de jar près (version changeante), vous pourrez l'exécuter avec:
-```
-java -jar project-2024.1.0.0-SNAPSHOT.jar --info
-```
+## 🚀 Lancer l'application
 
-L'option de lancement `--info` causera l'affichage dans la console d'informations de l'application.
+Toutes les instructions pour installer, configurer et exécuter le programme sont disponibles sur notre [Wiki de projet](https://moule.informatique.univ-paris-diderot.fr/abiyoune/hydrogene-genie-logiciel/-/wikis/home).
 
-L'option de lancement `--gui` causera l'ouverture d'une fenêtre affichant le logo de l'Université de Paris.
+🔗 Ou accédez directement à l'application via :  
+👉 [https://hydrogen-gla.com/](https://hydrogen-gla.com/)
 
-L'option de lancement `--spring` causera le lancement d'un serveur web en `localhost:8080` hébergeant l'application
+## 📺 Vidéo de présentation
+
+Une vidéo de présentation de l'application est également disponible sur notre chaîne Youtube, dont vous retrouverez le lien sur notre [Wiki de projet](https://moule.informatique.univ-paris-diderot.fr/abiyoune/hydrogene-genie-logiciel/-/wikis/home), ou directement ici :
+
+[HydrogeneGPS - Vidéo sur Youtube](https://youtu.be/Bvk_Y6mRIlM)
+
+## Contribution
+
+Avant de contribuer, merci de lire le fichier [CONTRIBUTING.md](CONTRIBUTING.md), qui détaille les bonnes pratiques et la configuration de l’environnement de développement.
+
